@@ -11,15 +11,18 @@ final class HomeCoordinator {
     private let navigationController: UINavigationController
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
+    private let productImageService: ProductImageServiceProtocol
     private weak var homeViewController: HomeViewController?
 
     init(
         navigationController: UINavigationController, user: AuthUser,
-        itemRepository: ItemRepository, notificationService: NotificationServiceProtocol
+        itemRepository: ItemRepository, notificationService: NotificationServiceProtocol,
+        productImageService: ProductImageServiceProtocol
     ) {
         self.navigationController = navigationController
         self.itemRepository = itemRepository
         self.notificationService = notificationService
+        self.productImageService = productImageService
         self._initialUser = user
     }
 
@@ -42,7 +45,8 @@ final class HomeCoordinator {
 
     private func showItemDetails(for item: Item) {
         let detailsViewController = ItemDetailsViewController(
-            item: item, itemRepository: itemRepository, notificationService: notificationService
+            item: item, itemRepository: itemRepository, notificationService: notificationService,
+            productImageService: productImageService
         )
         navigationController.pushViewController(detailsViewController, animated: true)
     }

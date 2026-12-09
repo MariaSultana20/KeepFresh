@@ -96,6 +96,9 @@ enum ScreenshotRouter {
         let repository = InMemoryItemRepository(seedItems: seed)
         let notifications = InMemoryNotificationService()
         notifications.preload(seed)
+        // Fake image service so screenshot/preview captures never hit the
+        // network — the editor and details screens stay deterministic.
+        let productImages = InMemoryProductImageService()
 
         switch ScreenshotSupport.requestedScreen {
         case "signIn":
@@ -119,13 +122,15 @@ enum ScreenshotRouter {
                 purchaseDate: daysFromNow(0), expiryDate: daysFromNow(3), reminderDaysBefore: 1
             )
             let viewModel = ItemEditorViewModel(
-                itemRepository: repository, notificationService: notifications, existingItem: sample
+                itemRepository: repository, notificationService: notifications,
+                productImageService: productImages, existingItem: sample
             )
             return wrappedInNavigation(ItemEditorViewController(viewModel: viewModel))
 
         case "itemDetails":
             let details = ItemDetailsViewController(
-                item: seed[1], itemRepository: repository, notificationService: notifications
+                item: seed[1], itemRepository: repository, notificationService: notifications,
+                productImageService: productImages
             )
             return wrappedInNavigation(details)
 

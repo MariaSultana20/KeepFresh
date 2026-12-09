@@ -20,6 +20,7 @@ final class AppCoordinator: NSObject {
     private let authService: AuthServiceProtocol
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
+    private let productImageService: ProductImageServiceProtocol
 
     private var authCoordinator: AuthCoordinator?
     private var homeCoordinator: HomeCoordinator?
@@ -48,12 +49,14 @@ final class AppCoordinator: NSObject {
         window: UIWindow,
         itemRepository: ItemRepository,
         authService: AuthServiceProtocol = FirebaseAuthService(),
-        notificationService: NotificationServiceProtocol = LocalNotificationService()
+        notificationService: NotificationServiceProtocol = LocalNotificationService(),
+        productImageService: ProductImageServiceProtocol = OpenFoodFactsImageService()
     ) {
         self.window = window
         self.itemRepository = itemRepository
         self.authService = authService
         self.notificationService = notificationService
+        self.productImageService = productImageService
         super.init()
     }
 
@@ -115,7 +118,8 @@ final class AppCoordinator: NSObject {
         let homeNavigationController = UINavigationController()
         let homeCoordinator = HomeCoordinator(
             navigationController: homeNavigationController, user: user,
-            itemRepository: itemRepository, notificationService: notificationService
+            itemRepository: itemRepository, notificationService: notificationService,
+            productImageService: productImageService
         )
         homeCoordinator.onAddItemTapped = { [weak self] in self?.presentAddItem() }
         homeCoordinator.start()
@@ -124,7 +128,8 @@ final class AppCoordinator: NSObject {
         let itemsNavigationController = UINavigationController()
         let itemsCoordinator = ItemsCoordinator(
             navigationController: itemsNavigationController,
-            itemRepository: itemRepository, notificationService: notificationService
+            itemRepository: itemRepository, notificationService: notificationService,
+            productImageService: productImageService
         )
         itemsCoordinator.onAddItemTapped = { [weak self] in self?.presentAddItem() }
         itemsCoordinator.start()
@@ -137,7 +142,8 @@ final class AppCoordinator: NSObject {
         let notificationsNavigationController = UINavigationController()
         let notificationsCoordinator = NotificationsCoordinator(
             navigationController: notificationsNavigationController,
-            itemRepository: itemRepository, notificationService: notificationService
+            itemRepository: itemRepository, notificationService: notificationService,
+            productImageService: productImageService
         )
         notificationsCoordinator.start()
         self.notificationsCoordinator = notificationsCoordinator
@@ -178,7 +184,8 @@ final class AppCoordinator: NSObject {
         guard let tabBarController else { return }
         let coordinator = AddItemCoordinator(
             presentingViewController: tabBarController,
-            itemRepository: itemRepository, notificationService: notificationService
+            itemRepository: itemRepository, notificationService: notificationService,
+            productImageService: productImageService
         ) { [weak self] item in
             self?.showItemDetails(for: item)
         }
@@ -195,7 +202,8 @@ final class AppCoordinator: NSObject {
     private func showItemDetails(for item: Item) {
         guard let navigationController = tabBarController?.selectedViewController as? UINavigationController else { return }
         let detailsViewController = ItemDetailsViewController(
-            item: item, itemRepository: itemRepository, notificationService: notificationService
+            item: item, itemRepository: itemRepository, notificationService: notificationService,
+            productImageService: productImageService
         )
         navigationController.pushViewController(detailsViewController, animated: true)
     }

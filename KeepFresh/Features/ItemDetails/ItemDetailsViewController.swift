@@ -14,6 +14,7 @@ final class ItemDetailsViewController: UIViewController {
     private var item: Item
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
+    private let productImageService: ProductImageServiceProtocol
     private let feedbackGenerator = UINotificationFeedbackGenerator()
     /// Retained only while the Edit modal is on screen — released via
     /// `onFinished` once it dismisses. Without this the coordinator
@@ -92,10 +93,16 @@ final class ItemDetailsViewController: UIViewController {
         return button
     }()
 
-    init(item: Item, itemRepository: ItemRepository, notificationService: NotificationServiceProtocol) {
+    init(
+        item: Item,
+        itemRepository: ItemRepository,
+        notificationService: NotificationServiceProtocol,
+        productImageService: ProductImageServiceProtocol
+    ) {
         self.item = item
         self.itemRepository = itemRepository
         self.notificationService = notificationService
+        self.productImageService = productImageService
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -233,7 +240,8 @@ final class ItemDetailsViewController: UIViewController {
     @objc private func editTapped() {
         let coordinator = AddItemCoordinator(
             presentingViewController: self, itemRepository: itemRepository,
-            notificationService: notificationService, existingItem: item
+            notificationService: notificationService, productImageService: productImageService,
+            existingItem: item
         ) { [weak self] updatedItem in
             self?.item = updatedItem
             self?.refreshDisplayedFields()

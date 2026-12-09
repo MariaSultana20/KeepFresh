@@ -17,6 +17,7 @@ final class AddItemCoordinator {
     private weak var presentingViewController: UIViewController?
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
+    private let productImageService: ProductImageServiceProtocol
     private let existingItem: Item?
     /// Called after a successful save, once the modal has finished
     /// dismissing. Item Details passes this so it can update its own
@@ -38,19 +39,22 @@ final class AddItemCoordinator {
         presentingViewController: UIViewController,
         itemRepository: ItemRepository,
         notificationService: NotificationServiceProtocol,
+        productImageService: ProductImageServiceProtocol,
         existingItem: Item? = nil,
         onSaved: ((Item) -> Void)? = nil
     ) {
         self.presentingViewController = presentingViewController
         self.itemRepository = itemRepository
         self.notificationService = notificationService
+        self.productImageService = productImageService
         self.existingItem = existingItem
         self.onSaved = onSaved
     }
 
     func start() {
         let viewModel = ItemEditorViewModel(
-            itemRepository: itemRepository, notificationService: notificationService, existingItem: existingItem
+            itemRepository: itemRepository, notificationService: notificationService,
+            productImageService: productImageService, existingItem: existingItem
         )
         viewModel.onSaved = { [weak self] item in
             self?.finish { self?.onSaved?(item) }

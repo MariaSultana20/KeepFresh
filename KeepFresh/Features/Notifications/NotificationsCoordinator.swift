@@ -10,14 +10,17 @@ final class NotificationsCoordinator {
     private let navigationController: UINavigationController
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
+    private let productImageService: ProductImageServiceProtocol
 
     init(
         navigationController: UINavigationController,
-        itemRepository: ItemRepository, notificationService: NotificationServiceProtocol
+        itemRepository: ItemRepository, notificationService: NotificationServiceProtocol,
+        productImageService: ProductImageServiceProtocol
     ) {
         self.navigationController = navigationController
         self.itemRepository = itemRepository
         self.notificationService = notificationService
+        self.productImageService = productImageService
     }
 
     func start() {
@@ -33,7 +36,8 @@ final class NotificationsCoordinator {
 
     private func showItemDetails(for item: Item) {
         let detailsViewController = ItemDetailsViewController(
-            item: item, itemRepository: itemRepository, notificationService: notificationService
+            item: item, itemRepository: itemRepository, notificationService: notificationService,
+            productImageService: productImageService
         )
         navigationController.pushViewController(detailsViewController, animated: true)
     }
