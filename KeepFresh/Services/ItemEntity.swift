@@ -24,6 +24,12 @@ final class ItemEntity {
     var note: String?
     var reminderDaysBefore: Int
     var notificationIdentifiers: [String]
+    /// Product photo bytes, stored outside the main store file.
+    /// `.externalStorage` writes larger blobs as separate files SwiftData
+    /// manages for us, keeping the SQLite store small and queries fast.
+    /// Optional, so adding it is a lightweight (automatic) migration — no
+    /// `SchemaMigrationPlan` is needed for existing on-disk stores.
+    @Attribute(.externalStorage) var imageData: Data?
     var createdAt: Date
     var updatedAt: Date
 
@@ -38,6 +44,7 @@ final class ItemEntity {
         note = item.note
         reminderDaysBefore = item.reminderDaysBefore
         notificationIdentifiers = item.notificationIdentifiers
+        imageData = item.imageData
         createdAt = item.createdAt
         updatedAt = item.updatedAt
     }
@@ -55,6 +62,7 @@ final class ItemEntity {
         note = item.note
         reminderDaysBefore = item.reminderDaysBefore
         notificationIdentifiers = item.notificationIdentifiers
+        imageData = item.imageData
         updatedAt = item.updatedAt
     }
 
@@ -70,6 +78,7 @@ final class ItemEntity {
             note: note,
             reminderDaysBefore: reminderDaysBefore,
             notificationIdentifiers: notificationIdentifiers,
+            imageData: imageData,
             createdAt: createdAt,
             updatedAt: updatedAt
         )
