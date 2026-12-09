@@ -187,10 +187,20 @@ final class ItemDetailsViewController: UIViewController {
         nameLabel.text = item.name
         categoryLabel.text = item.category
 
-        // A generic, category-driven icon rather than a user photo — see
-        // CategoryIcon; same source ItemRowView's leading icon uses, so a
-        // row and its own detail screen never show a different icon.
-        iconImageView.image = UIImage(systemName: CategoryIcon.symbolName(for: item.category))
+        // Prefer the item's fetched Open Food Facts photo; fall back to the
+        // generic per-category SF Symbol when there isn't one — the same
+        // precedence ItemRowView uses, so a row and its own detail screen
+        // never disagree on what to show.
+        if let imageData = item.imageData, let photo = UIImage(data: imageData) {
+            iconImageView.image = photo
+            iconImageView.contentMode = .scaleAspectFill
+            iconImageView.clipsToBounds = true
+            iconImageView.layer.cornerRadius = AppTheme.Metrics.cardCornerRadius
+        } else {
+            iconImageView.image = UIImage(systemName: CategoryIcon.symbolName(for: item.category))
+            iconImageView.contentMode = .scaleAspectFit
+            iconImageView.layer.cornerRadius = 0
+        }
 
         let status = item.status()
         statusBadge.text = status.label

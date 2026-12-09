@@ -98,7 +98,20 @@ final class ItemRowView: UIControl {
     }
 
     private func configure(with item: Item) {
-        categoryIconView.image = UIImage(systemName: CategoryIcon.symbolName(for: item.category))
+        if let imageData = item.imageData, let photo = UIImage(data: imageData) {
+            // A real product photo: fill the icon slot and round it so it
+            // reads as a thumbnail rather than a stretched/letterboxed image.
+            categoryIconView.image = photo
+            categoryIconView.contentMode = .scaleAspectFill
+            categoryIconView.clipsToBounds = true
+            categoryIconView.layer.cornerRadius = 6
+        } else {
+            // No photo (no match / offline) — fall back to the generic
+            // per-category SF Symbol, the app's long-standing default.
+            categoryIconView.image = UIImage(systemName: CategoryIcon.symbolName(for: item.category))
+            categoryIconView.contentMode = .scaleAspectFit
+            categoryIconView.layer.cornerRadius = 0
+        }
         nameLabel.text = item.name
 
         let quantityText = ItemRowView.quantityFormatter.string(from: NSNumber(value: item.quantity)) ?? "\(item.quantity)"
