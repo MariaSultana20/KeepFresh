@@ -10,6 +10,14 @@
 		121C87A6306284AA00737657 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 121C87A5306284AA00737657 /* FirebaseAuth */; };
 		121C87AD306288C500737657 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 121C87AC306288C500737657 /* GoogleSignIn */; };
 		121C87B23062BDF700737657 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 121C87B13062BDF700737657 /* GoogleService-Info.plist */; };
+		12337AF630C97C9900A5C9FF /* ProductImageServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12337AF530C97C9900A5C9FF /* ProductImageServiceProtocol.swift */; };
+		12337AF830C97CAE00A5C9FF /* OpenFoodFactsImageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12337AF730C97CAE00A5C9FF /* OpenFoodFactsImageService.swift */; };
+		12337AFA30C97CB500A5C9FF /* InMemoryProductImageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */; };
+		12337AFC30C97CD600A5C9FF /* OpenFoodFactsImageServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12337AFB30C97CD600A5C9FF /* OpenFoodFactsImageServiceTests.swift */; };
+		123DFF5C30A709B700F2793E /* DECISIONS.md in Resources */ = {isa = PBXBuildFile; fileRef = 123DFF5830A709B700F2793E /* DECISIONS.md */; };
+		123DFF5D30A709B700F2793E /* STATUS.md in Resources */ = {isa = PBXBuildFile; fileRef = 123DFF5930A709B700F2793E /* STATUS.md */; };
+		123DFF5E30A709B700F2793E /* CLAUDE.md in Resources */ = {isa = PBXBuildFile; fileRef = 123DFF5730A709B700F2793E /* CLAUDE.md */; };
+		123DFF5F30A709B700F2793E /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 123DFF5B30A709B700F2793E /* README.md */; };
 		126AF1E642C11AE51F385866 /* KeepFreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 811571F99695DD56C317A6D8 /* KeepFreshTests.swift */; };
 		1671E9A3105CBD31ED668BD7 /* Item.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF0F73691E7D98BA0494B294 /* Item.swift */; };
 		17363902CDC10B4B173AD81B /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7327FF941AB6855F92F850EF /* NotificationService.swift */; };
@@ -82,6 +90,14 @@
 		0B7B54895654FAF96F809493 /* ItemEditorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorViewController.swift; sourceTree = "<group>"; };
 		116DC91E9DEDDC2C84111526 /* ProfileViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViewController.swift; sourceTree = "<group>"; };
 		121C87B13062BDF700737657 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		12337AF530C97C9900A5C9FF /* ProductImageServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductImageServiceProtocol.swift; sourceTree = "<group>"; };
+		12337AF730C97CAE00A5C9FF /* OpenFoodFactsImageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenFoodFactsImageService.swift; sourceTree = "<group>"; };
+		12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryProductImageService.swift; sourceTree = "<group>"; };
+		12337AFB30C97CD600A5C9FF /* OpenFoodFactsImageServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenFoodFactsImageServiceTests.swift; sourceTree = "<group>"; };
+		123DFF5730A709B700F2793E /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
+		123DFF5830A709B700F2793E /* DECISIONS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DECISIONS.md; sourceTree = "<group>"; };
+		123DFF5930A709B700F2793E /* STATUS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = STATUS.md; sourceTree = "<group>"; };
+		123DFF5B30A709B700F2793E /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		13102C6D22CB4B298989386C /* HomeCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCoordinator.swift; sourceTree = "<group>"; };
 		31AC34F854953ED42E4CFEFD /* ExpiryStatusCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryStatusCalculator.swift; sourceTree = "<group>"; };
 		3E5F42AD75FB4E9ABCB43B93 /* SignInViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInViewController.swift; sourceTree = "<group>"; };
@@ -168,6 +184,15 @@
 			name = "Recovered References";
 			sourceTree = "<group>";
 		};
+		123DFF5A30A709B700F2793E /* docs */ = {
+			isa = PBXGroup;
+			children = (
+				123DFF5830A709B700F2793E /* DECISIONS.md */,
+				123DFF5930A709B700F2793E /* STATUS.md */,
+			);
+			path = docs;
+			sourceTree = "<group>";
+		};
 		1F24DC2D35884457B3514BA9 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
@@ -242,6 +267,9 @@
 				A9D42858850D2B8782247386 /* KeepFreshTests */,
 				A46BA793651640989AF46800 /* Products */,
 				121C87A030627FDB00737657 /* Recovered References */,
+				123DFF5730A709B700F2793E /* CLAUDE.md */,
+				123DFF5A30A709B700F2793E /* docs */,
+				123DFF5B30A709B700F2793E /* README.md */,
 			);
 			sourceTree = "<group>";
 		};
@@ -257,6 +285,9 @@
 				7D3556BB6F903DDACA030E73 /* SwiftDataItemRepository.swift */,
 				7327FF941AB6855F92F850EF /* NotificationService.swift */,
 				B16A520F15E5DBE2328BFCCC /* InMemoryItemRepository.swift */,
+				12337AF530C97C9900A5C9FF /* ProductImageServiceProtocol.swift */,
+				12337AF730C97CAE00A5C9FF /* OpenFoodFactsImageService.swift */,
+				12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -329,6 +360,7 @@
 				D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */,
 				06BB48A20A71EF5131EB547A /* ItemRepositoryTests.swift */,
 				AAAFBE87B0C731F279A7FCC3 /* ItemEditorViewModelTests.swift */,
+				12337AFB30C97CD600A5C9FF /* OpenFoodFactsImageServiceTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -440,6 +472,10 @@
 			files = (
 				A6655CBAE33E480AB995040E /* Assets.xcassets in Resources */,
 				121C87B23062BDF700737657 /* GoogleService-Info.plist in Resources */,
+				123DFF5C30A709B700F2793E /* DECISIONS.md in Resources */,
+				123DFF5D30A709B700F2793E /* STATUS.md in Resources */,
+				123DFF5E30A709B700F2793E /* CLAUDE.md in Resources */,
+				123DFF5F30A709B700F2793E /* README.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -458,6 +494,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				126AF1E642C11AE51F385866 /* KeepFreshTests.swift in Sources */,
+				12337AFC30C97CD600A5C9FF /* OpenFoodFactsImageServiceTests.swift in Sources */,
 				E892D68DC1CAB40A8B726F57 /* ExpiryStatusCalculatorTests.swift in Sources */,
 				811A9E4A25ECA4B5CAAD2391 /* ItemRepositoryTests.swift in Sources */,
 				81EDE2D9CAFD83C1C86E9363 /* ItemEditorViewModelTests.swift in Sources */,
@@ -469,6 +506,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DC1C2D6DB33C4D339A111655 /* AppDelegate.swift in Sources */,
+				12337AFA30C97CB500A5C9FF /* InMemoryProductImageService.swift in Sources */,
 				ECC48AAF919A49F6A5BC2B97 /* SceneDelegate.swift in Sources */,
 				219BED18D9EB410E8FDAFF7B /* AppCoordinator.swift in Sources */,
 				99E1E77667864CFABC1370E7 /* AppTheme.swift in Sources */,
@@ -493,11 +531,13 @@
 				228DD335CF79686AD03AA0B5 /* ItemRepository.swift in Sources */,
 				20703D8A05014D8028DCEA0E /* ItemEntity.swift in Sources */,
 				F1050563E13192877C4DB9BE /* SwiftDataItemRepository.swift in Sources */,
+				12337AF630C97C9900A5C9FF /* ProductImageServiceProtocol.swift in Sources */,
 				17363902CDC10B4B173AD81B /* NotificationService.swift in Sources */,
 				23F0CD32EB82427E9DFBBBD4 /* InMemoryItemRepository.swift in Sources */,
 				9A369412E1FD400A71957234 /* ItemsCoordinator.swift in Sources */,
 				540227294D566390583EA838 /* ItemsViewController.swift in Sources */,
 				CE578E6A18D7596ABBA9C19E /* AddItemCoordinator.swift in Sources */,
+				12337AF830C97CAE00A5C9FF /* OpenFoodFactsImageService.swift in Sources */,
 				8EB51D0C154E63DAE424D310 /* NotificationsCoordinator.swift in Sources */,
 				34F2D15162C282D9A7A64BE7 /* NotificationsViewController.swift in Sources */,
 				DE3945ED7253310F2F0BD09E /* ProfileCoordinator.swift in Sources */,
