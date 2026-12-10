@@ -156,6 +156,11 @@ final class ItemsViewController: UIViewController {
         message: "No items match your search or filter."
     )
 
+    /// The empty views hug their content, so they're wrapped in a full-size
+    /// container that centres them for use as the collection's background.
+    private lazy var emptyBackground = Self.centering(emptyStateView)
+    private lazy var noResultsBackground = Self.centering(noResultsView)
+
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item.ID>!
 
@@ -287,7 +292,7 @@ final class ItemsViewController: UIViewController {
 
         guard !allItems.isEmpty else {
             filterContainer.isHidden = true
-            collectionView.backgroundView = emptyStateView
+            collectionView.backgroundView = emptyBackground
             apply(ids: [])
             return
         }
@@ -295,7 +300,7 @@ final class ItemsViewController: UIViewController {
         filterContainer.isHidden = false
         let visible = filteredItems()
         itemsByID = Dictionary(visible.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        collectionView.backgroundView = visible.isEmpty ? noResultsView : nil
+        collectionView.backgroundView = visible.isEmpty ? noResultsBackground : nil
         apply(ids: visible.map(\.id))
     }
 
@@ -329,6 +334,22 @@ final class ItemsViewController: UIViewController {
                 presentError(title: "Couldn't Delete", error)
             }
         }
+    }
+
+    /// Wraps a content-hugging view in a full-size container that centres it
+    /// within the safe area — used so the compact empty states sit in the
+    /// middle of the collection's background rather than filling it.
+    private static func centering(_ view: UIView) -> UIView {
+        let container = UIView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(view)
+        NSLayoutConstraint.activate([
+            view.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            view.centerYAnchor.constraint(equalTo: container.safeAreaLayoutGuide.centerYAnchor),
+            view.leadingAnchor.constraint(greaterThanOrEqualTo: container.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
+            view.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
+        ])
+        return container
     }
 
     private func presentError(title: String, _ error: Error) {

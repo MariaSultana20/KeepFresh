@@ -74,25 +74,20 @@ final class EmptyStateView: UIView {
         }
         addSubview(stack)
 
-        // The padding pins are required as safety bounds; the equal pins
-        // below them (lower priority) make the view hug its content when
-        // placed in a hugging stack (Home), yet break so centerY can take
-        // over when a caller stretches it to fill a list area (Items).
-        let topPad = stack.topAnchor.constraint(equalTo: topAnchor, constant: AppTheme.Spacing.xxl)
-        topPad.priority = .defaultHigh
-        let bottomPad = stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -AppTheme.Spacing.xxl)
-        bottomPad.priority = .defaultHigh
-
+        // The view hugs its content: the stack is pinned to all four edges
+        // with padding, so icon / title / message / button stay a single tight
+        // group with their natural spacing. Centering in a larger area is the
+        // caller's job (it positions this compact view), which keeps the
+        // layout unambiguous whether this sits in a stack (Home) or is centered
+        // as a collection background (Items).
         NSLayoutConstraint.activate([
             iconCircle.widthAnchor.constraint(equalToConstant: 72),
             iconCircle.heightAnchor.constraint(equalToConstant: 72),
             imageView.centerXAnchor.constraint(equalTo: iconCircle.centerXAnchor),
             imageView.centerYAnchor.constraint(equalTo: iconCircle.centerYAnchor),
 
-            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
-            stack.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: AppTheme.Spacing.xxl),
-            stack.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -AppTheme.Spacing.xxl),
-            topPad, bottomPad,
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: AppTheme.Spacing.xxl),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -AppTheme.Spacing.xxl),
             stack.centerXAnchor.constraint(equalTo: centerXAnchor),
             stack.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: AppTheme.Spacing.xl),
             stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -AppTheme.Spacing.xl),
