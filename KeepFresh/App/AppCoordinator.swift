@@ -50,7 +50,7 @@ final class AppCoordinator: NSObject {
         itemRepository: ItemRepository,
         authService: AuthServiceProtocol = FirebaseAuthService(),
         notificationService: NotificationServiceProtocol = LocalNotificationService(),
-        productImageService: ProductImageServiceProtocol = OpenFoodFactsImageService()
+        productImageService: ProductImageServiceProtocol = BundledProductImageService()
     ) {
         self.window = window
         self.itemRepository = itemRepository

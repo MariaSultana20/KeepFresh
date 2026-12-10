@@ -277,7 +277,7 @@ final class ItemEditorViewModelTests: XCTestCase {
         XCTAssertEqual(stored.count, 1) // the missing photo didn't block the save
     }
 
-    func test_editMode_save_withNoPhotoFound_preservesExistingPhoto() async throws {
+    func test_editMode_save_sameNameWithNoPhotoFound_preservesExistingPhoto() async throws {
         let existing = Item(
             name: "Yogurt", category: "Dairy", expiryDate: expiryDate(), imageData: stubPhoto
         )
@@ -293,12 +293,37 @@ final class ItemEditorViewModelTests: XCTestCase {
         viewModel.onSaved = { savedItem = $0; didSave.fulfill() }
 
         viewModel.save(
-            name: "Greek Yogurt", category: "Dairy", quantity: 1, unit: .piece,
+            name: "yogurt", category: "Dairy", quantity: 1, unit: .piece,
             purchaseDate: Date(), expiryDate: expiryDate(daysFromNow: 10), note: "", reminderDaysBefore: 7
         )
         await fulfillment(of: [didSave], timeout: 1)
 
-        // A fetch miss must not wipe the photo the item already had.
+        // A miss for the same product must not wipe the photo it already had.
         XCTAssertEqual(try XCTUnwrap(savedItem).imageData, stubPhoto)
+    }
+
+    func test_editMode_save_renamedWithNoPhotoFound_clearsOldPhoto() async throws {
+        let existing = Item(
+            name: "Milk", category: "Dairy", expiryDate: expiryDate(), imageData: stubPhoto
+        )
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(seedItems: [existing]),
+            notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(), // nil stub → "no match"
+            existingItem: existing
+        )
+
+        let didSave = expectation(description: "onSaved")
+        var savedItem: Item?
+        viewModel.onSaved = { savedItem = $0; didSave.fulfill() }
+
+        viewModel.save(
+            name: "Garden Hose", category: "Other", quantity: 1, unit: .piece,
+            purchaseDate: Date(), expiryDate: expiryDate(daysFromNow: 10), note: "", reminderDaysBefore: 7
+        )
+        await fulfillment(of: [didSave], timeout: 1)
+
+        // The milk picture no longer describes the item: show the category icon.
+        XCTAssertNil(try XCTUnwrap(savedItem).imageData)
     }
 }

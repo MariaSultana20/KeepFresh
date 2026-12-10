@@ -38,6 +38,10 @@ final class ItemDetailsViewController: UIViewController {
         return imageView
     }()
 
+    /// 120pt for a product picture, 64pt for a category icon (the bundled
+    /// icons are drawn for up to ~85pt and would blur when stretched).
+    private lazy var iconWidthConstraint = iconImageView.widthAnchor.constraint(equalToConstant: 64)
+
     private let statusBadge: InsetLabel = {
         let label = InsetLabel()
         label.font = .systemFont(ofSize: 12, weight: .semibold)
@@ -125,8 +129,8 @@ final class ItemDetailsViewController: UIViewController {
         NSLayoutConstraint.activate([
             iconImageView.centerXAnchor.constraint(equalTo: iconWell.centerXAnchor),
             iconImageView.centerYAnchor.constraint(equalTo: iconWell.centerYAnchor),
-            iconImageView.widthAnchor.constraint(equalToConstant: 64),
-            iconImageView.heightAnchor.constraint(equalToConstant: 64),
+            iconWidthConstraint,
+            iconImageView.heightAnchor.constraint(equalTo: iconImageView.widthAnchor),
             iconWell.heightAnchor.constraint(equalToConstant: 200),
         ])
 
@@ -187,7 +191,7 @@ final class ItemDetailsViewController: UIViewController {
         nameLabel.text = item.name
         categoryLabel.text = item.category
 
-        // Prefer the item's fetched Open Food Facts photo; fall back to the
+        // Prefer the item's product picture; fall back to the
         // generic per-category icon when there isn't one — the same
         // precedence ItemRowView uses, so a row and its own detail screen
         // never disagree on what to show.
@@ -196,10 +200,12 @@ final class ItemDetailsViewController: UIViewController {
             iconImageView.contentMode = .scaleAspectFill
             iconImageView.clipsToBounds = true
             iconImageView.layer.cornerRadius = AppTheme.Metrics.cardCornerRadius
+            iconWidthConstraint.constant = 120
         } else {
             iconImageView.image = CategoryIcon.image(for: item.category)
             iconImageView.contentMode = .scaleAspectFit
             iconImageView.layer.cornerRadius = 0
+            iconWidthConstraint.constant = 64
         }
 
         let status = item.status()
