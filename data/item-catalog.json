@@ -1,0 +1,2624 @@
+{
+  "items": [
+    {
+      "id": "milk",
+      "name": "Milk",
+      "category": "Dairy",
+      "synonyms": [
+        "whole milk",
+        "skim milk",
+        "semi-skimmed milk",
+        "low fat milk",
+        "fresh milk"
+      ]
+    },
+    {
+      "id": "chocolate-milk",
+      "name": "Chocolate Milk",
+      "category": "Dairy",
+      "synonyms": [
+        "chocolate drink",
+        "flavored milk"
+      ]
+    },
+    {
+      "id": "butter",
+      "name": "Butter",
+      "category": "Dairy",
+      "synonyms": [
+        "salted butter",
+        "unsalted butter"
+      ]
+    },
+    {
+      "id": "margarine",
+      "name": "Margarine",
+      "category": "Dairy",
+      "synonyms": [
+        "spread",
+        "vegetable spread"
+      ]
+    },
+    {
+      "id": "cheese",
+      "name": "Cheese",
+      "category": "Dairy",
+      "synonyms": [
+        "cheese block"
+      ]
+    },
+    {
+      "id": "cheddar-cheese",
+      "name": "Cheddar Cheese",
+      "category": "Dairy",
+      "synonyms": [
+        "cheddar"
+      ]
+    },
+    {
+      "id": "mozzarella",
+      "name": "Mozzarella",
+      "category": "Dairy",
+      "synonyms": [
+        "mozzarella cheese"
+      ]
+    },
+    {
+      "id": "parmesan",
+      "name": "Parmesan",
+      "category": "Dairy",
+      "synonyms": [
+        "parmesan cheese",
+        "parmigiano"
+      ]
+    },
+    {
+      "id": "cream-cheese",
+      "name": "Cream Cheese",
+      "category": "Dairy",
+      "synonyms": [
+        "soft cheese"
+      ]
+    },
+    {
+      "id": "cottage-cheese",
+      "name": "Cottage Cheese",
+      "category": "Dairy",
+      "synonyms": []
+    },
+    {
+      "id": "feta-cheese",
+      "name": "Feta Cheese",
+      "category": "Dairy",
+      "synonyms": [
+        "feta"
+      ]
+    },
+    {
+      "id": "sliced-cheese",
+      "name": "Sliced Cheese",
+      "category": "Dairy",
+      "synonyms": [
+        "cheese slices",
+        "burger cheese"
+      ]
+    },
+    {
+      "id": "goats-cheese",
+      "name": "Goats Cheese",
+      "category": "Dairy",
+      "synonyms": [
+        "goat cheese",
+        "chevre"
+      ]
+    },
+    {
+      "id": "paneer",
+      "name": "Paneer",
+      "category": "Dairy",
+      "synonyms": [
+        "cottage cheese block",
+        "indian cheese"
+      ]
+    },
+    {
+      "id": "yogurt",
+      "name": "Yogurt",
+      "category": "Dairy",
+      "synonyms": [
+        "yoghurt",
+        "curd",
+        "dahi",
+        "plain yogurt"
+      ]
+    },
+    {
+      "id": "greek-yogurt",
+      "name": "Greek Yogurt",
+      "category": "Dairy",
+      "synonyms": [
+        "greek yoghurt",
+        "strained yogurt"
+      ]
+    },
+    {
+      "id": "heavy-cream",
+      "name": "Heavy Cream",
+      "category": "Dairy",
+      "synonyms": [
+        "double cream",
+        "whipping cream",
+        "fresh cream",
+        "cream"
+      ]
+    },
+    {
+      "id": "sour-cream",
+      "name": "Sour Cream",
+      "category": "Dairy",
+      "synonyms": []
+    },
+    {
+      "id": "whipped-cream",
+      "name": "Whipped Cream",
+      "category": "Dairy",
+      "synonyms": [
+        "cream spray"
+      ]
+    },
+    {
+      "id": "condensed-milk",
+      "name": "Condensed Milk",
+      "category": "Dairy",
+      "synonyms": [
+        "sweetened condensed milk"
+      ]
+    },
+    {
+      "id": "evaporated-milk",
+      "name": "Evaporated Milk",
+      "category": "Dairy",
+      "synonyms": []
+    },
+    {
+      "id": "ghee",
+      "name": "Ghee",
+      "category": "Dairy",
+      "synonyms": [
+        "clarified butter"
+      ]
+    },
+    {
+      "id": "eggs",
+      "name": "Eggs",
+      "category": "Dairy",
+      "synonyms": [
+        "egg",
+        "chicken eggs",
+        "free range eggs"
+      ]
+    },
+    {
+      "id": "buttermilk",
+      "name": "Buttermilk",
+      "category": "Dairy",
+      "synonyms": []
+    },
+    {
+      "id": "soy-milk",
+      "name": "Soy Milk",
+      "category": "Dairy",
+      "synonyms": [
+        "soya milk"
+      ]
+    },
+    {
+      "id": "almond-milk",
+      "name": "Almond Milk",
+      "category": "Dairy",
+      "synonyms": []
+    },
+    {
+      "id": "oat-milk",
+      "name": "Oat Milk",
+      "category": "Dairy",
+      "synonyms": []
+    },
+    {
+      "id": "custard",
+      "name": "Custard",
+      "category": "Dairy",
+      "synonyms": []
+    },
+    {
+      "id": "pudding",
+      "name": "Pudding",
+      "category": "Dairy",
+      "synonyms": [
+        "dessert cup"
+      ]
+    },
+    {
+      "id": "bread",
+      "name": "Bread",
+      "category": "Bakery",
+      "synonyms": [
+        "white bread",
+        "sliced bread",
+        "loaf",
+        "sandwich bread"
+      ]
+    },
+    {
+      "id": "wholegrain-bread",
+      "name": "Wholegrain Bread",
+      "category": "Bakery",
+      "synonyms": [
+        "whole wheat bread",
+        "brown bread",
+        "multigrain bread"
+      ]
+    },
+    {
+      "id": "burger-buns",
+      "name": "Burger Buns",
+      "category": "Bakery",
+      "synonyms": [
+        "hamburger buns",
+        "buns"
+      ]
+    },
+    {
+      "id": "hot-dog-buns",
+      "name": "Hot Dog Buns",
+      "category": "Bakery",
+      "synonyms": []
+    },
+    {
+      "id": "bagels",
+      "name": "Bagels",
+      "category": "Bakery",
+      "synonyms": [
+        "bagel"
+      ]
+    },
+    {
+      "id": "croissants",
+      "name": "Croissants",
+      "category": "Bakery",
+      "synonyms": [
+        "croissant"
+      ]
+    },
+    {
+      "id": "muffins",
+      "name": "Muffins",
+      "category": "Bakery",
+      "synonyms": [
+        "muffin"
+      ]
+    },
+    {
+      "id": "english-muffins",
+      "name": "English Muffins",
+      "category": "Bakery",
+      "synonyms": []
+    },
+    {
+      "id": "tortillas",
+      "name": "Tortillas",
+      "category": "Bakery",
+      "synonyms": [
+        "wraps",
+        "flour tortilla",
+        "tortilla wraps"
+      ]
+    },
+    {
+      "id": "pita-bread",
+      "name": "Pita Bread",
+      "category": "Bakery",
+      "synonyms": [
+        "pitta",
+        "pita"
+      ]
+    },
+    {
+      "id": "naan-bread",
+      "name": "Naan Bread",
+      "category": "Bakery",
+      "synonyms": [
+        "naan"
+      ]
+    },
+    {
+      "id": "dinner-rolls",
+      "name": "Dinner Rolls",
+      "category": "Bakery",
+      "synonyms": [
+        "bread rolls",
+        "rolls"
+      ]
+    },
+    {
+      "id": "brioche",
+      "name": "Brioche",
+      "category": "Bakery",
+      "synonyms": []
+    },
+    {
+      "id": "cake",
+      "name": "Cake",
+      "category": "Bakery",
+      "synonyms": [
+        "sponge cake",
+        "fruit cake"
+      ]
+    },
+    {
+      "id": "cupcakes",
+      "name": "Cupcakes",
+      "category": "Bakery",
+      "synonyms": [
+        "cupcake"
+      ]
+    },
+    {
+      "id": "donuts",
+      "name": "Donuts",
+      "category": "Bakery",
+      "synonyms": [
+        "doughnuts",
+        "donut"
+      ]
+    },
+    {
+      "id": "pizza-base",
+      "name": "Pizza Base",
+      "category": "Bakery",
+      "synonyms": [
+        "pizza crust",
+        "pizza dough"
+      ]
+    },
+    {
+      "id": "rusk",
+      "name": "Rusk",
+      "category": "Bakery",
+      "synonyms": [
+        "toast rusk",
+        "dry toast"
+      ]
+    },
+    {
+      "id": "crumpets",
+      "name": "Crumpets",
+      "category": "Bakery",
+      "synonyms": []
+    },
+    {
+      "id": "pancakes",
+      "name": "Pancakes",
+      "category": "Bakery",
+      "synonyms": [
+        "pancake"
+      ]
+    },
+    {
+      "id": "sausages",
+      "name": "Sausages",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "sausage",
+        "hot dog",
+        "frankfurter",
+        "wiener",
+        "hotdog"
+      ]
+    },
+    {
+      "id": "bacon",
+      "name": "Bacon",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "streaky bacon",
+        "back bacon"
+      ]
+    },
+    {
+      "id": "ham",
+      "name": "Ham",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "sliced ham",
+        "deli ham"
+      ]
+    },
+    {
+      "id": "salami",
+      "name": "Salami",
+      "category": "Meat & Seafood",
+      "synonyms": []
+    },
+    {
+      "id": "pepperoni",
+      "name": "Pepperoni",
+      "category": "Meat & Seafood",
+      "synonyms": []
+    },
+    {
+      "id": "chorizo",
+      "name": "Chorizo",
+      "category": "Meat & Seafood",
+      "synonyms": []
+    },
+    {
+      "id": "chicken-breast",
+      "name": "Chicken Breast",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "chicken fillet",
+        "boneless chicken"
+      ]
+    },
+    {
+      "id": "chicken-thighs",
+      "name": "Chicken Thighs",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "chicken thigh"
+      ]
+    },
+    {
+      "id": "chicken-wings",
+      "name": "Chicken Wings",
+      "category": "Meat & Seafood",
+      "synonyms": []
+    },
+    {
+      "id": "whole-chicken",
+      "name": "Whole Chicken",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "chicken"
+      ]
+    },
+    {
+      "id": "minced-beef",
+      "name": "Minced Beef",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "ground beef",
+        "beef mince",
+        "mince",
+        "keema"
+      ]
+    },
+    {
+      "id": "beef-steak",
+      "name": "Beef Steak",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "steak",
+        "sirloin"
+      ]
+    },
+    {
+      "id": "lamb",
+      "name": "Lamb",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "lamb chops",
+        "mutton"
+      ]
+    },
+    {
+      "id": "pork-chops",
+      "name": "Pork Chops",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "pork"
+      ]
+    },
+    {
+      "id": "turkey-slices",
+      "name": "Turkey Slices",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "deli turkey",
+        "turkey ham"
+      ]
+    },
+    {
+      "id": "meatballs",
+      "name": "Meatballs",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "meatball"
+      ]
+    },
+    {
+      "id": "smoked-salmon",
+      "name": "Smoked Salmon",
+      "category": "Meat & Seafood",
+      "synonyms": []
+    },
+    {
+      "id": "salmon",
+      "name": "Salmon",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "salmon fillet"
+      ]
+    },
+    {
+      "id": "prawns",
+      "name": "Prawns",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "shrimp",
+        "shrimps"
+      ]
+    },
+    {
+      "id": "white-fish",
+      "name": "White Fish",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "fish fillets",
+        "cod",
+        "fish"
+      ]
+    },
+    {
+      "id": "tuna-steak",
+      "name": "Tuna Steak",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "fresh tuna"
+      ]
+    },
+    {
+      "id": "crab-sticks",
+      "name": "Crab Sticks",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "surimi",
+        "imitation crab"
+      ]
+    },
+    {
+      "id": "pate",
+      "name": "Pate",
+      "category": "Meat & Seafood",
+      "synonyms": [
+        "liver pate"
+      ]
+    },
+    {
+      "id": "frozen-peas",
+      "name": "Frozen Peas",
+      "category": "Frozen",
+      "synonyms": [
+        "peas"
+      ]
+    },
+    {
+      "id": "frozen-mixed-vegetables",
+      "name": "Frozen Mixed Vegetables",
+      "category": "Frozen",
+      "synonyms": [
+        "mixed veg",
+        "frozen vegetables"
+      ]
+    },
+    {
+      "id": "frozen-sweetcorn",
+      "name": "Frozen Sweetcorn",
+      "category": "Frozen",
+      "synonyms": [
+        "frozen corn"
+      ]
+    },
+    {
+      "id": "frozen-spinach",
+      "name": "Frozen Spinach",
+      "category": "Frozen",
+      "synonyms": []
+    },
+    {
+      "id": "french-fries",
+      "name": "French Fries",
+      "category": "Frozen",
+      "synonyms": [
+        "frozen fries",
+        "fries",
+        "oven chips"
+      ]
+    },
+    {
+      "id": "frozen-pizza",
+      "name": "Frozen Pizza",
+      "category": "Frozen",
+      "synonyms": [
+        "pizza"
+      ]
+    },
+    {
+      "id": "ice-cream",
+      "name": "Ice Cream",
+      "category": "Frozen",
+      "synonyms": [
+        "ice-cream",
+        "gelato"
+      ]
+    },
+    {
+      "id": "frozen-berries",
+      "name": "Frozen Berries",
+      "category": "Frozen",
+      "synonyms": [
+        "mixed berries"
+      ]
+    },
+    {
+      "id": "fish-fingers",
+      "name": "Fish Fingers",
+      "category": "Frozen",
+      "synonyms": [
+        "fish sticks"
+      ]
+    },
+    {
+      "id": "chicken-nuggets",
+      "name": "Chicken Nuggets",
+      "category": "Frozen",
+      "synonyms": [
+        "nuggets"
+      ]
+    },
+    {
+      "id": "dumplings",
+      "name": "Dumplings",
+      "category": "Frozen",
+      "synonyms": [
+        "frozen dumplings",
+        "momos",
+        "gyoza"
+      ]
+    },
+    {
+      "id": "frozen-paratha",
+      "name": "Frozen Paratha",
+      "category": "Frozen",
+      "synonyms": [
+        "paratha"
+      ]
+    },
+    {
+      "id": "samosas",
+      "name": "Samosas",
+      "category": "Frozen",
+      "synonyms": [
+        "samosa"
+      ]
+    },
+    {
+      "id": "spring-rolls",
+      "name": "Spring Rolls",
+      "category": "Frozen",
+      "synonyms": [
+        "spring roll"
+      ]
+    },
+    {
+      "id": "frozen-waffles",
+      "name": "Frozen Waffles",
+      "category": "Frozen",
+      "synonyms": [
+        "waffles"
+      ]
+    },
+    {
+      "id": "hash-browns",
+      "name": "Hash Browns",
+      "category": "Frozen",
+      "synonyms": [
+        "hash brown"
+      ]
+    },
+    {
+      "id": "burger-patties",
+      "name": "Burger Patties",
+      "category": "Frozen",
+      "synonyms": [
+        "frozen burgers",
+        "beef patties"
+      ]
+    },
+    {
+      "id": "puff-pastry",
+      "name": "Puff Pastry",
+      "category": "Frozen",
+      "synonyms": [
+        "pastry sheets"
+      ]
+    },
+    {
+      "id": "ice-lollies",
+      "name": "Ice Lollies",
+      "category": "Frozen",
+      "synonyms": [
+        "popsicle",
+        "ice pops"
+      ]
+    },
+    {
+      "id": "frozen-ready-meal",
+      "name": "Frozen Ready Meal",
+      "category": "Frozen",
+      "synonyms": [
+        "tv dinner",
+        "frozen meal"
+      ]
+    },
+    {
+      "id": "orange-juice",
+      "name": "Orange Juice",
+      "category": "Beverages",
+      "synonyms": [
+        "oj"
+      ]
+    },
+    {
+      "id": "apple-juice",
+      "name": "Apple Juice",
+      "category": "Beverages",
+      "synonyms": []
+    },
+    {
+      "id": "mango-juice",
+      "name": "Mango Juice",
+      "category": "Beverages",
+      "synonyms": [
+        "mango drink"
+      ]
+    },
+    {
+      "id": "pineapple-juice",
+      "name": "Pineapple Juice",
+      "category": "Beverages",
+      "synonyms": []
+    },
+    {
+      "id": "cranberry-juice",
+      "name": "Cranberry Juice",
+      "category": "Beverages",
+      "synonyms": []
+    },
+    {
+      "id": "cola",
+      "name": "Cola",
+      "category": "Beverages",
+      "synonyms": [
+        "soda",
+        "soft drink",
+        "coke",
+        "fizzy drink"
+      ]
+    },
+    {
+      "id": "lemonade",
+      "name": "Lemonade",
+      "category": "Beverages",
+      "synonyms": []
+    },
+    {
+      "id": "iced-tea",
+      "name": "Iced Tea",
+      "category": "Beverages",
+      "synonyms": [
+        "ice tea"
+      ]
+    },
+    {
+      "id": "energy-drink",
+      "name": "Energy Drink",
+      "category": "Beverages",
+      "synonyms": []
+    },
+    {
+      "id": "sports-drink",
+      "name": "Sports Drink",
+      "category": "Beverages",
+      "synonyms": [
+        "electrolyte drink"
+      ]
+    },
+    {
+      "id": "bottled-water",
+      "name": "Bottled Water",
+      "category": "Beverages",
+      "synonyms": [
+        "water",
+        "mineral water"
+      ]
+    },
+    {
+      "id": "sparkling-water",
+      "name": "Sparkling Water",
+      "category": "Beverages",
+      "synonyms": [
+        "soda water",
+        "seltzer"
+      ]
+    },
+    {
+      "id": "coconut-water",
+      "name": "Coconut Water",
+      "category": "Beverages",
+      "synonyms": []
+    },
+    {
+      "id": "ground-coffee",
+      "name": "Ground Coffee",
+      "category": "Beverages",
+      "synonyms": [
+        "coffee"
+      ]
+    },
+    {
+      "id": "instant-coffee",
+      "name": "Instant Coffee",
+      "category": "Beverages",
+      "synonyms": []
+    },
+    {
+      "id": "coffee-beans",
+      "name": "Coffee Beans",
+      "category": "Beverages",
+      "synonyms": []
+    },
+    {
+      "id": "cold-brew-coffee",
+      "name": "Cold Brew Coffee",
+      "category": "Beverages",
+      "synonyms": [
+        "iced coffee"
+      ]
+    },
+    {
+      "id": "tea-bags",
+      "name": "Tea Bags",
+      "category": "Beverages",
+      "synonyms": [
+        "tea",
+        "black tea"
+      ]
+    },
+    {
+      "id": "green-tea",
+      "name": "Green Tea",
+      "category": "Beverages",
+      "synonyms": []
+    },
+    {
+      "id": "hot-chocolate",
+      "name": "Hot Chocolate",
+      "category": "Beverages",
+      "synonyms": [
+        "drinking chocolate",
+        "cocoa drink"
+      ]
+    },
+    {
+      "id": "beer",
+      "name": "Beer",
+      "category": "Beverages",
+      "synonyms": [
+        "lager"
+      ]
+    },
+    {
+      "id": "wine",
+      "name": "Wine",
+      "category": "Beverages",
+      "synonyms": [
+        "red wine",
+        "white wine"
+      ]
+    },
+    {
+      "id": "kombucha",
+      "name": "Kombucha",
+      "category": "Beverages",
+      "synonyms": []
+    },
+    {
+      "id": "protein-shake",
+      "name": "Protein Shake",
+      "category": "Beverages",
+      "synonyms": [
+        "protein drink"
+      ]
+    },
+    {
+      "id": "smoothie",
+      "name": "Smoothie",
+      "category": "Beverages",
+      "synonyms": []
+    },
+    {
+      "id": "rice",
+      "name": "Rice",
+      "category": "Pantry",
+      "synonyms": [
+        "white rice"
+      ]
+    },
+    {
+      "id": "basmati-rice",
+      "name": "Basmati Rice",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "brown-rice",
+      "name": "Brown Rice",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "pasta",
+      "name": "Pasta",
+      "category": "Pantry",
+      "synonyms": [
+        "penne",
+        "fusilli"
+      ]
+    },
+    {
+      "id": "spaghetti",
+      "name": "Spaghetti",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "macaroni",
+      "name": "Macaroni",
+      "category": "Pantry",
+      "synonyms": [
+        "elbow pasta"
+      ]
+    },
+    {
+      "id": "noodles",
+      "name": "Noodles",
+      "category": "Pantry",
+      "synonyms": [
+        "egg noodles"
+      ]
+    },
+    {
+      "id": "instant-noodles",
+      "name": "Instant Noodles",
+      "category": "Pantry",
+      "synonyms": [
+        "ramen",
+        "cup noodles",
+        "maggi"
+      ]
+    },
+    {
+      "id": "rice-noodles",
+      "name": "Rice Noodles",
+      "category": "Pantry",
+      "synonyms": [
+        "vermicelli"
+      ]
+    },
+    {
+      "id": "flour",
+      "name": "Flour",
+      "category": "Pantry",
+      "synonyms": [
+        "plain flour",
+        "all purpose flour",
+        "wheat flour",
+        "atta"
+      ]
+    },
+    {
+      "id": "self-raising-flour",
+      "name": "Self-raising Flour",
+      "category": "Pantry",
+      "synonyms": [
+        "self rising flour"
+      ]
+    },
+    {
+      "id": "sugar",
+      "name": "Sugar",
+      "category": "Pantry",
+      "synonyms": [
+        "white sugar",
+        "caster sugar"
+      ]
+    },
+    {
+      "id": "brown-sugar",
+      "name": "Brown Sugar",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "salt",
+      "name": "Salt",
+      "category": "Pantry",
+      "synonyms": [
+        "table salt",
+        "sea salt"
+      ]
+    },
+    {
+      "id": "oats",
+      "name": "Oats",
+      "category": "Pantry",
+      "synonyms": [
+        "oatmeal",
+        "porridge oats",
+        "rolled oats"
+      ]
+    },
+    {
+      "id": "cereal",
+      "name": "Cereal",
+      "category": "Pantry",
+      "synonyms": [
+        "cornflakes",
+        "breakfast cereal"
+      ]
+    },
+    {
+      "id": "granola",
+      "name": "Granola",
+      "category": "Pantry",
+      "synonyms": [
+        "muesli"
+      ]
+    },
+    {
+      "id": "honey",
+      "name": "Honey",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "jam",
+      "name": "Jam",
+      "category": "Pantry",
+      "synonyms": [
+        "jelly",
+        "fruit jam",
+        "preserves"
+      ]
+    },
+    {
+      "id": "peanut-butter",
+      "name": "Peanut Butter",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "chocolate-spread",
+      "name": "Chocolate Spread",
+      "category": "Pantry",
+      "synonyms": [
+        "hazelnut spread"
+      ]
+    },
+    {
+      "id": "maple-syrup",
+      "name": "Maple Syrup",
+      "category": "Pantry",
+      "synonyms": [
+        "pancake syrup"
+      ]
+    },
+    {
+      "id": "tomato-ketchup",
+      "name": "Tomato Ketchup",
+      "category": "Pantry",
+      "synonyms": [
+        "ketchup",
+        "catsup"
+      ]
+    },
+    {
+      "id": "mayonnaise",
+      "name": "Mayonnaise",
+      "category": "Pantry",
+      "synonyms": [
+        "mayo"
+      ]
+    },
+    {
+      "id": "mustard",
+      "name": "Mustard",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "soy-sauce",
+      "name": "Soy Sauce",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "hot-sauce",
+      "name": "Hot Sauce",
+      "category": "Pantry",
+      "synonyms": [
+        "chili sauce",
+        "sriracha"
+      ]
+    },
+    {
+      "id": "barbecue-sauce",
+      "name": "Barbecue Sauce",
+      "category": "Pantry",
+      "synonyms": [
+        "bbq sauce"
+      ]
+    },
+    {
+      "id": "pasta-sauce",
+      "name": "Pasta Sauce",
+      "category": "Pantry",
+      "synonyms": [
+        "tomato sauce",
+        "marinara",
+        "pasta sauce jar"
+      ]
+    },
+    {
+      "id": "salsa",
+      "name": "Salsa",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "pesto",
+      "name": "Pesto",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "salad-dressing",
+      "name": "Salad Dressing",
+      "category": "Pantry",
+      "synonyms": [
+        "vinaigrette"
+      ]
+    },
+    {
+      "id": "tomato-puree",
+      "name": "Tomato Puree",
+      "category": "Pantry",
+      "synonyms": [
+        "tomato paste"
+      ]
+    },
+    {
+      "id": "chopped-tomatoes",
+      "name": "Chopped Tomatoes",
+      "category": "Pantry",
+      "synonyms": [
+        "canned tomatoes",
+        "tinned tomatoes"
+      ]
+    },
+    {
+      "id": "baked-beans",
+      "name": "Baked Beans",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "kidney-beans",
+      "name": "Kidney Beans",
+      "category": "Pantry",
+      "synonyms": [
+        "canned beans",
+        "red beans"
+      ]
+    },
+    {
+      "id": "chickpeas",
+      "name": "Chickpeas",
+      "category": "Pantry",
+      "synonyms": [
+        "garbanzo beans",
+        "chana"
+      ]
+    },
+    {
+      "id": "lentils",
+      "name": "Lentils",
+      "category": "Pantry",
+      "synonyms": [
+        "dal",
+        "red lentils"
+      ]
+    },
+    {
+      "id": "tuna",
+      "name": "Tuna",
+      "category": "Pantry",
+      "synonyms": [
+        "canned tuna",
+        "tinned tuna"
+      ]
+    },
+    {
+      "id": "sardines",
+      "name": "Sardines",
+      "category": "Pantry",
+      "synonyms": [
+        "canned sardines"
+      ]
+    },
+    {
+      "id": "sweetcorn",
+      "name": "Sweetcorn",
+      "category": "Pantry",
+      "synonyms": [
+        "canned corn"
+      ]
+    },
+    {
+      "id": "canned-soup",
+      "name": "Canned Soup",
+      "category": "Pantry",
+      "synonyms": [
+        "soup",
+        "tinned soup"
+      ]
+    },
+    {
+      "id": "coconut-milk",
+      "name": "Coconut Milk",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "stock-cube",
+      "name": "Stock Cube",
+      "category": "Pantry",
+      "synonyms": [
+        "bouillon",
+        "stock",
+        "broth"
+      ]
+    },
+    {
+      "id": "olive-oil",
+      "name": "Olive Oil",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "vegetable-oil",
+      "name": "Vegetable Oil",
+      "category": "Pantry",
+      "synonyms": [
+        "cooking oil",
+        "sunflower oil",
+        "canola oil"
+      ]
+    },
+    {
+      "id": "coconut-oil",
+      "name": "Coconut Oil",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "vinegar",
+      "name": "Vinegar",
+      "category": "Pantry",
+      "synonyms": [
+        "white vinegar"
+      ]
+    },
+    {
+      "id": "balsamic-vinegar",
+      "name": "Balsamic Vinegar",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "baking-powder",
+      "name": "Baking Powder",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "bicarbonate-of-soda",
+      "name": "Bicarbonate Of Soda",
+      "category": "Pantry",
+      "synonyms": [
+        "baking soda"
+      ]
+    },
+    {
+      "id": "yeast",
+      "name": "Yeast",
+      "category": "Pantry",
+      "synonyms": [
+        "dry yeast"
+      ]
+    },
+    {
+      "id": "cornstarch",
+      "name": "Cornstarch",
+      "category": "Pantry",
+      "synonyms": [
+        "cornflour",
+        "corn starch"
+      ]
+    },
+    {
+      "id": "cocoa",
+      "name": "Cocoa",
+      "category": "Pantry",
+      "synonyms": [
+        "cocoa powder"
+      ]
+    },
+    {
+      "id": "chocolate-chips",
+      "name": "Chocolate Chips",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "vanilla-extract",
+      "name": "Vanilla Extract",
+      "category": "Pantry",
+      "synonyms": [
+        "vanilla essence"
+      ]
+    },
+    {
+      "id": "breadcrumbs",
+      "name": "Breadcrumbs",
+      "category": "Pantry",
+      "synonyms": [
+        "bread crumbs",
+        "panko"
+      ]
+    },
+    {
+      "id": "raisins",
+      "name": "Raisins",
+      "category": "Pantry",
+      "synonyms": [
+        "dried fruit",
+        "sultanas"
+      ]
+    },
+    {
+      "id": "dates",
+      "name": "Dates",
+      "category": "Pantry",
+      "synonyms": [
+        "dried dates"
+      ]
+    },
+    {
+      "id": "pickles",
+      "name": "Pickles",
+      "category": "Pantry",
+      "synonyms": [
+        "gherkins",
+        "pickle"
+      ]
+    },
+    {
+      "id": "black-olives",
+      "name": "Black Olives",
+      "category": "Pantry",
+      "synonyms": [
+        "olives",
+        "green olives"
+      ]
+    },
+    {
+      "id": "cinnamon",
+      "name": "Cinnamon",
+      "category": "Pantry",
+      "synonyms": [
+        "ground cinnamon"
+      ]
+    },
+    {
+      "id": "black-pepper",
+      "name": "Black Pepper",
+      "category": "Pantry",
+      "synonyms": [
+        "pepper",
+        "ground pepper"
+      ]
+    },
+    {
+      "id": "chilli-powder",
+      "name": "Chilli Powder",
+      "category": "Pantry",
+      "synonyms": [
+        "chili powder",
+        "red chili powder"
+      ]
+    },
+    {
+      "id": "turmeric",
+      "name": "Turmeric",
+      "category": "Pantry",
+      "synonyms": [
+        "turmeric powder",
+        "haldi"
+      ]
+    },
+    {
+      "id": "cumin",
+      "name": "Cumin",
+      "category": "Pantry",
+      "synonyms": [
+        "cumin seeds",
+        "jeera"
+      ]
+    },
+    {
+      "id": "paprika",
+      "name": "Paprika",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "curry-powder",
+      "name": "Curry Powder",
+      "category": "Pantry",
+      "synonyms": [
+        "garam masala",
+        "curry"
+      ]
+    },
+    {
+      "id": "dried-oregano",
+      "name": "Dried Oregano",
+      "category": "Pantry",
+      "synonyms": [
+        "oregano",
+        "mixed herbs"
+      ]
+    },
+    {
+      "id": "tahini",
+      "name": "Tahini",
+      "category": "Pantry",
+      "synonyms": []
+    },
+    {
+      "id": "hummus",
+      "name": "Hummus",
+      "category": "Pantry",
+      "synonyms": [
+        "houmous"
+      ]
+    },
+    {
+      "id": "tofu",
+      "name": "Tofu",
+      "category": "Pantry",
+      "synonyms": [
+        "bean curd"
+      ]
+    },
+    {
+      "id": "potato-chips",
+      "name": "Potato Chips",
+      "category": "Snacks",
+      "synonyms": [
+        "crisps",
+        "chips"
+      ]
+    },
+    {
+      "id": "tortilla-chips",
+      "name": "Tortilla Chips",
+      "category": "Snacks",
+      "synonyms": [
+        "nachos",
+        "corn chips"
+      ]
+    },
+    {
+      "id": "popcorn",
+      "name": "Popcorn",
+      "category": "Snacks",
+      "synonyms": []
+    },
+    {
+      "id": "pretzels",
+      "name": "Pretzels",
+      "category": "Snacks",
+      "synonyms": []
+    },
+    {
+      "id": "crackers",
+      "name": "Crackers",
+      "category": "Snacks",
+      "synonyms": [
+        "cream crackers",
+        "saltines"
+      ]
+    },
+    {
+      "id": "cookies",
+      "name": "Cookies",
+      "category": "Snacks",
+      "synonyms": [
+        "biscuits",
+        "cookie"
+      ]
+    },
+    {
+      "id": "digestive-biscuits",
+      "name": "Digestive Biscuits",
+      "category": "Snacks",
+      "synonyms": [
+        "digestives"
+      ]
+    },
+    {
+      "id": "chocolate-bar",
+      "name": "Chocolate Bar",
+      "category": "Snacks",
+      "synonyms": [
+        "chocolate",
+        "milk chocolate"
+      ]
+    },
+    {
+      "id": "dark-chocolate",
+      "name": "Dark Chocolate",
+      "category": "Snacks",
+      "synonyms": []
+    },
+    {
+      "id": "candy",
+      "name": "Candy",
+      "category": "Snacks",
+      "synonyms": [
+        "sweets",
+        "lollies",
+        "toffee"
+      ]
+    },
+    {
+      "id": "gummy-bears",
+      "name": "Gummy Bears",
+      "category": "Snacks",
+      "synonyms": [
+        "gummies",
+        "jelly sweets"
+      ]
+    },
+    {
+      "id": "granola-bar",
+      "name": "Granola Bar",
+      "category": "Snacks",
+      "synonyms": [
+        "cereal bar",
+        "muesli bar"
+      ]
+    },
+    {
+      "id": "protein-bar",
+      "name": "Protein Bar",
+      "category": "Snacks",
+      "synonyms": []
+    },
+    {
+      "id": "mixed-nuts",
+      "name": "Mixed Nuts",
+      "category": "Snacks",
+      "synonyms": [
+        "nuts"
+      ]
+    },
+    {
+      "id": "peanuts",
+      "name": "Peanuts",
+      "category": "Snacks",
+      "synonyms": [
+        "roasted peanuts"
+      ]
+    },
+    {
+      "id": "almonds",
+      "name": "Almonds",
+      "category": "Snacks",
+      "synonyms": []
+    },
+    {
+      "id": "cashews",
+      "name": "Cashews",
+      "category": "Snacks",
+      "synonyms": [
+        "cashew nuts"
+      ]
+    },
+    {
+      "id": "trail-mix",
+      "name": "Trail Mix",
+      "category": "Snacks",
+      "synonyms": []
+    },
+    {
+      "id": "rice-cakes",
+      "name": "Rice Cakes",
+      "category": "Snacks",
+      "synonyms": []
+    },
+    {
+      "id": "beef-jerky",
+      "name": "Beef Jerky",
+      "category": "Snacks",
+      "synonyms": [
+        "jerky"
+      ]
+    },
+    {
+      "id": "wafers",
+      "name": "Wafers",
+      "category": "Snacks",
+      "synonyms": [
+        "wafer biscuits"
+      ]
+    },
+    {
+      "id": "marshmallows",
+      "name": "Marshmallows",
+      "category": "Snacks",
+      "synonyms": []
+    },
+    {
+      "id": "chewing-gum",
+      "name": "Chewing Gum",
+      "category": "Snacks",
+      "synonyms": [
+        "gum"
+      ]
+    },
+    {
+      "id": "baby-formula",
+      "name": "Baby Formula",
+      "category": "Baby",
+      "synonyms": [
+        "infant formula",
+        "formula milk"
+      ]
+    },
+    {
+      "id": "baby-food",
+      "name": "Baby Food",
+      "category": "Baby",
+      "synonyms": [
+        "baby puree",
+        "baby food jar"
+      ]
+    },
+    {
+      "id": "baby-cereal",
+      "name": "Baby Cereal",
+      "category": "Baby",
+      "synonyms": [
+        "infant cereal"
+      ]
+    },
+    {
+      "id": "baby-snacks",
+      "name": "Baby Snacks",
+      "category": "Baby",
+      "synonyms": [
+        "baby puffs"
+      ]
+    },
+    {
+      "id": "baby-wipes",
+      "name": "Baby Wipes",
+      "category": "Baby",
+      "synonyms": [
+        "baby wet wipes"
+      ]
+    },
+    {
+      "id": "diaper-rash-cream",
+      "name": "Diaper Rash Cream",
+      "category": "Baby",
+      "synonyms": [
+        "nappy cream",
+        "barrier cream"
+      ]
+    },
+    {
+      "id": "baby-lotion",
+      "name": "Baby Lotion",
+      "category": "Baby",
+      "synonyms": []
+    },
+    {
+      "id": "baby-shampoo",
+      "name": "Baby Shampoo",
+      "category": "Baby",
+      "synonyms": []
+    },
+    {
+      "id": "baby-oil",
+      "name": "Baby Oil",
+      "category": "Baby",
+      "synonyms": []
+    },
+    {
+      "id": "teething-gel",
+      "name": "Teething Gel",
+      "category": "Baby",
+      "synonyms": []
+    },
+    {
+      "id": "dry-dog-food",
+      "name": "Dry Dog Food",
+      "category": "Pet",
+      "synonyms": [
+        "dog food",
+        "dog kibble"
+      ]
+    },
+    {
+      "id": "wet-dog-food",
+      "name": "Wet Dog Food",
+      "category": "Pet",
+      "synonyms": [
+        "canned dog food"
+      ]
+    },
+    {
+      "id": "dry-cat-food",
+      "name": "Dry Cat Food",
+      "category": "Pet",
+      "synonyms": [
+        "cat food",
+        "cat kibble"
+      ]
+    },
+    {
+      "id": "wet-cat-food",
+      "name": "Wet Cat Food",
+      "category": "Pet",
+      "synonyms": [
+        "canned cat food"
+      ]
+    },
+    {
+      "id": "dog-treats",
+      "name": "Dog Treats",
+      "category": "Pet",
+      "synonyms": [
+        "dog biscuits",
+        "dog chews"
+      ]
+    },
+    {
+      "id": "cat-treats",
+      "name": "Cat Treats",
+      "category": "Pet",
+      "synonyms": []
+    },
+    {
+      "id": "bird-seed",
+      "name": "Bird Seed",
+      "category": "Pet",
+      "synonyms": [
+        "bird food"
+      ]
+    },
+    {
+      "id": "fish-food",
+      "name": "Fish Food",
+      "category": "Pet",
+      "synonyms": [
+        "fish flakes"
+      ]
+    },
+    {
+      "id": "flea-treatment",
+      "name": "Flea Treatment",
+      "category": "Pet",
+      "synonyms": [
+        "flea and tick"
+      ]
+    },
+    {
+      "id": "pet-vitamins",
+      "name": "Pet Vitamins",
+      "category": "Pet",
+      "synonyms": [
+        "pet supplements"
+      ]
+    },
+    {
+      "id": "paracetamol",
+      "name": "Paracetamol",
+      "category": "Medicine",
+      "synonyms": [
+        "acetaminophen",
+        "pain reliever",
+        "fever tablets"
+      ]
+    },
+    {
+      "id": "ibuprofen",
+      "name": "Ibuprofen",
+      "category": "Medicine",
+      "synonyms": []
+    },
+    {
+      "id": "aspirin",
+      "name": "Aspirin",
+      "category": "Medicine",
+      "synonyms": []
+    },
+    {
+      "id": "cough-syrup",
+      "name": "Cough Syrup",
+      "category": "Medicine",
+      "synonyms": [
+        "cough medicine"
+      ]
+    },
+    {
+      "id": "antihistamine",
+      "name": "Antihistamine",
+      "category": "Medicine",
+      "synonyms": [
+        "allergy tablets",
+        "allergy medicine"
+      ]
+    },
+    {
+      "id": "antacid",
+      "name": "Antacid",
+      "category": "Medicine",
+      "synonyms": [
+        "heartburn tablets",
+        "indigestion"
+      ]
+    },
+    {
+      "id": "multivitamin",
+      "name": "Multivitamin",
+      "category": "Medicine",
+      "synonyms": [
+        "vitamins",
+        "vitamin tablets"
+      ]
+    },
+    {
+      "id": "vitamin-c",
+      "name": "Vitamin C",
+      "category": "Medicine",
+      "synonyms": []
+    },
+    {
+      "id": "vitamin-d",
+      "name": "Vitamin D",
+      "category": "Medicine",
+      "synonyms": []
+    },
+    {
+      "id": "fish-oil",
+      "name": "Fish Oil",
+      "category": "Medicine",
+      "synonyms": [
+        "omega 3"
+      ]
+    },
+    {
+      "id": "iron-supplement",
+      "name": "Iron Supplement",
+      "category": "Medicine",
+      "synonyms": [
+        "iron tablets"
+      ]
+    },
+    {
+      "id": "calcium-tablets",
+      "name": "Calcium Tablets",
+      "category": "Medicine",
+      "synonyms": [
+        "calcium"
+      ]
+    },
+    {
+      "id": "probiotics",
+      "name": "Probiotics",
+      "category": "Medicine",
+      "synonyms": [
+        "probiotic"
+      ]
+    },
+    {
+      "id": "melatonin",
+      "name": "Melatonin",
+      "category": "Medicine",
+      "synonyms": [
+        "sleep aid"
+      ]
+    },
+    {
+      "id": "eye-drops",
+      "name": "Eye Drops",
+      "category": "Medicine",
+      "synonyms": []
+    },
+    {
+      "id": "nasal-spray",
+      "name": "Nasal Spray",
+      "category": "Medicine",
+      "synonyms": []
+    },
+    {
+      "id": "antiseptic-cream",
+      "name": "Antiseptic Cream",
+      "category": "Medicine",
+      "synonyms": []
+    },
+    {
+      "id": "antibiotic-ointment",
+      "name": "Antibiotic Ointment",
+      "category": "Medicine",
+      "synonyms": []
+    },
+    {
+      "id": "hydrocortisone-cream",
+      "name": "Hydrocortisone Cream",
+      "category": "Medicine",
+      "synonyms": []
+    },
+    {
+      "id": "pain-relief-gel",
+      "name": "Pain Relief Gel",
+      "category": "Medicine",
+      "synonyms": [
+        "muscle rub"
+      ]
+    },
+    {
+      "id": "throat-lozenges",
+      "name": "Throat Lozenges",
+      "category": "Medicine",
+      "synonyms": [
+        "cough drops"
+      ]
+    },
+    {
+      "id": "oral-rehydration-salts",
+      "name": "Oral Rehydration Salts",
+      "category": "Medicine",
+      "synonyms": [
+        "ors",
+        "electrolyte powder"
+      ]
+    },
+    {
+      "id": "laxative",
+      "name": "Laxative",
+      "category": "Medicine",
+      "synonyms": []
+    },
+    {
+      "id": "antidiarrheal",
+      "name": "Antidiarrheal",
+      "category": "Medicine",
+      "synonyms": []
+    },
+    {
+      "id": "antiseptic-liquid",
+      "name": "Antiseptic Liquid",
+      "category": "Medicine",
+      "synonyms": [
+        "disinfectant liquid"
+      ]
+    },
+    {
+      "id": "bandages",
+      "name": "Bandages",
+      "category": "Medicine",
+      "synonyms": [
+        "plasters",
+        "band aid",
+        "adhesive bandage"
+      ]
+    },
+    {
+      "id": "insulin",
+      "name": "Insulin",
+      "category": "Medicine",
+      "synonyms": []
+    },
+    {
+      "id": "inhaler",
+      "name": "Inhaler",
+      "category": "Medicine",
+      "synonyms": [
+        "asthma inhaler"
+      ]
+    },
+    {
+      "id": "contact-lens-solution",
+      "name": "Contact Lens Solution",
+      "category": "Medicine",
+      "synonyms": [
+        "lens solution"
+      ]
+    },
+    {
+      "id": "lipstick",
+      "name": "Lipstick",
+      "category": "Cosmetics",
+      "synonyms": []
+    },
+    {
+      "id": "lip-gloss",
+      "name": "Lip Gloss",
+      "category": "Cosmetics",
+      "synonyms": []
+    },
+    {
+      "id": "foundation",
+      "name": "Foundation",
+      "category": "Cosmetics",
+      "synonyms": [
+        "liquid foundation"
+      ]
+    },
+    {
+      "id": "concealer",
+      "name": "Concealer",
+      "category": "Cosmetics",
+      "synonyms": []
+    },
+    {
+      "id": "face-powder",
+      "name": "Face Powder",
+      "category": "Cosmetics",
+      "synonyms": [
+        "compact powder",
+        "setting powder"
+      ]
+    },
+    {
+      "id": "blush",
+      "name": "Blush",
+      "category": "Cosmetics",
+      "synonyms": [
+        "blusher"
+      ]
+    },
+    {
+      "id": "bronzer",
+      "name": "Bronzer",
+      "category": "Cosmetics",
+      "synonyms": []
+    },
+    {
+      "id": "highlighter",
+      "name": "Highlighter",
+      "category": "Cosmetics",
+      "synonyms": []
+    },
+    {
+      "id": "eyeshadow",
+      "name": "Eyeshadow",
+      "category": "Cosmetics",
+      "synonyms": [
+        "eye shadow palette"
+      ]
+    },
+    {
+      "id": "eyeliner",
+      "name": "Eyeliner",
+      "category": "Cosmetics",
+      "synonyms": [
+        "kajal",
+        "kohl"
+      ]
+    },
+    {
+      "id": "mascara",
+      "name": "Mascara",
+      "category": "Cosmetics",
+      "synonyms": []
+    },
+    {
+      "id": "eyebrow-pencil",
+      "name": "Eyebrow Pencil",
+      "category": "Cosmetics",
+      "synonyms": [
+        "brow pencil"
+      ]
+    },
+    {
+      "id": "primer",
+      "name": "Primer",
+      "category": "Cosmetics",
+      "synonyms": [
+        "makeup primer"
+      ]
+    },
+    {
+      "id": "setting-spray",
+      "name": "Setting Spray",
+      "category": "Cosmetics",
+      "synonyms": []
+    },
+    {
+      "id": "bb-cream",
+      "name": "BB Cream",
+      "category": "Cosmetics",
+      "synonyms": [
+        "cc cream",
+        "tinted moisturizer"
+      ]
+    },
+    {
+      "id": "nail-polish",
+      "name": "Nail Polish",
+      "category": "Cosmetics",
+      "synonyms": [
+        "nail varnish"
+      ]
+    },
+    {
+      "id": "nail-polish-remover",
+      "name": "Nail Polish Remover",
+      "category": "Cosmetics",
+      "synonyms": [
+        "acetone"
+      ]
+    },
+    {
+      "id": "makeup-remover",
+      "name": "Makeup Remover",
+      "category": "Cosmetics",
+      "synonyms": [
+        "micellar water",
+        "cleansing oil"
+      ]
+    },
+    {
+      "id": "perfume",
+      "name": "Perfume",
+      "category": "Cosmetics",
+      "synonyms": [
+        "fragrance",
+        "eau de parfum",
+        "cologne"
+      ]
+    },
+    {
+      "id": "face-serum",
+      "name": "Face Serum",
+      "category": "Cosmetics",
+      "synonyms": [
+        "serum",
+        "vitamin c serum",
+        "retinol serum"
+      ]
+    },
+    {
+      "id": "moisturizer",
+      "name": "Moisturizer",
+      "category": "Cosmetics",
+      "synonyms": [
+        "face cream",
+        "moisturiser",
+        "day cream"
+      ]
+    },
+    {
+      "id": "night-cream",
+      "name": "Night Cream",
+      "category": "Cosmetics",
+      "synonyms": []
+    },
+    {
+      "id": "eye-cream",
+      "name": "Eye Cream",
+      "category": "Cosmetics",
+      "synonyms": []
+    },
+    {
+      "id": "sunscreen",
+      "name": "Sunscreen",
+      "category": "Cosmetics",
+      "synonyms": [
+        "sunblock",
+        "spf",
+        "sun cream"
+      ]
+    },
+    {
+      "id": "sheet-mask",
+      "name": "Sheet Mask",
+      "category": "Cosmetics",
+      "synonyms": [
+        "face mask"
+      ]
+    },
+    {
+      "id": "toner",
+      "name": "Toner",
+      "category": "Cosmetics",
+      "synonyms": [
+        "face toner"
+      ]
+    },
+    {
+      "id": "face-wash",
+      "name": "Face Wash",
+      "category": "Cosmetics",
+      "synonyms": [
+        "facial cleanser",
+        "cleanser"
+      ]
+    },
+    {
+      "id": "face-scrub",
+      "name": "Face Scrub",
+      "category": "Cosmetics",
+      "synonyms": [
+        "exfoliator"
+      ]
+    },
+    {
+      "id": "hair-dye",
+      "name": "Hair Dye",
+      "category": "Cosmetics",
+      "synonyms": [
+        "hair colour",
+        "hair color"
+      ]
+    },
+    {
+      "id": "shampoo",
+      "name": "Shampoo",
+      "category": "Personal Care",
+      "synonyms": []
+    },
+    {
+      "id": "conditioner",
+      "name": "Conditioner",
+      "category": "Personal Care",
+      "synonyms": [
+        "hair conditioner"
+      ]
+    },
+    {
+      "id": "hair-oil",
+      "name": "Hair Oil",
+      "category": "Personal Care",
+      "synonyms": []
+    },
+    {
+      "id": "hair-gel",
+      "name": "Hair Gel",
+      "category": "Personal Care",
+      "synonyms": []
+    },
+    {
+      "id": "hair-spray",
+      "name": "Hair Spray",
+      "category": "Personal Care",
+      "synonyms": [
+        "hairspray"
+      ]
+    },
+    {
+      "id": "hair-mask",
+      "name": "Hair Mask",
+      "category": "Personal Care",
+      "synonyms": [
+        "hair treatment"
+      ]
+    },
+    {
+      "id": "dry-shampoo",
+      "name": "Dry Shampoo",
+      "category": "Personal Care",
+      "synonyms": []
+    },
+    {
+      "id": "body-wash",
+      "name": "Body Wash",
+      "category": "Personal Care",
+      "synonyms": [
+        "shower gel"
+      ]
+    },
+    {
+      "id": "soap",
+      "name": "Soap",
+      "category": "Personal Care",
+      "synonyms": [
+        "bar soap",
+        "bath soap"
+      ]
+    },
+    {
+      "id": "hand-wash",
+      "name": "Hand Wash",
+      "category": "Personal Care",
+      "synonyms": [
+        "liquid soap",
+        "hand soap"
+      ]
+    },
+    {
+      "id": "body-lotion",
+      "name": "Body Lotion",
+      "category": "Personal Care",
+      "synonyms": [
+        "lotion"
+      ]
+    },
+    {
+      "id": "hand-cream",
+      "name": "Hand Cream",
+      "category": "Personal Care",
+      "synonyms": []
+    },
+    {
+      "id": "body-oil",
+      "name": "Body Oil",
+      "category": "Personal Care",
+      "synonyms": []
+    },
+    {
+      "id": "deodorant",
+      "name": "Deodorant",
+      "category": "Personal Care",
+      "synonyms": [
+        "antiperspirant",
+        "roll on"
+      ]
+    },
+    {
+      "id": "toothpaste",
+      "name": "Toothpaste",
+      "category": "Personal Care",
+      "synonyms": []
+    },
+    {
+      "id": "mouthwash",
+      "name": "Mouthwash",
+      "category": "Personal Care",
+      "synonyms": []
+    },
+    {
+      "id": "shaving-cream",
+      "name": "Shaving Cream",
+      "category": "Personal Care",
+      "synonyms": [
+        "shaving foam",
+        "shave gel"
+      ]
+    },
+    {
+      "id": "aftershave",
+      "name": "Aftershave",
+      "category": "Personal Care",
+      "synonyms": []
+    },
+    {
+      "id": "lip-balm",
+      "name": "Lip Balm",
+      "category": "Personal Care",
+      "synonyms": [
+        "chapstick"
+      ]
+    },
+    {
+      "id": "hand-sanitizer",
+      "name": "Hand Sanitizer",
+      "category": "Personal Care",
+      "synonyms": [
+        "sanitiser",
+        "alcohol gel"
+      ]
+    },
+    {
+      "id": "petroleum-jelly",
+      "name": "Petroleum Jelly",
+      "category": "Personal Care",
+      "synonyms": [
+        "vaseline"
+      ]
+    },
+    {
+      "id": "talcum-powder",
+      "name": "Talcum Powder",
+      "category": "Personal Care",
+      "synonyms": [
+        "baby powder",
+        "talc"
+      ]
+    },
+    {
+      "id": "hair-removal-cream",
+      "name": "Hair Removal Cream",
+      "category": "Personal Care",
+      "synonyms": [
+        "depilatory cream"
+      ]
+    },
+    {
+      "id": "insect-repellent",
+      "name": "Insect Repellent",
+      "category": "Personal Care",
+      "synonyms": [
+        "mosquito repellent",
+        "bug spray"
+      ]
+    },
+    {
+      "id": "wet-wipes",
+      "name": "Wet Wipes",
+      "category": "Personal Care",
+      "synonyms": [
+        "face wipes"
+      ]
+    },
+    {
+      "id": "laundry-detergent",
+      "name": "Laundry Detergent",
+      "category": "Household",
+      "synonyms": [
+        "washing powder",
+        "laundry liquid"
+      ]
+    },
+    {
+      "id": "fabric-softener",
+      "name": "Fabric Softener",
+      "category": "Household",
+      "synonyms": [
+        "fabric conditioner"
+      ]
+    },
+    {
+      "id": "dish-soap",
+      "name": "Dish Soap",
+      "category": "Household",
+      "synonyms": [
+        "washing up liquid",
+        "dishwashing liquid"
+      ]
+    },
+    {
+      "id": "dishwasher-tablets",
+      "name": "Dishwasher Tablets",
+      "category": "Household",
+      "synonyms": [
+        "dishwasher pods"
+      ]
+    },
+    {
+      "id": "bleach",
+      "name": "Bleach",
+      "category": "Household",
+      "synonyms": []
+    },
+    {
+      "id": "all-purpose-cleaner",
+      "name": "All-Purpose Cleaner",
+      "category": "Household",
+      "synonyms": [
+        "multi surface cleaner"
+      ]
+    },
+    {
+      "id": "glass-cleaner",
+      "name": "Glass Cleaner",
+      "category": "Household",
+      "synonyms": [
+        "window cleaner"
+      ]
+    },
+    {
+      "id": "toilet-cleaner",
+      "name": "Toilet Cleaner",
+      "category": "Household",
+      "synonyms": []
+    },
+    {
+      "id": "disinfectant-spray",
+      "name": "Disinfectant Spray",
+      "category": "Household",
+      "synonyms": []
+    },
+    {
+      "id": "disinfectant-wipes",
+      "name": "Disinfectant Wipes",
+      "category": "Household",
+      "synonyms": [
+        "cleaning wipes"
+      ]
+    },
+    {
+      "id": "floor-cleaner",
+      "name": "Floor Cleaner",
+      "category": "Household",
+      "synonyms": []
+    },
+    {
+      "id": "stain-remover",
+      "name": "Stain Remover",
+      "category": "Household",
+      "synonyms": []
+    },
+    {
+      "id": "air-freshener",
+      "name": "Air Freshener",
+      "category": "Household",
+      "synonyms": [
+        "room spray"
+      ]
+    },
+    {
+      "id": "insect-spray",
+      "name": "Insect Spray",
+      "category": "Household",
+      "synonyms": [
+        "bug killer",
+        "cockroach spray"
+      ]
+    },
+    {
+      "id": "batteries",
+      "name": "Batteries",
+      "category": "Household",
+      "synonyms": [
+        "battery",
+        "aa batteries"
+      ]
+    },
+    {
+      "id": "water-filter-cartridge",
+      "name": "Water Filter Cartridge",
+      "category": "Household",
+      "synonyms": [
+        "water filter"
+      ]
+    },
+    {
+      "id": "descaler",
+      "name": "Descaler",
+      "category": "Household",
+      "synonyms": [
+        "limescale remover"
+      ]
+    }
+  ]
+}
