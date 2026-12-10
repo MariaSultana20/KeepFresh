@@ -1,16 +1,20 @@
 import UIKit
 
 /// Items tab, wired to real data: every item from `ItemRepository` in a
-/// scrollable list (already sorted by expiry date ascending), or the empty
-/// state when there are none. Refreshes on `viewWillAppear`, which is what
-/// picks up an item saved from the Add Item modal, or an edit/delete made
-/// from Item Details after popping back.
+/// `UICollectionView` list (already sorted by expiry date ascending), or an
+/// empty state when there are none. Refreshes on `viewWillAppear`, which is
+/// what picks up an item saved from the Add Item modal, or an edit/delete
+/// made from Item Details after popping back.
 ///
-/// Search and a status filter sit above the list, and a nav-bar filter
-/// menu adds category + sort order on top — see
-/// `claude/KeepFresh-Mockup-Gap-Analysis-and-Plan.md` Phase B items 6-8.
-/// Each row pushes through to Item Details.
+/// A diffable data source drives the list so inserts/removals animate and a
+/// trailing swipe deletes a row in place (cancelling its reminders, mirroring
+/// Item Details' own delete). Search and a status filter sit above the list,
+/// and a nav-bar filter menu adds category + sort order on top; its icon
+/// fills in when a category/sort filter is active. Each row pushes through to
+/// Item Details.
 final class ItemsViewController: UIViewController {
+
+    private enum Section { case main }
 
     private enum StatusFilter: Int, CaseIterable {
         case all, expired, expiringSoon, good
@@ -45,21 +49,25 @@ final class ItemsViewController: UIViewController {
     var onItemSelected: ((Item) -> Void)?
 
     private let itemRepository: ItemRepository
+    private let notificationService: NotificationServiceProtocol
+    private let feedbackGenerator = UINotificationFeedbackGenerator()
 
-    /// Every item from the repository, unfiltered — `filteredItems`
-    /// derives the displayed list from this plus the search text and
-    /// `selectedStatusFilter`, both applied client-side. The dataset is
+    /// Every item from the repository, unfiltered — the displayed list is
+    /// derived from this plus the search text, `selectedStatusFilter`, and
+    /// the category/sort selections, all applied client-side. The dataset is
     /// small and entirely local, so there's no need to push filtering into
-    /// the repository layer or debounce the search field the way a
-    /// network-backed search would.
+    /// the repository layer or debounce the search field.
     private var allItems: [Item] = []
+    /// Lookup for the cell provider, keyed by the diffable identifier
+    /// (`Item.ID`). Holds the currently *visible* items.
+    private var itemsByID: [Item.ID: Item] = [:]
     private var selectedStatusFilter: StatusFilter = .all
     /// nil means "All Categories" — options are derived from whatever
-    /// categories are actually present in `allItems`, not a hardcoded
-    /// preset list, so a custom "Other" category the user typed shows
-    /// up as a real filter option too.
+    /// categories are actually present in `allItems`, not a hardcoded preset.
     private var selectedCategory: String?
     private var selectedSortOrder: SortOrder = .expirySoonest
+    /// Guards the first-load spinner so it shows once, not on every return.
+    private var hasLoadedOnce = false
 
     private lazy var searchController: UISearchController = {
         let controller = UISearchController(searchResultsController: nil)
@@ -76,39 +84,57 @@ final class ItemsViewController: UIViewController {
         return control
     }()
 
-    /// Category filter + sort order, per the Mockup-Gap-Analysis's
-    /// recommendation: a UIMenu on a nav-bar button rather than a second
-    /// pushed "Filter & Sort" screen — a four-ish-item category list and a
-    /// three-item sort order don't carry their own screen well, and the
-    /// mockup's own inline status pills already cover status filtering
-    /// (see the previous commit).
-    private lazy var filterBarButtonItem = UIBarButtonItem(
-        image: UIImage(systemName: "line.3.horizontal.decrease.circle")
-    )
+    /// Container so the status filter can collapse (via `isHidden` in the
+    /// root stack) when there are no items at all.
+    private lazy var filterContainer: UIView = {
+        let container = UIView()
+        statusFilterControl.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(statusFilterControl)
+        NSLayoutConstraint.activate([
+            statusFilterControl.topAnchor.constraint(equalTo: container.topAnchor, constant: AppTheme.Spacing.sm),
+            statusFilterControl.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -AppTheme.Spacing.sm),
+            statusFilterControl.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
+            statusFilterControl.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
+        ])
+        return container
+    }()
+
+    /// Category filter + sort order as a nav-bar `UIMenu` rather than a
+    /// second pushed screen — a short category list and three-item sort order
+    /// don't carry their own screen, and the inline status segments already
+    /// cover status filtering.
+    private lazy var filterBarButtonItem: UIBarButtonItem = {
+        let item = UIBarButtonItem(image: UIImage(systemName: "line.3.horizontal.decrease.circle"))
+        item.accessibilityLabel = "Filter and sort"
+        return item
+    }()
+
+    private let loadingIndicator: UIActivityIndicatorView = {
+        let indicator = UIActivityIndicatorView(style: .large)
+        indicator.hidesWhenStopped = true
+        indicator.translatesAutoresizingMaskIntoConstraints = false
+        return indicator
+    }()
 
     private let emptyStateView = EmptyStateView(
         symbolName: "shippingbox",
         title: "No items yet",
+        message: "Add a product to start tracking when it expires.",
         actionTitle: "Add an item"
     )
 
     private let noResultsView = EmptyStateView(
         symbolName: "magnifyingglass",
-        title: "No items match your search or filter",
-        actionTitle: nil
+        title: "No matches",
+        message: "No items match your search or filter."
     )
 
-    private let scrollView = UIScrollView()
-    private let contentView = UIView()
-    private let contentStack: UIStackView = {
-        let stack = UIStackView()
-        stack.axis = .vertical
-        stack.spacing = 10
-        return stack
-    }()
+    private var collectionView: UICollectionView!
+    private var dataSource: UICollectionViewDiffableDataSource<Section, Item.ID>!
 
-    init(itemRepository: ItemRepository) {
+    init(itemRepository: ItemRepository, notificationService: NotificationServiceProtocol) {
         self.itemRepository = itemRepository
+        self.notificationService = notificationService
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -123,22 +149,20 @@ final class ItemsViewController: UIViewController {
         navigationItem.hidesSearchBarWhenScrolling = true
         navigationItem.rightBarButtonItem = filterBarButtonItem
         definesPresentationContext = true
+        configureCollectionView()
+        configureDataSource()
         layout()
+        emptyStateView.onActionTapped = { [weak self] in self?.onAddItemTapped?() }
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         // UIKit's hidesSearchBarWhenScrolling tracking is only reliable
         // alongside prefersLargeTitles (a compact title was the deliberate
-        // choice for this screen, not a large one) - left as-is, the
-        // search bar can come back from a push/pop (e.g. Item Details)
-        // still in whatever collapsed/hidden state it had when this
-        // screen was last visible, instead of fully shown. Disabling the
-        // flag here forces the search bar back to its full, visible
-        // height on every appearance; re-enabling it in viewDidAppear (
-        // below) restores hide-on-scroll for the rest of this visit. This
-        // reset-on-appear pattern is the standard workaround for this
-        // long-standing UIKit issue.
+        // choice for this screen). Left as-is, the search bar can return from
+        // a push/pop still collapsed; forcing it fully visible on appear and
+        // re-enabling hide-on-scroll in viewDidAppear is the standard
+        // workaround for this long-standing UIKit issue.
         navigationItem.hidesSearchBarWhenScrolling = false
         Task { await refresh() }
     }
@@ -148,82 +172,135 @@ final class ItemsViewController: UIViewController {
         navigationItem.hidesSearchBarWhenScrolling = true
     }
 
+    // MARK: Setup
+
+    private func configureCollectionView() {
+        var config = UICollectionLayoutListConfiguration(appearance: .plain)
+        // Rows are self-contained cards with their own fill and spacing, so
+        // the list's full-width separators and grouped background are off.
+        config.showsSeparators = false
+        config.backgroundColor = .clear
+        config.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
+            guard let self, let id = self.dataSource.itemIdentifier(for: indexPath) else { return nil }
+            let delete = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, completion in
+                self?.deleteItem(id: id, completion: completion)
+            }
+            delete.image = UIImage(systemName: "trash")
+            return UISwipeActionsConfiguration(actions: [delete])
+        }
+        let layout = UICollectionViewCompositionalLayout.list(using: config)
+
+        collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        collectionView.backgroundColor = .clear
+        collectionView.delegate = self
+        collectionView.translatesAutoresizingMaskIntoConstraints = false
+        collectionView.setContentHuggingPriority(.defaultLow, for: .vertical)
+    }
+
+    private func configureDataSource() {
+        let registration = UICollectionView.CellRegistration<ItemListCell, Item.ID> { [weak self] cell, _, id in
+            guard let item = self?.itemsByID[id] else { return }
+            cell.configure(with: item)
+        }
+        dataSource = UICollectionViewDiffableDataSource<Section, Item.ID>(collectionView: collectionView) {
+            collectionView, indexPath, id in
+            collectionView.dequeueConfiguredReusableCell(using: registration, for: indexPath, item: id)
+        }
+    }
+
     private func layout() {
-        emptyStateView.onActionTapped = { [weak self] in self?.onAddItemTapped?() }
-        contentStack.addArrangedSubview(emptyStateView)
-
-        scrollView.translatesAutoresizingMaskIntoConstraints = false
-        contentView.translatesAutoresizingMaskIntoConstraints = false
-        contentStack.translatesAutoresizingMaskIntoConstraints = false
-
-        view.addSubview(scrollView)
-        scrollView.addSubview(contentView)
-        contentView.addSubview(contentStack)
+        let rootStack = UIStackView(arrangedSubviews: [filterContainer, collectionView])
+        rootStack.axis = .vertical
+        rootStack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(rootStack)
+        view.addSubview(loadingIndicator)
 
         NSLayoutConstraint.activate([
-            scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            rootStack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            rootStack.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            rootStack.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            rootStack.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
-            contentView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
-            contentView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-            contentView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
-            contentView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
-            contentView.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
-
-            contentStack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 20),
-            contentStack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -20),
-            contentStack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
-            contentStack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
+            loadingIndicator.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            loadingIndicator.centerYAnchor.constraint(equalTo: view.centerYAnchor),
         ])
     }
 
+    // MARK: Data
+
     @MainActor
     private func refresh() async {
+        if !hasLoadedOnce { loadingIndicator.startAnimating() }
         do {
             allItems = try await itemRepository.fetchAll()
             render()
         } catch {
-            presentFetchError(error)
+            presentError(title: "Couldn't Load Items", error)
+        }
+        loadingIndicator.stopAnimating()
+        hasLoadedOnce = true
+    }
+
+    /// Rebuilds the visible rows from `allItems` plus the current search text
+    /// and filters — called on refresh, on every search-text change, when a
+    /// filter changes, and after a swipe delete.
+    private func render() {
+        updateFilterMenu()
+        updateFilterIndicator()
+
+        guard !allItems.isEmpty else {
+            filterContainer.isHidden = true
+            collectionView.backgroundView = emptyStateView
+            apply(ids: [])
+            return
+        }
+
+        filterContainer.isHidden = false
+        let visible = filteredItems()
+        itemsByID = Dictionary(visible.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        collectionView.backgroundView = visible.isEmpty ? noResultsView : nil
+        apply(ids: visible.map(\.id))
+    }
+
+    private func apply(ids: [Item.ID]) {
+        var snapshot = NSDiffableDataSourceSnapshot<Section, Item.ID>()
+        snapshot.appendSections([.main])
+        snapshot.appendItems(ids, toSection: .main)
+        // Re-render any carried-over rows so an edited item (same id, changed
+        // fields/status) refreshes instead of showing stale content.
+        let current = Set(dataSource.snapshot().itemIdentifiers)
+        let carried = ids.filter { current.contains($0) }
+        if !carried.isEmpty { snapshot.reconfigureItems(carried) }
+        dataSource.apply(snapshot, animatingDifferences: hasLoadedOnce)
+    }
+
+    private func deleteItem(id: Item.ID, completion: @escaping (Bool) -> Void) {
+        guard let item = itemsByID[id] else { completion(false); return }
+        Task { @MainActor in
+            do {
+                try await itemRepository.delete(id: id)
+                // Cancel reminders only once the delete succeeds — a failed
+                // delete should keep its working reminder.
+                notificationService.cancel(identifiers: item.notificationIdentifiers)
+                feedbackGenerator.notificationOccurred(.success)
+                allItems.removeAll { $0.id == id }
+                completion(true)
+                render()
+            } catch {
+                feedbackGenerator.notificationOccurred(.error)
+                completion(false)
+                presentError(title: "Couldn't Delete", error)
+            }
         }
     }
 
-    private func presentFetchError(_ error: Error) {
-        let alert = UIAlertController(
-            title: "Couldn't Load Items",
-            message: error.localizedDescription,
-            preferredStyle: .alert
-        )
+    private func presentError(title: String, _ error: Error) {
+        let alert = UIAlertController(title: title, message: error.localizedDescription, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         present(alert, animated: true)
     }
 
-    /// Rebuilds the visible rows from `allItems` plus the current search
-    /// text and status filter — called on refresh, on every search-text
-    /// change, and whenever the status filter changes.
-    private func render() {
-        updateFilterMenu()
-        contentStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-
-        guard !allItems.isEmpty else {
-            contentStack.addArrangedSubview(emptyStateView)
-            return
-        }
-
-        contentStack.addArrangedSubview(statusFilterControl)
-
-        let visibleItems = filteredItems()
-        if visibleItems.isEmpty {
-            contentStack.addArrangedSubview(noResultsView)
-        } else {
-            for item in visibleItems {
-                let row = ItemRowView(item: item)
-                row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
-                contentStack.addArrangedSubview(row)
-            }
-        }
-    }
+    // MARK: Filtering
 
     private func filteredItems() -> [Item] {
         let query = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -249,10 +326,9 @@ final class ItemsViewController: UIViewController {
         }
     }
 
-    /// Rebuilds the filter menu's two submenus (Category, Sort By) from
-    /// the current `allItems`/selection every time it's called, so a
-    /// newly-added item's category shows up as a filter option and the
-    /// checkmarks always reflect what's actually applied.
+    /// Rebuilds the filter menu's two submenus (Category, Sort By) from the
+    /// current `allItems`/selection, so a newly-added item's category shows
+    /// up and the checkmarks reflect what's actually applied.
     private func updateFilterMenu() {
         let categories = Set(allItems.map { $0.category.trimmingCharacters(in: .whitespaces) })
             .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
@@ -280,6 +356,15 @@ final class ItemsViewController: UIViewController {
         filterBarButtonItem.menu = UIMenu(children: [categoryMenu, sortMenu])
     }
 
+    /// Fills in the filter icon when a category or non-default sort is active,
+    /// so the user can tell at a glance that the list is narrowed (the status
+    /// segments are already visible, so they don't need to drive this).
+    private func updateFilterIndicator() {
+        let isFiltering = selectedCategory != nil || selectedSortOrder != .expirySoonest
+        let symbol = isFiltering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"
+        filterBarButtonItem.image = UIImage(systemName: symbol)
+    }
+
     private func matchesStatusFilter(_ item: Item) -> Bool {
         switch selectedStatusFilter {
         case .all: return true
@@ -289,9 +374,8 @@ final class ItemsViewController: UIViewController {
         }
     }
 
-    /// Case- and diacritic-insensitive, per implementation-plan.md §4's
-    /// Items spec — `localizedStandardContains` already gives us that
-    /// without hand-rolling folding/normalization.
+    /// Case- and diacritic-insensitive — `localizedStandardContains` gives us
+    /// that without hand-rolling folding/normalization.
     private func matchesSearch(_ item: Item, query: String) -> Bool {
         guard !query.isEmpty else { return true }
         return item.name.localizedStandardContains(query) || item.category.localizedStandardContains(query)
@@ -301,14 +385,49 @@ final class ItemsViewController: UIViewController {
         selectedStatusFilter = StatusFilter(rawValue: statusFilterControl.selectedSegmentIndex) ?? .all
         render()
     }
+}
 
-    @objc private func rowTapped(_ sender: ItemRowView) {
-        onItemSelected?(sender.item)
+extension ItemsViewController: UICollectionViewDelegate {
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        collectionView.deselectItem(at: indexPath, animated: true)
+        guard let id = dataSource.itemIdentifier(for: indexPath), let item = itemsByID[id] else { return }
+        onItemSelected?(item)
     }
 }
 
 extension ItemsViewController: UISearchResultsUpdating {
     func updateSearchResults(for searchController: UISearchController) {
         render()
+    }
+}
+
+/// List cell that hosts the shared `ItemRowView` card. The row keeps its own
+/// card look and spacing; the cell adds the horizontal screen margin and a
+/// gap below so the cards read as separate tiles rather than a solid list.
+private final class ItemListCell: UICollectionViewCell {
+
+    private var row: ItemRowView?
+
+    func configure(with item: Item) {
+        row?.removeFromSuperview()
+        let row = ItemRowView(item: item)
+        // The collection view owns selection (didSelectItemAt); the row is
+        // display-only here.
+        row.isUserInteractionEnabled = false
+        row.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(row)
+        NSLayoutConstraint.activate([
+            row.topAnchor.constraint(equalTo: contentView.topAnchor),
+            row.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
+            row.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
+            row.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -AppTheme.Spacing.sm),
+        ])
+        self.row = row
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        row?.removeFromSuperview()
+        row = nil
     }
 }

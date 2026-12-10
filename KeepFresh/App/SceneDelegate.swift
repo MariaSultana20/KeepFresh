@@ -150,7 +150,7 @@ enum ScreenshotRouter {
         let home = UINavigationController(rootViewController: HomeViewController(user: user, itemRepository: repository))
         home.tabBarItem = UITabBarItem(title: "Home", image: UIImage(systemName: "house.fill"), tag: 0)
 
-        let items = UINavigationController(rootViewController: ItemsViewController(itemRepository: repository))
+        let items = UINavigationController(rootViewController: ItemsViewController(itemRepository: repository, notificationService: notifications))
         items.tabBarItem = UITabBarItem(title: "Items", image: UIImage(systemName: "list.bullet"), tag: 1)
 
         let addPlaceholder = UIViewController()
