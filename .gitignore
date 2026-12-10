@@ -24,3 +24,6 @@ xcuserdata/
 # Firebase config — added when Firebase is actually wired up (build plan step 10);
 # never commit real API keys/config to a public or shared repo
 GoogleService-Info.plist
+
+# Pixabay API key for scripts/fetch-item-images.py (never commit)
+scripts/.pixabay-key

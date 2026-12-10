@@ -96,6 +96,9 @@ enum ScreenshotRouter {
         let repository = InMemoryItemRepository(seedItems: seed)
         let notifications = InMemoryNotificationService()
         notifications.preload(seed)
+        // Fake image service so screenshot/preview captures never hit the
+        // network — the editor and details screens stay deterministic.
+        let productImages = InMemoryProductImageService()
 
         switch ScreenshotSupport.requestedScreen {
         case "signIn":
@@ -119,13 +122,15 @@ enum ScreenshotRouter {
                 purchaseDate: daysFromNow(0), expiryDate: daysFromNow(3), reminderDaysBefore: 1
             )
             let viewModel = ItemEditorViewModel(
-                itemRepository: repository, notificationService: notifications, existingItem: sample
+                itemRepository: repository, notificationService: notifications,
+                productImageService: productImages, existingItem: sample
             )
             return wrappedInNavigation(ItemEditorViewController(viewModel: viewModel))
 
         case "itemDetails":
             let details = ItemDetailsViewController(
-                item: seed[1], itemRepository: repository, notificationService: notifications
+                item: seed[1], itemRepository: repository, notificationService: notifications,
+                productImageService: productImages
             )
             return wrappedInNavigation(details)
 
@@ -173,9 +178,11 @@ enum ScreenshotRouter {
 
     /// A representative inventory spanning every expiry status and several
     /// categories, with dates anchored to "now" so statuses stay correct
-    /// whenever the capture runs.
+    /// whenever the capture runs. Pictures come from the bundled catalog,
+    /// as they would after a real save.
     private static func seedItems() -> [Item] {
-        [
+        let catalog = BundledProductImageService.loadBundledCatalog()
+        return [
             Item(name: "Greek Yogurt", category: "Dairy", quantity: 2, unit: .piece,
                  purchaseDate: daysFromNow(-10), expiryDate: daysFromNow(-2), reminderDaysBefore: 1),
             Item(name: "Whole Milk", category: "Dairy", quantity: 1, unit: .liter,
@@ -184,11 +191,17 @@ enum ScreenshotRouter {
                  purchaseDate: daysFromNow(-2), expiryDate: daysFromNow(4), reminderDaysBefore: 2),
             Item(name: "Sourdough Bread", category: "Bakery", quantity: 1, unit: .piece,
                  purchaseDate: daysFromNow(-1), expiryDate: daysFromNow(20), reminderDaysBefore: 7),
-            Item(name: "Shampoo", category: "Cosmetics", quantity: 1, unit: .piece,
+            Item(name: "Pork Sausages", category: "Meat & Seafood", quantity: 6, unit: .piece,
+                 purchaseDate: daysFromNow(-1), expiryDate: daysFromNow(6), reminderDaysBefore: 2),
+            Item(name: "Shampoo", category: "Personal Care", quantity: 1, unit: .piece,
                  purchaseDate: daysFromNow(-30), expiryDate: daysFromNow(120), reminderDaysBefore: 14),
             Item(name: "Ibuprofen", category: "Medicine", quantity: 1, unit: .box,
                  purchaseDate: daysFromNow(-30), expiryDate: daysFromNow(300), reminderDaysBefore: 30),
-        ]
+        ].map { item in
+            var item = item
+            item.imageData = catalog.match(item.name)?.image.flatMap { UIImage(named: $0)?.pngData() }
+            return item
+        }
     }
 
     private static func daysFromNow(_ days: Int) -> Date {

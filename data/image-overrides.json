@@ -1,0 +1,398 @@
+{
+  "air-freshener": {
+    "skip": true
+  },
+  "almond-milk": {
+    "source": "pixabay"
+  },
+  "baked-beans": {
+    "pixabay_query": "baked beans bowl"
+  },
+  "baking-powder": {
+    "source": "pixabay"
+  },
+  "balsamic-vinegar": {
+    "skip": true
+  },
+  "basmati-rice": {
+    "source": "pixabay"
+  },
+  "batteries": {
+    "skip": true
+  },
+  "beer": {
+    "skip": true
+  },
+  "bicarbonate-of-soda": {
+    "source": "pixabay"
+  },
+  "bird-seed": {
+    "skip": true
+  },
+  "black-olives": {
+    "skip": true
+  },
+  "black-pepper": {
+    "pixabay_query": "black peppercorns"
+  },
+  "body-lotion": {
+    "skip": true
+  },
+  "body-oil": {
+    "skip": true
+  },
+  "bottled-water": {
+    "skip": true
+  },
+  "breadcrumbs": {
+    "skip": true
+  },
+  "brown-rice": {
+    "source": "pixabay"
+  },
+  "brown-sugar": {
+    "source": "pixabay"
+  },
+  "butter": {
+    "source": "pixabay"
+  },
+  "buttermilk": {
+    "mealdb": "Milk"
+  },
+  "calcium-tablets": {
+    "skip": true
+  },
+  "cheddar-cheese": {
+    "mealdb": "Cheese"
+  },
+  "chewing-gum": {
+    "skip": true
+  },
+  "chicken-breast": {
+    "pixabay_query": "raw chicken breast"
+  },
+  "chickpeas": {
+    "pixabay_query": "chickpeas"
+  },
+  "chocolate-bar": {
+    "pixabay_query": "chocolate bar"
+  },
+  "chocolate-chips": {
+    "skip": true
+  },
+  "chocolate-milk": {
+    "skip": true
+  },
+  "chocolate-spread": {
+    "skip": true
+  },
+  "chopped-tomatoes": {
+    "source": "pixabay"
+  },
+  "chorizo": {
+    "source": "pixabay"
+  },
+  "cocoa": {
+    "skip": true
+  },
+  "coconut-milk": {
+    "source": "pixabay"
+  },
+  "coconut-oil": {
+    "source": "pixabay"
+  },
+  "cola": {
+    "skip": true
+  },
+  "cold-brew-coffee": {
+    "skip": true
+  },
+  "condensed-milk": {
+    "source": "pixabay"
+  },
+  "conditioner": {
+    "skip": true
+  },
+  "cornstarch": {
+    "pixabay_query": "corn starch powder"
+  },
+  "cottage-cheese": {
+    "source": "pixabay"
+  },
+  "crab-sticks": {
+    "skip": true
+  },
+  "cream-cheese": {
+    "skip": true
+  },
+  "curry-powder": {
+    "source": "pixabay"
+  },
+  "custard": {
+    "skip": true
+  },
+  "dark-chocolate": {
+    "source": "pixabay"
+  },
+  "deodorant": {
+    "skip": true
+  },
+  "digestive-biscuits": {
+    "source": "pixabay"
+  },
+  "disinfectant-spray": {
+    "skip": true
+  },
+  "dried-oregano": {
+    "source": "pixabay"
+  },
+  "energy-drink": {
+    "skip": true
+  },
+  "english-muffins": {
+    "source": "pixabay"
+  },
+  "evaporated-milk": {
+    "mealdb": "Milk"
+  },
+  "feta-cheese": {
+    "source": "pixabay"
+  },
+  "fish-food": {
+    "skip": true
+  },
+  "floor-cleaner": {
+    "skip": true
+  },
+  "flour": {
+    "pixabay_query": "flour bowl"
+  },
+  "foundation": {
+    "skip": true
+  },
+  "frozen-peas": {
+    "source": "pixabay"
+  },
+  "frozen-pizza": {
+    "skip": true
+  },
+  "frozen-ready-meal": {
+    "skip": true
+  },
+  "ghee": {
+    "skip": true
+  },
+  "glass-cleaner": {
+    "skip": true
+  },
+  "goats-cheese": {
+    "source": "pixabay"
+  },
+  "granola": {
+    "skip": true
+  },
+  "granola-bar": {
+    "skip": true
+  },
+  "greek-yogurt": {
+    "source": "pixabay"
+  },
+  "hair-dye": {
+    "skip": true
+  },
+  "hand-wash": {
+    "skip": true
+  },
+  "hash-browns": {
+    "skip": true
+  },
+  "heavy-cream": {
+    "skip": true
+  },
+  "highlighter": {
+    "skip": true
+  },
+  "hot-sauce": {
+    "source": "pixabay"
+  },
+  "hummus": {
+    "source": "pixabay"
+  },
+  "ice-cream": {
+    "skip": true
+  },
+  "instant-noodles": {
+    "skip": true
+  },
+  "jam": {
+    "pixabay_query": "jam jar"
+  },
+  "kidney-beans": {
+    "pixabay_query": "red kidney beans"
+  },
+  "laxative": {
+    "skip": true
+  },
+  "lentils": {
+    "pixabay_query": "red lentils"
+  },
+  "lip-balm": {
+    "skip": true
+  },
+  "macaroni": {
+    "source": "pixabay"
+  },
+  "maple-syrup": {
+    "source": "pixabay"
+  },
+  "mascara": {
+    "skip": true
+  },
+  "mayonnaise": {
+    "skip": true
+  },
+  "mouthwash": {
+    "skip": true
+  },
+  "mozzarella": {
+    "skip": true
+  },
+  "muffins": {
+    "source": "pixabay"
+  },
+  "mustard": {
+    "pixabay_query": "mustard sauce"
+  },
+  "noodles": {
+    "source": "pixabay"
+  },
+  "oat-milk": {
+    "mealdb": "Milk"
+  },
+  "oats": {
+    "pixabay_query": "oat flakes"
+  },
+  "orange-juice": {
+    "pixabay_query": "orange juice glass"
+  },
+  "paneer": {
+    "source": "pixabay"
+  },
+  "parmesan": {
+    "source": "pixabay"
+  },
+  "pasta-sauce": {
+    "source": "pixabay"
+  },
+  "peanut-butter": {
+    "source": "pixabay"
+  },
+  "pineapple-juice": {
+    "skip": true
+  },
+  "pretzels": {
+    "source": "pixabay"
+  },
+  "probiotics": {
+    "skip": true
+  },
+  "pudding": {
+    "skip": true
+  },
+  "rice": {
+    "skip": true
+  },
+  "rice-cakes": {
+    "skip": true
+  },
+  "rice-noodles": {
+    "source": "pixabay"
+  },
+  "rusk": {
+    "skip": true
+  },
+  "salsa": {
+    "source": "pixabay"
+  },
+  "salt": {
+    "pixabay_query": "salt bowl"
+  },
+  "sausages": {
+    "pixabay_query": "raw sausages"
+  },
+  "self-raising-flour": {
+    "source": "pixabay"
+  },
+  "sliced-cheese": {
+    "source": "pixabay"
+  },
+  "sour-cream": {
+    "skip": true
+  },
+  "soy-milk": {
+    "mealdb": "Milk"
+  },
+  "soy-sauce": {
+    "skip": true
+  },
+  "sparkling-water": {
+    "skip": true
+  },
+  "stock-cube": {
+    "skip": true
+  },
+  "sugar": {
+    "pixabay_query": "sugar bowl"
+  },
+  "sweetcorn": {
+    "skip": true
+  },
+  "tahini": {
+    "skip": true
+  },
+  "tofu": {
+    "skip": true
+  },
+  "tomato-ketchup": {
+    "skip": true
+  },
+  "tomato-puree": {
+    "source": "pixabay"
+  },
+  "toner": {
+    "skip": true
+  },
+  "tuna-steak": {
+    "skip": true
+  },
+  "turkey-slices": {
+    "pixabay_query": "sliced turkey meat"
+  },
+  "turmeric": {
+    "skip": true
+  },
+  "vanilla-extract": {
+    "source": "pixabay"
+  },
+  "vegetable-oil": {
+    "pixabay_query": "cooking oil bottle"
+  },
+  "vinegar": {
+    "source": "pixabay"
+  },
+  "water-filter-cartridge": {
+    "skip": true
+  },
+  "wet-wipes": {
+    "skip": true
+  },
+  "wholegrain-bread": {
+    "source": "pixabay"
+  },
+  "yeast": {
+    "skip": true
+  },
+  "yogurt": {
+    "source": "pixabay"
+  }
+}

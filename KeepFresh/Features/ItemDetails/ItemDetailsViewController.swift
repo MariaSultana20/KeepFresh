@@ -14,6 +14,7 @@ final class ItemDetailsViewController: UIViewController {
     private var item: Item
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
+    private let productImageService: ProductImageServiceProtocol
     private let feedbackGenerator = UINotificationFeedbackGenerator()
     /// Retained only while the Edit modal is on screen — released via
     /// `onFinished` once it dismisses. Without this the coordinator
@@ -36,6 +37,10 @@ final class ItemDetailsViewController: UIViewController {
         imageView.tintColor = AppTheme.Color.primary
         return imageView
     }()
+
+    /// 120pt for a product picture, 64pt for a category icon (the bundled
+    /// icons are drawn for up to ~85pt and would blur when stretched).
+    private lazy var iconWidthConstraint = iconImageView.widthAnchor.constraint(equalToConstant: 64)
 
     private let statusBadge: InsetLabel = {
         let label = InsetLabel()
@@ -92,10 +97,16 @@ final class ItemDetailsViewController: UIViewController {
         return button
     }()
 
-    init(item: Item, itemRepository: ItemRepository, notificationService: NotificationServiceProtocol) {
+    init(
+        item: Item,
+        itemRepository: ItemRepository,
+        notificationService: NotificationServiceProtocol,
+        productImageService: ProductImageServiceProtocol
+    ) {
         self.item = item
         self.itemRepository = itemRepository
         self.notificationService = notificationService
+        self.productImageService = productImageService
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -118,8 +129,8 @@ final class ItemDetailsViewController: UIViewController {
         NSLayoutConstraint.activate([
             iconImageView.centerXAnchor.constraint(equalTo: iconWell.centerXAnchor),
             iconImageView.centerYAnchor.constraint(equalTo: iconWell.centerYAnchor),
-            iconImageView.widthAnchor.constraint(equalToConstant: 64),
-            iconImageView.heightAnchor.constraint(equalToConstant: 64),
+            iconWidthConstraint,
+            iconImageView.heightAnchor.constraint(equalTo: iconImageView.widthAnchor),
             iconWell.heightAnchor.constraint(equalToConstant: 200),
         ])
 
@@ -180,10 +191,22 @@ final class ItemDetailsViewController: UIViewController {
         nameLabel.text = item.name
         categoryLabel.text = item.category
 
-        // A generic, category-driven icon rather than a user photo — see
-        // CategoryIcon; same source ItemRowView's leading icon uses, so a
-        // row and its own detail screen never show a different icon.
-        iconImageView.image = UIImage(systemName: CategoryIcon.symbolName(for: item.category))
+        // Prefer the item's product picture; fall back to the
+        // generic per-category icon when there isn't one — the same
+        // precedence ItemRowView uses, so a row and its own detail screen
+        // never disagree on what to show.
+        if let imageData = item.imageData, let photo = UIImage(data: imageData) {
+            iconImageView.image = photo
+            iconImageView.contentMode = .scaleAspectFill
+            iconImageView.clipsToBounds = true
+            iconImageView.layer.cornerRadius = AppTheme.Metrics.cardCornerRadius
+            iconWidthConstraint.constant = 120
+        } else {
+            iconImageView.image = CategoryIcon.image(for: item.category)
+            iconImageView.contentMode = .scaleAspectFit
+            iconImageView.layer.cornerRadius = 0
+            iconWidthConstraint.constant = 64
+        }
 
         let status = item.status()
         statusBadge.text = status.label
@@ -233,7 +256,8 @@ final class ItemDetailsViewController: UIViewController {
     @objc private func editTapped() {
         let coordinator = AddItemCoordinator(
             presentingViewController: self, itemRepository: itemRepository,
-            notificationService: notificationService, existingItem: item
+            notificationService: notificationService, productImageService: productImageService,
+            existingItem: item
         ) { [weak self] updatedItem in
             self?.item = updatedItem
             self?.refreshDisplayedFields()

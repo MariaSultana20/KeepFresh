@@ -17,45 +17,45 @@ final class ItemEditorViewModelTests: XCTestCase {
     // MARK: - Validation
 
     func test_validate_emptyName_producesNameError() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         let result = viewModel.validate(name: "   ", category: "Dairy", quantityText: "1", expiryDate: expiryDate())
         XCTAssertNotNil(result.nameError)
         XCTAssertFalse(result.isValid)
     }
 
     func test_validate_emptyCategory_producesCategoryError() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         let result = viewModel.validate(name: "Milk", category: "   ", quantityText: "1", expiryDate: expiryDate())
         XCTAssertNotNil(result.categoryError)
         XCTAssertFalse(result.isValid)
     }
 
     func test_validate_zeroQuantity_producesQuantityError() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         let result = viewModel.validate(name: "Milk", category: "Dairy", quantityText: "0", expiryDate: expiryDate())
         XCTAssertNotNil(result.quantityError)
     }
 
     func test_validate_negativeQuantity_producesQuantityError() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         let result = viewModel.validate(name: "Milk", category: "Dairy", quantityText: "-2", expiryDate: expiryDate())
         XCTAssertNotNil(result.quantityError)
     }
 
     func test_validate_nonNumericQuantity_producesQuantityError() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         let result = viewModel.validate(name: "Milk", category: "Dairy", quantityText: "abc", expiryDate: expiryDate())
         XCTAssertNotNil(result.quantityError)
     }
 
     func test_validate_nilExpiryDate_producesExpiryDateError() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         let result = viewModel.validate(name: "Milk", category: "Dairy", quantityText: "1", expiryDate: nil)
         XCTAssertNotNil(result.expiryDateError)
     }
 
     func test_validate_allFieldsValid_isValid() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         let result = viewModel.validate(name: "Milk", category: "Dairy", quantityText: "1", expiryDate: expiryDate())
         XCTAssertTrue(result.isValid)
     }
@@ -78,7 +78,7 @@ final class ItemEditorViewModelTests: XCTestCase {
     }
 
     func test_maxReminderDaysBefore_isTheDayGap() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         let result = viewModel.maxReminderDaysBefore(
             purchaseDate: date(2026, 11, 14), expiryDate: date(2026, 11, 19), calendar: utcCalendar
         )
@@ -86,7 +86,7 @@ final class ItemEditorViewModelTests: XCTestCase {
     }
 
     func test_maxReminderDaysBefore_sameDay_isZero() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         let result = viewModel.maxReminderDaysBefore(
             purchaseDate: date(2026, 11, 14), expiryDate: date(2026, 11, 14), calendar: utcCalendar
         )
@@ -94,7 +94,7 @@ final class ItemEditorViewModelTests: XCTestCase {
     }
 
     func test_maxReminderDaysBefore_expiryBeforePurchase_clampsToZero() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         let result = viewModel.maxReminderDaysBefore(
             purchaseDate: date(2026, 11, 14), expiryDate: date(2026, 11, 10), calendar: utcCalendar
         )
@@ -102,21 +102,21 @@ final class ItemEditorViewModelTests: XCTestCase {
     }
 
     func test_isReminderValid_withinGap_isTrue() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         XCTAssertTrue(viewModel.isReminderValid(
             daysBefore: 3, purchaseDate: date(2026, 11, 14), expiryDate: date(2026, 11, 19), calendar: utcCalendar
         ))
     }
 
     func test_isReminderValid_atExactBoundary_isTrue() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         XCTAssertTrue(viewModel.isReminderValid(
             daysBefore: 5, purchaseDate: date(2026, 11, 14), expiryDate: date(2026, 11, 19), calendar: utcCalendar
         ))
     }
 
     func test_isReminderValid_beyondGap_isFalse() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         XCTAssertFalse(viewModel.isReminderValid(
             daysBefore: 6, purchaseDate: date(2026, 11, 14), expiryDate: date(2026, 11, 19), calendar: utcCalendar
         ))
@@ -125,7 +125,7 @@ final class ItemEditorViewModelTests: XCTestCase {
     // MARK: - Add mode
 
     func test_addMode_initialValues_areDefaults() {
-        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
         XCTAssertFalse(viewModel.isEditing)
         XCTAssertEqual(viewModel.navigationTitle, "Add Item")
         XCTAssertEqual(viewModel.saveButtonTitle, "Add Item")
@@ -139,7 +139,7 @@ final class ItemEditorViewModelTests: XCTestCase {
 
     func test_addMode_save_createsANewItemWithFreshIdentity() async throws {
         let repository = InMemoryItemRepository()
-        let viewModel = ItemEditorViewModel(itemRepository: repository, notificationService: InMemoryNotificationService())
+        let viewModel = ItemEditorViewModel(itemRepository: repository, notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
 
         let didSave = expectation(description: "onSaved")
         var savedItem: Item?
@@ -160,7 +160,8 @@ final class ItemEditorViewModelTests: XCTestCase {
         XCTAssertEqual(saved.quantity, 2)
         XCTAssertEqual(saved.unit, .liter)
         XCTAssertNil(saved.note) // blank note trims to nil, not an empty string
-        XCTAssertTrue(saved.notificationIdentifiers.isEmpty)
+        // Expiry in 5 days with a 3-day lead time: one reminder is scheduled.
+        XCTAssertEqual(saved.notificationIdentifiers, [NotificationScheduling.identifier(for: saved)])
 
         let stored = try await repository.fetchAll()
         XCTAssertEqual(stored, [saved])
@@ -175,7 +176,8 @@ final class ItemEditorViewModelTests: XCTestCase {
             note: "Family size", reminderDaysBefore: 1
         )
         let viewModel = ItemEditorViewModel(
-            itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), existingItem: existing
+            itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(), existingItem: existing
         )
 
         XCTAssertTrue(viewModel.isEditing)
@@ -191,7 +193,7 @@ final class ItemEditorViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.minimumExpiryDate)
     }
 
-    func test_editMode_save_preservesIdCreatedAtAndNotificationIdentifiers() async throws {
+    func test_editMode_save_preservesIdAndCreatedAtAndReschedulesReminder() async throws {
         let existing = Item(
             name: "Yogurt", category: "Dairy", expiryDate: expiryDate(),
             notificationIdentifiers: ["expiry.abc.2026-09-20"],
@@ -199,7 +201,8 @@ final class ItemEditorViewModelTests: XCTestCase {
         )
         let repository = InMemoryItemRepository(seedItems: [existing])
         let viewModel = ItemEditorViewModel(
-            itemRepository: repository, notificationService: InMemoryNotificationService(), existingItem: existing
+            itemRepository: repository, notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(), existingItem: existing
         )
 
         let didSave = expectation(description: "onSaved")
@@ -219,10 +222,108 @@ final class ItemEditorViewModelTests: XCTestCase {
         let saved = try XCTUnwrap(savedItem)
         XCTAssertEqual(saved.id, existing.id)
         XCTAssertEqual(saved.createdAt, existing.createdAt)
-        XCTAssertEqual(saved.notificationIdentifiers, existing.notificationIdentifiers)
+        // The old reminder is replaced by one keyed to the new expiry date.
+        XCTAssertEqual(saved.notificationIdentifiers, [NotificationScheduling.identifier(for: saved)])
         XCTAssertEqual(saved.name, "Whole Milk Yogurt") // every other field is replaced
 
         let stored = try await repository.fetchAll()
         XCTAssertEqual(stored.count, 1) // updates in place, doesn't duplicate
+    }
+
+    // MARK: - Product photo
+
+    private let stubPhoto = Data([0xFF, 0xD8, 0xFF]) // JPEG header bytes — stand-in photo
+
+    func test_addMode_save_attachesFetchedPhoto() async throws {
+        let repository = InMemoryItemRepository()
+        let imageService = InMemoryProductImageService(stubbedImageData: stubPhoto)
+        let viewModel = ItemEditorViewModel(
+            itemRepository: repository, notificationService: InMemoryNotificationService(), productImageService: imageService
+        )
+
+        let didSave = expectation(description: "onSaved")
+        var savedItem: Item?
+        viewModel.onSaved = { savedItem = $0; didSave.fulfill() }
+
+        viewModel.save(
+            name: "Nutella", category: "Pantry", quantity: 1, unit: .piece,
+            purchaseDate: Date(), expiryDate: expiryDate(), note: "", reminderDaysBefore: 3
+        )
+        await fulfillment(of: [didSave], timeout: 1)
+
+        XCTAssertEqual(try XCTUnwrap(savedItem).imageData, stubPhoto)
+        XCTAssertEqual(imageService.requestedNames, ["Nutella"]) // looked up by trimmed name
+    }
+
+    func test_addMode_save_withNoPhotoFound_leavesImageNilAndStillSaves() async throws {
+        let repository = InMemoryItemRepository()
+        let viewModel = ItemEditorViewModel(
+            itemRepository: repository, notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService() // nil stub → "no match"
+        )
+
+        let didSave = expectation(description: "onSaved")
+        var savedItem: Item?
+        viewModel.onSaved = { savedItem = $0; didSave.fulfill() }
+
+        viewModel.save(
+            name: "Totally Made Up Product", category: "Other", quantity: 1, unit: .piece,
+            purchaseDate: Date(), expiryDate: expiryDate(), note: "", reminderDaysBefore: 3
+        )
+        await fulfillment(of: [didSave], timeout: 1)
+
+        XCTAssertNil(try XCTUnwrap(savedItem).imageData)
+        let stored = try await repository.fetchAll()
+        XCTAssertEqual(stored.count, 1) // the missing photo didn't block the save
+    }
+
+    func test_editMode_save_sameNameWithNoPhotoFound_preservesExistingPhoto() async throws {
+        let existing = Item(
+            name: "Yogurt", category: "Dairy", expiryDate: expiryDate(), imageData: stubPhoto
+        )
+        let repository = InMemoryItemRepository(seedItems: [existing])
+        let viewModel = ItemEditorViewModel(
+            itemRepository: repository, notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(), // nil stub → "no match"
+            existingItem: existing
+        )
+
+        let didSave = expectation(description: "onSaved")
+        var savedItem: Item?
+        viewModel.onSaved = { savedItem = $0; didSave.fulfill() }
+
+        viewModel.save(
+            name: "yogurt", category: "Dairy", quantity: 1, unit: .piece,
+            purchaseDate: Date(), expiryDate: expiryDate(daysFromNow: 10), note: "", reminderDaysBefore: 7
+        )
+        await fulfillment(of: [didSave], timeout: 1)
+
+        // A miss for the same product must not wipe the photo it already had.
+        XCTAssertEqual(try XCTUnwrap(savedItem).imageData, stubPhoto)
+    }
+
+    func test_editMode_save_renamedWithNoPhotoFound_clearsOldPhoto() async throws {
+        let existing = Item(
+            name: "Milk", category: "Dairy", expiryDate: expiryDate(), imageData: stubPhoto
+        )
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(seedItems: [existing]),
+            notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(), // nil stub → "no match"
+            existingItem: existing
+        )
+
+        let didSave = expectation(description: "onSaved")
+        var savedItem: Item?
+        viewModel.onSaved = { savedItem = $0; didSave.fulfill() }
+
+        viewModel.save(
+            name: "Garden Hose", category: "Other", quantity: 1, unit: .piece,
+            purchaseDate: Date(), expiryDate: expiryDate(daysFromNow: 10), note: "", reminderDaysBefore: 7
+        )
+        await fulfillment(of: [didSave], timeout: 1)
+
+        // The milk picture no longer describes the item: show the category icon.
+        XCTAssertNil(try XCTUnwrap(savedItem).imageData)
     }
 }

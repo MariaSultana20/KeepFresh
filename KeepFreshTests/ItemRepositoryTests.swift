@@ -93,4 +93,19 @@ final class ItemRepositoryTests: XCTestCase {
         let items = try await repository.fetchAll()
         XCTAssertEqual(items, [seed])
     }
+
+    // MARK: - ItemEntity mapping
+
+    /// `SwiftDataItemRepository` can't be exercised without a real store, but
+    /// its Item<->ItemEntity mapping is pure and testable on its own — this
+    /// guards that the new `imageData` field survives the round trip (and
+    /// stays nil when absent).
+    func test_itemEntity_roundTrip_preservesImageData() throws {
+        let photo = Data([0xFF, 0xD8, 0xFF])
+        var item = makeItem(daysFromNow: 3)
+        item.imageData = photo
+
+        XCTAssertEqual(ItemEntity(item: item).asItem().imageData, photo)
+        XCTAssertNil(ItemEntity(item: makeItem(daysFromNow: 3)).asItem().imageData)
+    }
 }

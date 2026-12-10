@@ -31,6 +31,7 @@ final class ItemEditorViewModel {
     private let existingItem: Item?
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
+    private let productImageService: ProductImageServiceProtocol
 
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
@@ -68,9 +69,15 @@ final class ItemEditorViewModel {
         isEditing ? nil : Calendar.current.startOfDay(for: Date())
     }
 
-    init(itemRepository: ItemRepository, notificationService: NotificationServiceProtocol, existingItem: Item? = nil) {
+    init(
+        itemRepository: ItemRepository,
+        notificationService: NotificationServiceProtocol,
+        productImageService: ProductImageServiceProtocol,
+        existingItem: Item? = nil
+    ) {
         self.itemRepository = itemRepository
         self.notificationService = notificationService
+        self.productImageService = productImageService
         self.existingItem = existingItem
     }
 
@@ -146,12 +153,25 @@ final class ItemEditorViewModel {
             // value (fresh identifiers, or none if the reminder would
             // already be in the past) replaces it before the single save.
             notificationIdentifiers: existingItem?.notificationIdentifiers ?? [],
+            // Start from any photo the item already had (edit mode); the
+            // best-effort fetch below only replaces it on a successful hit,
+            // so a later miss or offline save never wipes an existing photo.
+            imageData: existingItem?.imageData,
             createdAt: existingItem?.createdAt ?? Date(),
             updatedAt: Date()
         )
 
         Task {
             defer { isLoading = false }
+            // Generic picture of the product, matched by name. A miss keeps
+            // the item's existing picture, unless the item was renamed: that
+            // picture showed the old product, so drop it and let the UI fall
+            // back to the category icon. Never an error.
+            if let fetchedImageData = await productImageService.imageData(forProductNamed: item.name) {
+                item.imageData = fetchedImageData
+            } else if let existingItem, existingItem.name.caseInsensitiveCompare(item.name) != .orderedSame {
+                item.imageData = nil
+            }
             item.notificationIdentifiers = await notificationService.reschedule(for: item)
             do {
                 try await itemRepository.save(item)

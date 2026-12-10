@@ -16,10 +16,6 @@ import UIKit
 /// belong to Items/Item Details (a separate, bigger commit).
 final class ItemEditorViewController: UIViewController {
 
-    private static let presetCategories = [
-        "Dairy", "Bakery", "Beverages", "Pantry", "Snacks",
-        "Frozen", "Cosmetics", "Medicine", "Household", "Other",
-    ]
     private static let reminderOptions = [0, 1, 3, 7, 14, 30]
     /// Index of the Custom segment (always one past the last preset).
     private static var customSegmentIndex: Int { reminderOptions.count }
@@ -401,9 +397,17 @@ final class ItemEditorViewController: UIViewController {
 
         feedbackGenerator.prepare()
         let selectedIndex = reminderControl.selectedSegmentIndex
-        let reminderDays = selectedIndex == ItemEditorViewController.customSegmentIndex
-            ? customReminderDays
-            : ItemEditorViewController.reminderOptions[selectedIndex]
+        let reminderDays: Int
+        if selectedIndex == ItemEditorViewController.customSegmentIndex {
+            reminderDays = customReminderDays
+        } else if ItemEditorViewController.reminderOptions.indices.contains(selectedIndex) {
+            reminderDays = ItemEditorViewController.reminderOptions[selectedIndex]
+        } else {
+            // No segment selected (e.g. the previously-selected preset was
+            // disabled because it'd fire before the purchase date) — fall back
+            // to "on the expiry day" rather than force-indexing with -1.
+            reminderDays = 0
+        }
         viewModel.save(
             name: nameField.text ?? "",
             category: categoryField.text ?? "",
@@ -442,7 +446,7 @@ final class ItemEditorViewController: UIViewController {
     @objc private func categoryPickerTapped() {
         view.endEditing(true)
         let sheet = UIAlertController(title: "Category", message: nil, preferredStyle: .actionSheet)
-        for category in ItemEditorViewController.presetCategories {
+        for category in CategoryIcon.presetCategories {
             sheet.addAction(UIAlertAction(title: category, style: .default) { [weak self] _ in
                 self?.categoryChosen(category)
             })
@@ -487,11 +491,18 @@ final class ItemEditorViewController: UIViewController {
             reminderControl.setEnabled(days <= maxDays, forSegmentAt: index)
         }
 
+        // Disabling the currently-selected segment in the loop above makes
+        // UIKit reset the selection to `.noSegment` (-1). Treat that the same
+        // as a preset that no longer fits: snap to the longest still-valid
+        // option so the control is never left with nothing selected — which
+        // would otherwise make `saveTapped` index `reminderOptions[-1]` and
+        // crash (e.g. a brand-new item whose expiry defaults to today, so the
+        // default 7d preset gets disabled).
         let selected = reminderControl.selectedSegmentIndex
-        if selected != ItemEditorViewController.customSegmentIndex,
-           selected >= 0,
-           ItemEditorViewController.reminderOptions[selected] > maxDays {
-            // Current preset no longer fits — snap to the longest valid one.
+        let presetNoLongerFits = selected >= 0
+            && selected != ItemEditorViewController.customSegmentIndex
+            && ItemEditorViewController.reminderOptions[selected] > maxDays
+        if selected == UISegmentedControl.noSegment || presetNoLongerFits {
             let fallback = ItemEditorViewController.reminderOptions.lastIndex { $0 <= maxDays } ?? 0
             reminderControl.selectedSegmentIndex = fallback
             previousSegmentIndex = fallback
