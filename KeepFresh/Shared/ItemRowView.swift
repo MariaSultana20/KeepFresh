@@ -27,7 +27,13 @@ final class ItemRowView: UIControl {
     private let categoryIconView: UIImageView = {
         let imageView = UIImageView()
         imageView.tintColor = AppTheme.Color.primary
-        imageView.contentMode = .scaleAspectFit
+        imageView.contentMode = .center
+        imageView.clipsToBounds = true
+        imageView.layer.cornerRadius = AppTheme.Metrics.controlCornerRadius
+        imageView.layer.cornerCurve = .continuous
+        // Sizes the SF Symbol glyph within the 40pt tinted slot (ignored for
+        // real product photos, which fill the slot via scaleAspectFill).
+        imageView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
         return imageView
     }()
 
@@ -61,9 +67,8 @@ final class ItemRowView: UIControl {
         let label = InsetLabel()
         label.font = AppTheme.Font.caption(maximumPointSize: 16)
         label.adjustsFontForContentSizeCategory = true
-        label.textColor = .white
         label.textAlignment = .center
-        label.layer.cornerRadius = 8
+        label.layer.cornerRadius = AppTheme.Metrics.chipCornerRadius
         label.layer.masksToBounds = true
         label.textInsets = AppTheme.Metrics.chipTextInsets
         return label
@@ -79,8 +84,7 @@ final class ItemRowView: UIControl {
     init(item: Item) {
         self.item = item
         super.init(frame: .zero)
-        backgroundColor = AppTheme.Color.cardBackground
-        layer.cornerRadius = AppTheme.Metrics.cardCornerRadius
+        AppTheme.applyCardStyle(to: self, cornerRadius: AppTheme.Metrics.rowCornerRadius)
         configure(with: item)
         layout()
         isAccessibilityElement = true
@@ -99,18 +103,18 @@ final class ItemRowView: UIControl {
 
     private func configure(with item: Item) {
         if let imageData = item.imageData, let photo = UIImage(data: imageData) {
-            // A real product photo: fill the icon slot and round it so it
+            // A real product photo: fill the rounded slot edge-to-edge so it
             // reads as a thumbnail rather than a stretched/letterboxed image.
             categoryIconView.image = photo
             categoryIconView.contentMode = .scaleAspectFill
-            categoryIconView.clipsToBounds = true
-            categoryIconView.layer.cornerRadius = 6
+            categoryIconView.backgroundColor = .clear
         } else {
             // No photo (no match / offline) — fall back to the generic
-            // per-category SF Symbol, the app's long-standing default.
+            // per-category SF Symbol, centered in a soft tinted "icon chip"
+            // so the slot reads as an app-style glyph, not a bare symbol.
             categoryIconView.image = UIImage(systemName: CategoryIcon.symbolName(for: item.category))
-            categoryIconView.contentMode = .scaleAspectFit
-            categoryIconView.layer.cornerRadius = 0
+            categoryIconView.contentMode = .center
+            categoryIconView.backgroundColor = AppTheme.Color.softTint(AppTheme.Color.primary)
         }
         nameLabel.text = item.name
 
@@ -120,7 +124,10 @@ final class ItemRowView: UIControl {
 
         let status = item.status()
         statusLabel.text = status.label
-        statusLabel.backgroundColor = status.color
+        // Soft-tinted fill with the status color as the text — the modern
+        // iOS badge look, lighter than a solid white-on-color pill.
+        statusLabel.backgroundColor = status.softColor
+        statusLabel.textColor = status.color
         statusLabel.accessibilityLabel = status.label
 
         accessibilityLabel = "\(item.name), \(item.category), \(status.label)"
@@ -144,22 +151,23 @@ final class ItemRowView: UIControl {
         let contentStack = UIStackView(arrangedSubviews: [categoryIconView, textStack, statusLabel, chevron])
         contentStack.axis = .horizontal
         contentStack.alignment = .center
-        contentStack.spacing = 10
+        contentStack.spacing = AppTheme.Spacing.md
         contentStack.translatesAutoresizingMaskIntoConstraints = false
         contentStack.isUserInteractionEnabled = false
         addSubview(contentStack)
 
         NSLayoutConstraint.activate([
-            contentStack.topAnchor.constraint(equalTo: topAnchor, constant: 12),
-            contentStack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
-            contentStack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
-            contentStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+            contentStack.topAnchor.constraint(equalTo: topAnchor, constant: AppTheme.Spacing.md),
+            contentStack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -AppTheme.Spacing.md),
+            contentStack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: AppTheme.Spacing.lg),
+            contentStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -AppTheme.Spacing.lg),
 
-            statusLabel.heightAnchor.constraint(equalToConstant: 22),
+            // No fixed chip height — the inset label sizes to its text so the
+            // badge grows with Dynamic Type instead of clipping.
             chevron.widthAnchor.constraint(equalToConstant: 12),
             chevron.heightAnchor.constraint(equalToConstant: 16),
-            categoryIconView.widthAnchor.constraint(equalToConstant: 28),
-            categoryIconView.heightAnchor.constraint(equalToConstant: 28),
+            categoryIconView.widthAnchor.constraint(equalToConstant: 40),
+            categoryIconView.heightAnchor.constraint(equalToConstant: 40),
         ])
 
         // Keeps the status chip and chevron from being compressed before
