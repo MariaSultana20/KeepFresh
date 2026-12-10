@@ -195,10 +195,19 @@ def write_imageset(item_id: str, data: bytes, ext: str) -> None:
         src = Path(tmp) / f"src{ext}"
         src.write_bytes(data)
         out = set_dir / f"{item_id}{ext}"
-        # Downscale to TARGET_PX on the long edge with macOS's built-in sips.
-        args = ["sips", "-Z", str(TARGET_PX), str(src), "--out", str(out)]
+        # Resize with macOS's built-in sips. TheMealDB PNGs are already square
+        # with a transparent background: fit them in TARGET_PX. Pixabay photos
+        # are usually landscape: scale the short side to TARGET_PX and crop
+        # the centre to a square, so they fill the app's square thumbnail.
         if ext == ".jpg":
-            args[1:1] = ["-s", "format", "jpeg", "-s", "formatOptions", "80"]
+            info = subprocess.run(["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(src)],
+                                  check=True, capture_output=True, text=True).stdout
+            w, h = (int(re.search(rf"{k}: (\d+)", info).group(1)) for k in ("pixelWidth", "pixelHeight"))
+            resample = ["--resampleHeight", str(TARGET_PX)] if w >= h else ["--resampleWidth", str(TARGET_PX)]
+            args = ["sips", "-s", "format", "jpeg", "-s", "formatOptions", "80", *resample,
+                    "-c", str(TARGET_PX), str(TARGET_PX), str(src), "--out", str(out)]
+        else:
+            args = ["sips", "-Z", str(TARGET_PX), str(src), "--out", str(out)]
         subprocess.run(args, check=True, capture_output=True)
     (set_dir / "Contents.json").write_text(json.dumps({
         # 200px as @3x: sharp up to ~66pt, comfortably above the row and
