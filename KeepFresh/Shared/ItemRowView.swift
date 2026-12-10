@@ -107,8 +107,8 @@ final class ItemRowView: UIControl {
             categoryIconView.layer.cornerRadius = 6
         } else {
             // No photo (no match / offline) — fall back to the generic
-            // per-category SF Symbol, the app's long-standing default.
-            categoryIconView.image = UIImage(systemName: CategoryIcon.symbolName(for: item.category))
+            // per-category icon (see `CategoryIcon`).
+            categoryIconView.image = CategoryIcon.image(for: item.category)
             categoryIconView.contentMode = .scaleAspectFit
             categoryIconView.layer.cornerRadius = 0
         }

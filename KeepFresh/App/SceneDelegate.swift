@@ -189,7 +189,7 @@ enum ScreenshotRouter {
                  purchaseDate: daysFromNow(-2), expiryDate: daysFromNow(4), reminderDaysBefore: 2),
             Item(name: "Sourdough Bread", category: "Bakery", quantity: 1, unit: .piece,
                  purchaseDate: daysFromNow(-1), expiryDate: daysFromNow(20), reminderDaysBefore: 7),
-            Item(name: "Shampoo", category: "Cosmetics", quantity: 1, unit: .piece,
+            Item(name: "Shampoo", category: "Personal Care", quantity: 1, unit: .piece,
                  purchaseDate: daysFromNow(-30), expiryDate: daysFromNow(120), reminderDaysBefore: 14),
             Item(name: "Ibuprofen", category: "Medicine", quantity: 1, unit: .box,
                  purchaseDate: daysFromNow(-30), expiryDate: daysFromNow(300), reminderDaysBefore: 30),

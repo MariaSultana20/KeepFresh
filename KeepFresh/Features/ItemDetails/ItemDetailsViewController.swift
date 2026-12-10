@@ -188,7 +188,7 @@ final class ItemDetailsViewController: UIViewController {
         categoryLabel.text = item.category
 
         // Prefer the item's fetched Open Food Facts photo; fall back to the
-        // generic per-category SF Symbol when there isn't one — the same
+        // generic per-category icon when there isn't one — the same
         // precedence ItemRowView uses, so a row and its own detail screen
         // never disagree on what to show.
         if let imageData = item.imageData, let photo = UIImage(data: imageData) {
@@ -197,7 +197,7 @@ final class ItemDetailsViewController: UIViewController {
             iconImageView.clipsToBounds = true
             iconImageView.layer.cornerRadius = AppTheme.Metrics.cardCornerRadius
         } else {
-            iconImageView.image = UIImage(systemName: CategoryIcon.symbolName(for: item.category))
+            iconImageView.image = CategoryIcon.image(for: item.category)
             iconImageView.contentMode = .scaleAspectFit
             iconImageView.layer.cornerRadius = 0
         }
