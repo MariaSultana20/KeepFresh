@@ -1,4 +1,7 @@
 {
+  "air-freshener": {
+    "skip": true
+  },
   "almond-milk": {
     "source": "pixabay"
   },
@@ -9,28 +12,40 @@
     "source": "pixabay"
   },
   "balsamic-vinegar": {
-    "source": "pixabay"
+    "skip": true
   },
   "basmati-rice": {
     "source": "pixabay"
   },
+  "batteries": {
+    "skip": true
+  },
   "beer": {
-    "source": "pixabay"
+    "skip": true
   },
   "bicarbonate-of-soda": {
     "source": "pixabay"
   },
+  "bird-seed": {
+    "skip": true
+  },
   "black-olives": {
-    "source": "pixabay"
+    "skip": true
   },
   "black-pepper": {
     "pixabay_query": "black peppercorns"
   },
+  "body-lotion": {
+    "skip": true
+  },
+  "body-oil": {
+    "skip": true
+  },
   "bottled-water": {
-    "pixabay_query": "water bottle"
+    "skip": true
   },
   "breadcrumbs": {
-    "source": "pixabay"
+    "skip": true
   },
   "brown-rice": {
     "source": "pixabay"
@@ -42,10 +57,16 @@
     "source": "pixabay"
   },
   "buttermilk": {
-    "source": "pixabay"
+    "mealdb": "Milk"
+  },
+  "calcium-tablets": {
+    "skip": true
   },
   "cheddar-cheese": {
-    "source": "pixabay"
+    "mealdb": "Cheese"
+  },
+  "chewing-gum": {
+    "skip": true
   },
   "chicken-breast": {
     "pixabay_query": "raw chicken breast"
@@ -57,7 +78,13 @@
     "pixabay_query": "chocolate bar"
   },
   "chocolate-chips": {
-    "source": "pixabay"
+    "skip": true
+  },
+  "chocolate-milk": {
+    "skip": true
+  },
+  "chocolate-spread": {
+    "skip": true
   },
   "chopped-tomatoes": {
     "source": "pixabay"
@@ -66,7 +93,7 @@
     "source": "pixabay"
   },
   "cocoa": {
-    "pixabay_query": "cocoa powder"
+    "skip": true
   },
   "coconut-milk": {
     "source": "pixabay"
@@ -74,8 +101,17 @@
   "coconut-oil": {
     "source": "pixabay"
   },
+  "cola": {
+    "skip": true
+  },
+  "cold-brew-coffee": {
+    "skip": true
+  },
   "condensed-milk": {
     "source": "pixabay"
+  },
+  "conditioner": {
+    "skip": true
   },
   "cornstarch": {
     "pixabay_query": "corn starch powder"
@@ -83,50 +119,98 @@
   "cottage-cheese": {
     "source": "pixabay"
   },
+  "crab-sticks": {
+    "skip": true
+  },
   "cream-cheese": {
-    "source": "pixabay"
+    "skip": true
   },
   "curry-powder": {
     "source": "pixabay"
   },
   "custard": {
-    "pixabay_query": "custard dessert"
+    "skip": true
   },
   "dark-chocolate": {
     "source": "pixabay"
   },
+  "deodorant": {
+    "skip": true
+  },
   "digestive-biscuits": {
     "source": "pixabay"
   },
+  "disinfectant-spray": {
+    "skip": true
+  },
   "dried-oregano": {
     "source": "pixabay"
+  },
+  "energy-drink": {
+    "skip": true
   },
   "english-muffins": {
     "source": "pixabay"
   },
   "evaporated-milk": {
-    "source": "pixabay"
+    "mealdb": "Milk"
   },
   "feta-cheese": {
     "source": "pixabay"
   },
+  "fish-food": {
+    "skip": true
+  },
+  "floor-cleaner": {
+    "skip": true
+  },
   "flour": {
     "pixabay_query": "flour bowl"
+  },
+  "foundation": {
+    "skip": true
   },
   "frozen-peas": {
     "source": "pixabay"
   },
+  "frozen-pizza": {
+    "skip": true
+  },
+  "frozen-ready-meal": {
+    "skip": true
+  },
   "ghee": {
-    "source": "pixabay"
+    "skip": true
+  },
+  "glass-cleaner": {
+    "skip": true
   },
   "goats-cheese": {
     "source": "pixabay"
   },
+  "granola": {
+    "skip": true
+  },
+  "granola-bar": {
+    "skip": true
+  },
   "greek-yogurt": {
     "source": "pixabay"
   },
+  "hair-dye": {
+    "skip": true
+  },
+  "hand-wash": {
+    "skip": true
+  },
+  "hash-browns": {
+    "skip": true
+  },
   "heavy-cream": {
-    "source": "pixabay"
+    "skip": true
+  },
+  "highlighter": {
+    "skip": true
   },
   "hot-sauce": {
     "source": "pixabay"
@@ -135,7 +219,10 @@
     "source": "pixabay"
   },
   "ice-cream": {
-    "source": "pixabay"
+    "skip": true
+  },
+  "instant-noodles": {
+    "skip": true
   },
   "jam": {
     "pixabay_query": "jam jar"
@@ -143,8 +230,14 @@
   "kidney-beans": {
     "pixabay_query": "red kidney beans"
   },
+  "laxative": {
+    "skip": true
+  },
   "lentils": {
     "pixabay_query": "red lentils"
+  },
+  "lip-balm": {
+    "skip": true
   },
   "macaroni": {
     "source": "pixabay"
@@ -152,11 +245,17 @@
   "maple-syrup": {
     "source": "pixabay"
   },
+  "mascara": {
+    "skip": true
+  },
   "mayonnaise": {
-    "pixabay_query": "mayonnaise bowl"
+    "skip": true
+  },
+  "mouthwash": {
+    "skip": true
   },
   "mozzarella": {
-    "source": "pixabay"
+    "skip": true
   },
   "muffins": {
     "source": "pixabay"
@@ -166,6 +265,9 @@
   },
   "noodles": {
     "source": "pixabay"
+  },
+  "oat-milk": {
+    "mealdb": "Milk"
   },
   "oats": {
     "pixabay_query": "oat flakes"
@@ -186,16 +288,28 @@
     "source": "pixabay"
   },
   "pineapple-juice": {
-    "source": "pixabay"
+    "skip": true
   },
   "pretzels": {
     "source": "pixabay"
   },
+  "probiotics": {
+    "skip": true
+  },
+  "pudding": {
+    "skip": true
+  },
   "rice": {
-    "pixabay_query": "white rice bowl"
+    "skip": true
+  },
+  "rice-cakes": {
+    "skip": true
   },
   "rice-noodles": {
     "source": "pixabay"
+  },
+  "rusk": {
+    "skip": true
   },
   "salsa": {
     "source": "pixabay"
@@ -213,40 +327,49 @@
     "source": "pixabay"
   },
   "sour-cream": {
-    "source": "pixabay"
+    "skip": true
   },
   "soy-milk": {
-    "source": "pixabay"
+    "mealdb": "Milk"
   },
   "soy-sauce": {
-    "pixabay_query": "soy sauce"
+    "skip": true
   },
   "sparkling-water": {
-    "pixabay_query": "sparkling water glass"
+    "skip": true
+  },
+  "stock-cube": {
+    "skip": true
   },
   "sugar": {
     "pixabay_query": "sugar bowl"
   },
   "sweetcorn": {
-    "pixabay_query": "corn kernels"
+    "skip": true
   },
   "tahini": {
-    "source": "pixabay"
+    "skip": true
   },
   "tofu": {
-    "source": "pixabay"
+    "skip": true
   },
   "tomato-ketchup": {
-    "pixabay_query": "ketchup"
+    "skip": true
   },
   "tomato-puree": {
     "source": "pixabay"
+  },
+  "toner": {
+    "skip": true
+  },
+  "tuna-steak": {
+    "skip": true
   },
   "turkey-slices": {
     "pixabay_query": "sliced turkey meat"
   },
   "turmeric": {
-    "source": "pixabay"
+    "skip": true
   },
   "vanilla-extract": {
     "source": "pixabay"
@@ -257,11 +380,17 @@
   "vinegar": {
     "source": "pixabay"
   },
+  "water-filter-cartridge": {
+    "skip": true
+  },
+  "wet-wipes": {
+    "skip": true
+  },
   "wholegrain-bread": {
     "source": "pixabay"
   },
   "yeast": {
-    "pixabay_query": "dry yeast"
+    "skip": true
   },
   "yogurt": {
     "source": "pixabay"

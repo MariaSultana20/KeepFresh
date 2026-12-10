@@ -31,7 +31,7 @@
     "salted butter",
     "unsalted butter"
    ],
-   "image": null
+   "image": "Items/butter"
   },
   {
    "id": "margarine",
@@ -41,7 +41,7 @@
     "spread",
     "vegetable spread"
    ],
-   "image": null
+   "image": "Items/margarine"
   },
   {
    "id": "cheese",
@@ -59,7 +59,7 @@
    "synonyms": [
     "cheddar"
    ],
-   "image": null
+   "image": "Items/cheddar-cheese"
   },
   {
    "id": "mozzarella",
@@ -78,7 +78,7 @@
     "parmesan cheese",
     "parmigiano"
    ],
-   "image": null
+   "image": "Items/parmesan"
   },
   {
    "id": "cream-cheese",
@@ -94,7 +94,7 @@
    "name": "Cottage Cheese",
    "category": "Dairy",
    "synonyms": [],
-   "image": null
+   "image": "Items/cottage-cheese"
   },
   {
    "id": "feta-cheese",
@@ -103,7 +103,7 @@
    "synonyms": [
     "feta"
    ],
-   "image": null
+   "image": "Items/feta-cheese"
   },
   {
    "id": "sliced-cheese",
@@ -113,7 +113,7 @@
     "cheese slices",
     "burger cheese"
    ],
-   "image": null
+   "image": "Items/sliced-cheese"
   },
   {
    "id": "goats-cheese",
@@ -123,7 +123,7 @@
     "goat cheese",
     "chevre"
    ],
-   "image": null
+   "image": "Items/goats-cheese"
   },
   {
    "id": "paneer",
@@ -133,7 +133,7 @@
     "cottage cheese block",
     "indian cheese"
    ],
-   "image": null
+   "image": "Items/paneer"
   },
   {
    "id": "yogurt",
@@ -145,7 +145,7 @@
     "dahi",
     "plain yogurt"
    ],
-   "image": null
+   "image": "Items/yogurt"
   },
   {
    "id": "greek-yogurt",
@@ -155,7 +155,7 @@
     "greek yoghurt",
     "strained yogurt"
    ],
-   "image": null
+   "image": "Items/greek-yogurt"
   },
   {
    "id": "heavy-cream",
@@ -183,7 +183,7 @@
    "synonyms": [
     "cream spray"
    ],
-   "image": null
+   "image": "Items/whipped-cream"
   },
   {
    "id": "condensed-milk",
@@ -192,14 +192,14 @@
    "synonyms": [
     "sweetened condensed milk"
    ],
-   "image": null
+   "image": "Items/condensed-milk"
   },
   {
    "id": "evaporated-milk",
    "name": "Evaporated Milk",
    "category": "Dairy",
    "synonyms": [],
-   "image": null
+   "image": "Items/evaporated-milk"
   },
   {
    "id": "ghee",
@@ -226,7 +226,7 @@
    "name": "Buttermilk",
    "category": "Dairy",
    "synonyms": [],
-   "image": null
+   "image": "Items/buttermilk"
   },
   {
    "id": "soy-milk",
@@ -235,21 +235,21 @@
    "synonyms": [
     "soya milk"
    ],
-   "image": null
+   "image": "Items/soy-milk"
   },
   {
    "id": "almond-milk",
    "name": "Almond Milk",
    "category": "Dairy",
    "synonyms": [],
-   "image": null
+   "image": "Items/almond-milk"
   },
   {
    "id": "oat-milk",
    "name": "Oat Milk",
    "category": "Dairy",
    "synonyms": [],
-   "image": null
+   "image": "Items/oat-milk"
   },
   {
    "id": "custard",
@@ -288,7 +288,7 @@
     "brown bread",
     "multigrain bread"
    ],
-   "image": null
+   "image": "Items/wholegrain-bread"
   },
   {
    "id": "burger-buns",
@@ -305,7 +305,7 @@
    "name": "Hot Dog Buns",
    "category": "Bakery",
    "synonyms": [],
-   "image": null
+   "image": "Items/hot-dog-buns"
   },
   {
    "id": "bagels",
@@ -314,7 +314,7 @@
    "synonyms": [
     "bagel"
    ],
-   "image": null
+   "image": "Items/bagels"
   },
   {
    "id": "croissants",
@@ -323,7 +323,7 @@
    "synonyms": [
     "croissant"
    ],
-   "image": null
+   "image": "Items/croissants"
   },
   {
    "id": "muffins",
@@ -332,14 +332,14 @@
    "synonyms": [
     "muffin"
    ],
-   "image": null
+   "image": "Items/muffins"
   },
   {
    "id": "english-muffins",
    "name": "English Muffins",
    "category": "Bakery",
    "synonyms": [],
-   "image": null
+   "image": "Items/english-muffins"
   },
   {
    "id": "tortillas",
@@ -386,7 +386,7 @@
    "name": "Brioche",
    "category": "Bakery",
    "synonyms": [],
-   "image": null
+   "image": "Items/brioche"
   },
   {
    "id": "cake",
@@ -396,7 +396,7 @@
     "sponge cake",
     "fruit cake"
    ],
-   "image": null
+   "image": "Items/cake"
   },
   {
    "id": "cupcakes",
@@ -405,7 +405,7 @@
    "synonyms": [
     "cupcake"
    ],
-   "image": null
+   "image": "Items/cupcakes"
   },
   {
    "id": "donuts",
@@ -415,7 +415,7 @@
     "doughnuts",
     "donut"
    ],
-   "image": null
+   "image": "Items/donuts"
   },
   {
    "id": "pizza-base",
@@ -425,7 +425,7 @@
     "pizza crust",
     "pizza dough"
    ],
-   "image": null
+   "image": "Items/pizza-base"
   },
   {
    "id": "rusk",
@@ -442,7 +442,7 @@
    "name": "Crumpets",
    "category": "Bakery",
    "synonyms": [],
-   "image": null
+   "image": "Items/crumpets"
   },
   {
    "id": "pancakes",
@@ -451,7 +451,7 @@
    "synonyms": [
     "pancake"
    ],
-   "image": null
+   "image": "Items/pancakes"
   },
   {
    "id": "sausages",
@@ -464,7 +464,7 @@
     "wiener",
     "hotdog"
    ],
-   "image": null
+   "image": "Items/sausages"
   },
   {
    "id": "bacon",
@@ -491,21 +491,21 @@
    "name": "Salami",
    "category": "Meat & Seafood",
    "synonyms": [],
-   "image": null
+   "image": "Items/salami"
   },
   {
    "id": "pepperoni",
    "name": "Pepperoni",
    "category": "Meat & Seafood",
    "synonyms": [],
-   "image": null
+   "image": "Items/pepperoni"
   },
   {
    "id": "chorizo",
    "name": "Chorizo",
    "category": "Meat & Seafood",
    "synonyms": [],
-   "image": null
+   "image": "Items/chorizo"
   },
   {
    "id": "chicken-breast",
@@ -515,7 +515,7 @@
     "chicken fillet",
     "boneless chicken"
    ],
-   "image": null
+   "image": "Items/chicken-breast"
   },
   {
    "id": "chicken-thighs",
@@ -562,7 +562,7 @@
     "steak",
     "sirloin"
    ],
-   "image": null
+   "image": "Items/beef-steak"
   },
   {
    "id": "lamb",
@@ -591,7 +591,7 @@
     "deli turkey",
     "turkey ham"
    ],
-   "image": null
+   "image": "Items/turkey-slices"
   },
   {
    "id": "meatballs",
@@ -600,7 +600,7 @@
    "synonyms": [
     "meatball"
    ],
-   "image": null
+   "image": "Items/meatballs"
   },
   {
    "id": "smoked-salmon",
@@ -665,7 +665,7 @@
    "synonyms": [
     "liver pate"
    ],
-   "image": null
+   "image": "Items/pate"
   },
   {
    "id": "frozen-peas",
@@ -674,7 +674,7 @@
    "synonyms": [
     "peas"
    ],
-   "image": null
+   "image": "Items/frozen-peas"
   },
   {
    "id": "frozen-mixed-vegetables",
@@ -684,7 +684,7 @@
     "mixed veg",
     "frozen vegetables"
    ],
-   "image": null
+   "image": "Items/frozen-mixed-vegetables"
   },
   {
    "id": "frozen-sweetcorn",
@@ -693,14 +693,14 @@
    "synonyms": [
     "frozen corn"
    ],
-   "image": null
+   "image": "Items/frozen-sweetcorn"
   },
   {
    "id": "frozen-spinach",
    "name": "Frozen Spinach",
    "category": "Frozen",
    "synonyms": [],
-   "image": null
+   "image": "Items/frozen-spinach"
   },
   {
    "id": "french-fries",
@@ -739,7 +739,7 @@
    "synonyms": [
     "mixed berries"
    ],
-   "image": null
+   "image": "Items/frozen-berries"
   },
   {
    "id": "fish-fingers",
@@ -748,7 +748,7 @@
    "synonyms": [
     "fish sticks"
    ],
-   "image": null
+   "image": "Items/fish-fingers"
   },
   {
    "id": "chicken-nuggets",
@@ -757,7 +757,7 @@
    "synonyms": [
     "nuggets"
    ],
-   "image": null
+   "image": "Items/chicken-nuggets"
   },
   {
    "id": "dumplings",
@@ -768,7 +768,7 @@
     "momos",
     "gyoza"
    ],
-   "image": null
+   "image": "Items/dumplings"
   },
   {
    "id": "frozen-paratha",
@@ -777,7 +777,7 @@
    "synonyms": [
     "paratha"
    ],
-   "image": null
+   "image": "Items/frozen-paratha"
   },
   {
    "id": "samosas",
@@ -786,7 +786,7 @@
    "synonyms": [
     "samosa"
    ],
-   "image": null
+   "image": "Items/samosas"
   },
   {
    "id": "spring-rolls",
@@ -795,7 +795,7 @@
    "synonyms": [
     "spring roll"
    ],
-   "image": null
+   "image": "Items/spring-rolls"
   },
   {
    "id": "frozen-waffles",
@@ -804,7 +804,7 @@
    "synonyms": [
     "waffles"
    ],
-   "image": null
+   "image": "Items/frozen-waffles"
   },
   {
    "id": "hash-browns",
@@ -823,7 +823,7 @@
     "frozen burgers",
     "beef patties"
    ],
-   "image": null
+   "image": "Items/burger-patties"
   },
   {
    "id": "puff-pastry",
@@ -842,7 +842,7 @@
     "popsicle",
     "ice pops"
    ],
-   "image": null
+   "image": "Items/ice-lollies"
   },
   {
    "id": "frozen-ready-meal",
@@ -861,14 +861,14 @@
    "synonyms": [
     "oj"
    ],
-   "image": null
+   "image": "Items/orange-juice"
   },
   {
    "id": "apple-juice",
    "name": "Apple Juice",
    "category": "Beverages",
    "synonyms": [],
-   "image": null
+   "image": "Items/apple-juice"
   },
   {
    "id": "mango-juice",
@@ -877,7 +877,7 @@
    "synonyms": [
     "mango drink"
    ],
-   "image": null
+   "image": "Items/mango-juice"
   },
   {
    "id": "pineapple-juice",
@@ -891,7 +891,7 @@
    "name": "Cranberry Juice",
    "category": "Beverages",
    "synonyms": [],
-   "image": null
+   "image": "Items/cranberry-juice"
   },
   {
    "id": "cola",
@@ -910,7 +910,7 @@
    "name": "Lemonade",
    "category": "Beverages",
    "synonyms": [],
-   "image": null
+   "image": "Items/lemonade"
   },
   {
    "id": "iced-tea",
@@ -919,7 +919,7 @@
    "synonyms": [
     "ice tea"
    ],
-   "image": null
+   "image": "Items/iced-tea"
   },
   {
    "id": "energy-drink",
@@ -962,7 +962,7 @@
    "name": "Coconut Water",
    "category": "Beverages",
    "synonyms": [],
-   "image": null
+   "image": "Items/coconut-water"
   },
   {
    "id": "ground-coffee",
@@ -971,21 +971,21 @@
    "synonyms": [
     "coffee"
    ],
-   "image": null
+   "image": "Items/ground-coffee"
   },
   {
    "id": "instant-coffee",
    "name": "Instant Coffee",
    "category": "Beverages",
    "synonyms": [],
-   "image": null
+   "image": "Items/instant-coffee"
   },
   {
    "id": "coffee-beans",
    "name": "Coffee Beans",
    "category": "Beverages",
    "synonyms": [],
-   "image": null
+   "image": "Items/coffee-beans"
   },
   {
    "id": "cold-brew-coffee",
@@ -1004,14 +1004,14 @@
     "tea",
     "black tea"
    ],
-   "image": null
+   "image": "Items/tea-bags"
   },
   {
    "id": "green-tea",
    "name": "Green Tea",
    "category": "Beverages",
    "synonyms": [],
-   "image": null
+   "image": "Items/green-tea"
   },
   {
    "id": "hot-chocolate",
@@ -1021,7 +1021,7 @@
     "drinking chocolate",
     "cocoa drink"
    ],
-   "image": null
+   "image": "Items/hot-chocolate"
   },
   {
    "id": "beer",
@@ -1047,7 +1047,7 @@
    "name": "Kombucha",
    "category": "Beverages",
    "synonyms": [],
-   "image": null
+   "image": "Items/kombucha"
   },
   {
    "id": "protein-shake",
@@ -1056,14 +1056,14 @@
    "synonyms": [
     "protein drink"
    ],
-   "image": null
+   "image": "Items/protein-shake"
   },
   {
    "id": "smoothie",
    "name": "Smoothie",
    "category": "Beverages",
    "synonyms": [],
-   "image": null
+   "image": "Items/smoothie"
   },
   {
    "id": "rice",
@@ -1079,14 +1079,14 @@
    "name": "Basmati Rice",
    "category": "Pantry",
    "synonyms": [],
-   "image": null
+   "image": "Items/basmati-rice"
   },
   {
    "id": "brown-rice",
    "name": "Brown Rice",
    "category": "Pantry",
    "synonyms": [],
-   "image": null
+   "image": "Items/brown-rice"
   },
   {
    "id": "pasta",
@@ -1096,7 +1096,7 @@
     "penne",
     "fusilli"
    ],
-   "image": null
+   "image": "Items/pasta"
   },
   {
    "id": "spaghetti",
@@ -1112,7 +1112,7 @@
    "synonyms": [
     "elbow pasta"
    ],
-   "image": null
+   "image": "Items/macaroni"
   },
   {
    "id": "noodles",
@@ -1121,7 +1121,7 @@
    "synonyms": [
     "egg noodles"
    ],
-   "image": null
+   "image": "Items/noodles"
   },
   {
    "id": "instant-noodles",
@@ -1141,7 +1141,7 @@
    "synonyms": [
     "vermicelli"
    ],
-   "image": null
+   "image": "Items/rice-noodles"
   },
   {
    "id": "flour",
@@ -1153,7 +1153,7 @@
     "wheat flour",
     "atta"
    ],
-   "image": null
+   "image": "Items/flour"
   },
   {
    "id": "self-raising-flour",
@@ -1172,14 +1172,14 @@
     "white sugar",
     "caster sugar"
    ],
-   "image": null
+   "image": "Items/sugar"
   },
   {
    "id": "brown-sugar",
    "name": "Brown Sugar",
    "category": "Pantry",
    "synonyms": [],
-   "image": null
+   "image": "Items/brown-sugar"
   },
   {
    "id": "salt",
@@ -1189,7 +1189,7 @@
     "table salt",
     "sea salt"
    ],
-   "image": null
+   "image": "Items/salt"
   },
   {
    "id": "oats",
@@ -1200,7 +1200,7 @@
     "porridge oats",
     "rolled oats"
    ],
-   "image": null
+   "image": "Items/oats"
   },
   {
    "id": "cereal",
@@ -1210,7 +1210,7 @@
     "cornflakes",
     "breakfast cereal"
    ],
-   "image": null
+   "image": "Items/cereal"
   },
   {
    "id": "granola",
@@ -1237,14 +1237,14 @@
     "fruit jam",
     "preserves"
    ],
-   "image": null
+   "image": "Items/jam"
   },
   {
    "id": "peanut-butter",
    "name": "Peanut Butter",
    "category": "Pantry",
    "synonyms": [],
-   "image": null
+   "image": "Items/peanut-butter"
   },
   {
    "id": "chocolate-spread",
@@ -1262,7 +1262,7 @@
    "synonyms": [
     "pancake syrup"
    ],
-   "image": null
+   "image": "Items/maple-syrup"
   },
   {
    "id": "tomato-ketchup",
@@ -1288,7 +1288,7 @@
    "name": "Mustard",
    "category": "Pantry",
    "synonyms": [],
-   "image": null
+   "image": "Items/mustard"
   },
   {
    "id": "soy-sauce",
@@ -1305,7 +1305,7 @@
     "chili sauce",
     "sriracha"
    ],
-   "image": null
+   "image": "Items/hot-sauce"
   },
   {
    "id": "barbecue-sauce",
@@ -1314,7 +1314,7 @@
    "synonyms": [
     "bbq sauce"
    ],
-   "image": null
+   "image": "Items/barbecue-sauce"
   },
   {
    "id": "pasta-sauce",
@@ -1325,21 +1325,21 @@
     "marinara",
     "pasta sauce jar"
    ],
-   "image": null
+   "image": "Items/pasta-sauce"
   },
   {
    "id": "salsa",
    "name": "Salsa",
    "category": "Pantry",
    "synonyms": [],
-   "image": null
+   "image": "Items/salsa"
   },
   {
    "id": "pesto",
    "name": "Pesto",
    "category": "Pantry",
    "synonyms": [],
-   "image": null
+   "image": "Items/pesto"
   },
   {
    "id": "salad-dressing",
@@ -1348,7 +1348,7 @@
    "synonyms": [
     "vinaigrette"
    ],
-   "image": null
+   "image": "Items/salad-dressing"
   },
   {
    "id": "tomato-puree",
@@ -1357,7 +1357,7 @@
    "synonyms": [
     "tomato paste"
    ],
-   "image": null
+   "image": "Items/tomato-puree"
   },
   {
    "id": "chopped-tomatoes",
@@ -1374,7 +1374,7 @@
    "name": "Baked Beans",
    "category": "Pantry",
    "synonyms": [],
-   "image": null
+   "image": "Items/baked-beans"
   },
   {
    "id": "kidney-beans",
@@ -1384,7 +1384,7 @@
     "canned beans",
     "red beans"
    ],
-   "image": null
+   "image": "Items/kidney-beans"
   },
   {
    "id": "chickpeas",
@@ -1394,7 +1394,7 @@
     "garbanzo beans",
     "chana"
    ],
-   "image": null
+   "image": "Items/chickpeas"
   },
   {
    "id": "lentils",
@@ -1404,7 +1404,7 @@
     "dal",
     "red lentils"
    ],
-   "image": null
+   "image": "Items/lentils"
   },
   {
    "id": "tuna",
@@ -1442,14 +1442,14 @@
     "soup",
     "tinned soup"
    ],
-   "image": null
+   "image": "Items/canned-soup"
   },
   {
    "id": "coconut-milk",
    "name": "Coconut Milk",
    "category": "Pantry",
    "synonyms": [],
-   "image": null
+   "image": "Items/coconut-milk"
   },
   {
    "id": "stock-cube",
@@ -1478,14 +1478,14 @@
     "sunflower oil",
     "canola oil"
    ],
-   "image": null
+   "image": "Items/vegetable-oil"
   },
   {
    "id": "coconut-oil",
    "name": "Coconut Oil",
    "category": "Pantry",
    "synonyms": [],
-   "image": null
+   "image": "Items/coconut-oil"
   },
   {
    "id": "vinegar",
@@ -1494,7 +1494,7 @@
    "synonyms": [
     "white vinegar"
    ],
-   "image": null
+   "image": "Items/vinegar"
   },
   {
    "id": "balsamic-vinegar",
@@ -1517,7 +1517,7 @@
    "synonyms": [
     "baking soda"
    ],
-   "image": null
+   "image": "Items/bicarbonate-of-soda"
   },
   {
    "id": "yeast",
@@ -1590,7 +1590,7 @@
    "synonyms": [
     "dried dates"
    ],
-   "image": null
+   "image": "Items/dates"
   },
   {
    "id": "pickles",
@@ -1600,7 +1600,7 @@
     "gherkins",
     "pickle"
    ],
-   "image": null
+   "image": "Items/pickles"
   },
   {
    "id": "black-olives",
@@ -1629,7 +1629,7 @@
     "pepper",
     "ground pepper"
    ],
-   "image": null
+   "image": "Items/black-pepper"
   },
   {
    "id": "chilli-powder",
@@ -1676,7 +1676,7 @@
     "garam masala",
     "curry"
    ],
-   "image": null
+   "image": "Items/curry-powder"
   },
   {
    "id": "dried-oregano",
@@ -1686,7 +1686,7 @@
     "oregano",
     "mixed herbs"
    ],
-   "image": null
+   "image": "Items/dried-oregano"
   },
   {
    "id": "tahini",
@@ -1702,7 +1702,7 @@
    "synonyms": [
     "houmous"
    ],
-   "image": null
+   "image": "Items/hummus"
   },
   {
    "id": "tofu",
@@ -1721,7 +1721,7 @@
     "crisps",
     "chips"
    ],
-   "image": null
+   "image": "Items/potato-chips"
   },
   {
    "id": "tortilla-chips",
@@ -1731,21 +1731,21 @@
     "nachos",
     "corn chips"
    ],
-   "image": null
+   "image": "Items/tortilla-chips"
   },
   {
    "id": "popcorn",
    "name": "Popcorn",
    "category": "Snacks",
    "synonyms": [],
-   "image": null
+   "image": "Items/popcorn"
   },
   {
    "id": "pretzels",
    "name": "Pretzels",
    "category": "Snacks",
    "synonyms": [],
-   "image": null
+   "image": "Items/pretzels"
   },
   {
    "id": "crackers",
@@ -1755,7 +1755,7 @@
     "cream crackers",
     "saltines"
    ],
-   "image": null
+   "image": "Items/crackers"
   },
   {
    "id": "cookies",
@@ -1765,7 +1765,7 @@
     "biscuits",
     "cookie"
    ],
-   "image": null
+   "image": "Items/cookies"
   },
   {
    "id": "digestive-biscuits",
@@ -1774,7 +1774,7 @@
    "synonyms": [
     "digestives"
    ],
-   "image": null
+   "image": "Items/digestive-biscuits"
   },
   {
    "id": "chocolate-bar",
@@ -1784,14 +1784,14 @@
     "chocolate",
     "milk chocolate"
    ],
-   "image": null
+   "image": "Items/chocolate-bar"
   },
   {
    "id": "dark-chocolate",
    "name": "Dark Chocolate",
    "category": "Snacks",
    "synonyms": [],
-   "image": null
+   "image": "Items/dark-chocolate"
   },
   {
    "id": "candy",
@@ -1802,7 +1802,7 @@
     "lollies",
     "toffee"
    ],
-   "image": null
+   "image": "Items/candy"
   },
   {
    "id": "gummy-bears",
@@ -1812,7 +1812,7 @@
     "gummies",
     "jelly sweets"
    ],
-   "image": null
+   "image": "Items/gummy-bears"
   },
   {
    "id": "granola-bar",
@@ -1829,7 +1829,7 @@
    "name": "Protein Bar",
    "category": "Snacks",
    "synonyms": [],
-   "image": null
+   "image": "Items/protein-bar"
   },
   {
    "id": "mixed-nuts",
@@ -1838,7 +1838,7 @@
    "synonyms": [
     "nuts"
    ],
-   "image": null
+   "image": "Items/mixed-nuts"
   },
   {
    "id": "peanuts",
@@ -1870,7 +1870,7 @@
    "name": "Trail Mix",
    "category": "Snacks",
    "synonyms": [],
-   "image": null
+   "image": "Items/trail-mix"
   },
   {
    "id": "rice-cakes",
@@ -1886,7 +1886,7 @@
    "synonyms": [
     "jerky"
    ],
-   "image": null
+   "image": "Items/beef-jerky"
   },
   {
    "id": "wafers",
@@ -1895,14 +1895,14 @@
    "synonyms": [
     "wafer biscuits"
    ],
-   "image": null
+   "image": "Items/wafers"
   },
   {
    "id": "marshmallows",
    "name": "Marshmallows",
    "category": "Snacks",
    "synonyms": [],
-   "image": null
+   "image": "Items/marshmallows"
   },
   {
    "id": "chewing-gum",
@@ -1931,7 +1931,7 @@
     "baby puree",
     "baby food jar"
    ],
-   "image": null
+   "image": "Items/baby-food"
   },
   {
    "id": "baby-cereal",
@@ -1982,7 +1982,7 @@
    "name": "Baby Shampoo",
    "category": "Baby",
    "synonyms": [],
-   "image": null
+   "image": "Items/baby-shampoo"
   },
   {
    "id": "baby-oil",
@@ -2006,7 +2006,7 @@
     "dog food",
     "dog kibble"
    ],
-   "image": null
+   "image": "Items/dry-dog-food"
   },
   {
    "id": "wet-dog-food",
@@ -2015,7 +2015,7 @@
    "synonyms": [
     "canned dog food"
    ],
-   "image": null
+   "image": "Items/wet-dog-food"
   },
   {
    "id": "dry-cat-food",
@@ -2025,7 +2025,7 @@
     "cat food",
     "cat kibble"
    ],
-   "image": null
+   "image": "Items/dry-cat-food"
   },
   {
    "id": "wet-cat-food",
@@ -2044,7 +2044,7 @@
     "dog biscuits",
     "dog chews"
    ],
-   "image": null
+   "image": "Items/dog-treats"
   },
   {
    "id": "cat-treats",
@@ -2105,7 +2105,7 @@
    "name": "Ibuprofen",
    "category": "Medicine",
    "synonyms": [],
-   "image": null
+   "image": "Items/ibuprofen"
   },
   {
    "id": "aspirin",
@@ -2121,7 +2121,7 @@
    "synonyms": [
     "cough medicine"
    ],
-   "image": null
+   "image": "Items/cough-syrup"
   },
   {
    "id": "antihistamine",
@@ -2141,7 +2141,7 @@
     "heartburn tablets",
     "indigestion"
    ],
-   "image": null
+   "image": "Items/antacid"
   },
   {
    "id": "multivitamin",
@@ -2151,21 +2151,21 @@
     "vitamins",
     "vitamin tablets"
    ],
-   "image": null
+   "image": "Items/multivitamin"
   },
   {
    "id": "vitamin-c",
    "name": "Vitamin C",
    "category": "Medicine",
    "synonyms": [],
-   "image": null
+   "image": "Items/vitamin-c"
   },
   {
    "id": "vitamin-d",
    "name": "Vitamin D",
    "category": "Medicine",
    "synonyms": [],
-   "image": null
+   "image": "Items/vitamin-d"
   },
   {
    "id": "fish-oil",
@@ -2174,7 +2174,7 @@
    "synonyms": [
     "omega 3"
    ],
-   "image": null
+   "image": "Items/fish-oil"
   },
   {
    "id": "iron-supplement",
@@ -2224,7 +2224,7 @@
    "name": "Nasal Spray",
    "category": "Medicine",
    "synonyms": [],
-   "image": null
+   "image": "Items/nasal-spray"
   },
   {
    "id": "antiseptic-cream",
@@ -2263,7 +2263,7 @@
    "synonyms": [
     "cough drops"
    ],
-   "image": null
+   "image": "Items/throat-lozenges"
   },
   {
    "id": "oral-rehydration-salts",
@@ -2307,14 +2307,14 @@
     "band aid",
     "adhesive bandage"
    ],
-   "image": null
+   "image": "Items/bandages"
   },
   {
    "id": "insulin",
    "name": "Insulin",
    "category": "Medicine",
    "synonyms": [],
-   "image": null
+   "image": "Items/insulin"
   },
   {
    "id": "inhaler",
@@ -2323,7 +2323,7 @@
    "synonyms": [
     "asthma inhaler"
    ],
-   "image": null
+   "image": "Items/inhaler"
   },
   {
    "id": "contact-lens-solution",
@@ -2339,14 +2339,14 @@
    "name": "Lipstick",
    "category": "Cosmetics",
    "synonyms": [],
-   "image": null
+   "image": "Items/lipstick"
   },
   {
    "id": "lip-gloss",
    "name": "Lip Gloss",
    "category": "Cosmetics",
    "synonyms": [],
-   "image": null
+   "image": "Items/lip-gloss"
   },
   {
    "id": "foundation",
@@ -2381,14 +2381,14 @@
    "synonyms": [
     "blusher"
    ],
-   "image": null
+   "image": "Items/blush"
   },
   {
    "id": "bronzer",
    "name": "Bronzer",
    "category": "Cosmetics",
    "synonyms": [],
-   "image": null
+   "image": "Items/bronzer"
   },
   {
    "id": "highlighter",
@@ -2404,7 +2404,7 @@
    "synonyms": [
     "eye shadow palette"
    ],
-   "image": null
+   "image": "Items/eyeshadow"
   },
   {
    "id": "eyeliner",
@@ -2465,7 +2465,7 @@
    "synonyms": [
     "nail varnish"
    ],
-   "image": null
+   "image": "Items/nail-polish"
   },
   {
    "id": "nail-polish-remover",
@@ -2495,7 +2495,7 @@
     "eau de parfum",
     "cologne"
    ],
-   "image": null
+   "image": "Items/perfume"
   },
   {
    "id": "face-serum",
@@ -2506,7 +2506,7 @@
     "vitamin c serum",
     "retinol serum"
    ],
-   "image": null
+   "image": "Items/face-serum"
   },
   {
    "id": "moisturizer",
@@ -2517,7 +2517,7 @@
     "moisturiser",
     "day cream"
    ],
-   "image": null
+   "image": "Items/moisturizer"
   },
   {
    "id": "night-cream",
@@ -2531,7 +2531,7 @@
    "name": "Eye Cream",
    "category": "Cosmetics",
    "synonyms": [],
-   "image": null
+   "image": "Items/eye-cream"
   },
   {
    "id": "sunscreen",
@@ -2542,7 +2542,7 @@
     "spf",
     "sun cream"
    ],
-   "image": null
+   "image": "Items/sunscreen"
   },
   {
    "id": "sheet-mask",
@@ -2596,7 +2596,7 @@
    "name": "Shampoo",
    "category": "Personal Care",
    "synonyms": [],
-   "image": null
+   "image": "Items/shampoo"
   },
   {
    "id": "conditioner",
@@ -2663,7 +2663,7 @@
     "bar soap",
     "bath soap"
    ],
-   "image": null
+   "image": "Items/soap"
   },
   {
    "id": "hand-wash",
@@ -2713,7 +2713,7 @@
    "name": "Toothpaste",
    "category": "Personal Care",
    "synonyms": [],
-   "image": null
+   "image": "Items/toothpaste"
   },
   {
    "id": "mouthwash",
@@ -2730,14 +2730,14 @@
     "shaving foam",
     "shave gel"
    ],
-   "image": null
+   "image": "Items/shaving-cream"
   },
   {
    "id": "aftershave",
    "name": "Aftershave",
    "category": "Personal Care",
    "synonyms": [],
-   "image": null
+   "image": "Items/aftershave"
   },
   {
    "id": "lip-balm",
@@ -2756,7 +2756,7 @@
     "sanitiser",
     "alcohol gel"
    ],
-   "image": null
+   "image": "Items/hand-sanitizer"
   },
   {
    "id": "petroleum-jelly",
@@ -2794,7 +2794,7 @@
     "mosquito repellent",
     "bug spray"
    ],
-   "image": null
+   "image": "Items/insect-repellent"
   },
   {
    "id": "wet-wipes",
@@ -2813,7 +2813,7 @@
     "washing powder",
     "laundry liquid"
    ],
-   "image": null
+   "image": "Items/laundry-detergent"
   },
   {
    "id": "fabric-softener",
@@ -2889,7 +2889,7 @@
    "synonyms": [
     "cleaning wipes"
    ],
-   "image": null
+   "image": "Items/disinfectant-wipes"
   },
   {
    "id": "floor-cleaner",

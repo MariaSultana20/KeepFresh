@@ -45,6 +45,7 @@ import sys
 import tempfile
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -71,10 +72,27 @@ PEOPLE_TAGS = {
 }
 
 
-def get(url: str) -> bytes:
+def get(url: str, attempts: int = 6) -> bytes:
+    """GET with retries: waits out rate limits (HTTP 429, honouring the
+    reset/Retry-After headers) and brief network drops instead of failing
+    every remaining item."""
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return resp.read()
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (429, 500, 502, 503, 504) or attempt == attempts:
+                raise
+            wait = exc.headers.get("X-RateLimit-Reset") or exc.headers.get("Retry-After")
+            delay = max(float(wait) if wait else 0, 15 * attempt)
+        except urllib.error.URLError:
+            if attempt == attempts:
+                raise
+            delay = 10 * attempt
+        print(f"    waiting {delay:.0f}s before retrying…", file=sys.stderr, flush=True)
+        time.sleep(delay)
+    raise AssertionError("unreachable")
 
 
 def get_json(url: str):
@@ -137,23 +155,60 @@ def pixabay_search(key: str, query: str, **extra) -> list[dict]:
     params = {"key": key, "q": query, "image_type": "photo", "safesearch": "true",
               "per_page": 50, "order": "popular", **extra}
     data = get_json("https://pixabay.com/api/?" + urllib.parse.urlencode(params))
-    time.sleep(0.7)  # stay well under 100 requests/minute
+    time.sleep(1.5)  # stay well under Pixabay's 100 requests/minute
     return data.get("hits", [])
 
 
-def pixabay_pick(hits: list[dict], item: dict) -> dict | None:
-    words = {w for t in [item["name"], *item["synonyms"]] for w in re.findall(r"[a-z]+", t.lower()) if len(w) > 2}
-    best, best_score = None, -1
-    for hit in hits:
-        tags = {t.strip().lower() for t in hit.get("tags", "").split(",")}
-        tag_words = {w for t in tags for w in t.split()}
-        if tag_words & PEOPLE_TAGS:
+STOPWORDS = {"of", "and", "the", "a", "with", "for", "in"}
+# Photos tagged with a brand are skipped: the app shows generic products,
+# and logos are a trademark risk. Not exhaustive; the review page catches
+# the rest.
+BRAND_TAGS = {
+    "coca cola", "coca-cola", "coke", "pepsi", "fanta", "sprite", "red bull", "nutella", "heinz",
+    "kellogg", "kelloggs", "nestle", "starbucks", "lipton", "oreo", "kitkat", "kit kat", "haribo",
+    "pringles", "lays", "doritos", "colgate", "dove", "nivea", "loreal", "l'oreal", "maybelline",
+    "gillette", "pampers", "huggies", "tylenol", "advil", "nurofen", "vaseline", "johnson",
+}
+
+
+def stem(word: str) -> str:
+    """Crude singular form so "goats"/"goat" and "berries"/"berry" compare equal."""
+    if word.endswith("ies") and len(word) > 4:
+        return word[:-3] + "y"
+    if word.endswith("es") and len(word) > 4 and word[-3] in "sxz":
+        return word[:-2]
+    if word.endswith("s") and not word.endswith("ss") and len(word) > 3:
+        return word[:-1]
+    return word
+
+
+def key_words(text: str) -> set[str]:
+    return {stem(w) for w in re.findall(r"[a-z]+", text.lower()) if w not in STOPWORDS}
+
+
+def pixabay_pick(hits: list[dict], item: dict, query: str) -> dict | None:
+    """Best hit whose tags cover every word of the product name (or of one
+    synonym, or of the custom query), or None. A wrong picture is worse
+    than the category icon, so nothing is returned rather than a guess."""
+    phrases = [key_words(t) for t in [item["name"], *item["synonyms"], query]]
+    phrases = [p for p in phrases if p]
+    vocabulary = set().union(*phrases)
+    best, best_score = None, 0.0
+    for rank, hit in enumerate(hits):
+        tags = [t.strip().lower() for t in hit.get("tags", "").split(",") if t.strip()]
+        tag_words = {stem(w) for t in tags for w in t.split()}
+        if {w for t in tags for w in t.split()} & PEOPLE_TAGS or set(tags) & BRAND_TAGS:
             continue
-        relevance = len(tag_words & words)
-        if relevance == 0:
+        if not any(p <= tag_words for p in phrases):
             continue
-        # Prefer clean product shots, then relevance, then popularity order.
-        score = relevance * 10 + (5 if tag_words & {"isolated", "white", "background"} else 0)
+        # Share of tag words that are about this product: "salami, sausage"
+        # beats "pizza, salami, food".
+        precision = len(tag_words & vocabulary) / len(tag_words)
+        first_tag = key_words(tags[0]) if tags else set()
+        score = (precision * 10
+                 + (4 if first_tag and first_tag <= vocabulary else 0)
+                 + (3 if tag_words & {"isolated", "white", "background", "cutout"} else 0)
+                 - rank * 0.05)  # tie-break toward Pixabay's own ordering
         if score > best_score:
             best, best_score = hit, score
     return best
@@ -165,14 +220,17 @@ def pixabay_fetch(key: str, item: dict, override: dict):
         hit = hits[0] if hits else None
     else:
         query = override.get("pixabay_query") or item["name"]
-        hit = None
-        for q in (f"{query} isolated", query):
-            hit = pixabay_pick(pixabay_search(key, q), item)
-            if hit:
-                break
+        extra = {"category": "food"} if item["category"] in FOOD_CATEGORIES else {}
+        # Pool a cut-out search with a plain one and pick from both.
+        hits = pixabay_search(key, f"{query} isolated", **extra) + pixabay_search(key, query, **extra)
+        hit = pixabay_pick(hits, item, query)
     if not hit:
         return None
-    url = hit["webformatURL"]
+    # webformatURL (pixabay.com/get/...) throttles scripted downloads hard;
+    # the same 640px picture is on the CDN under the preview URL's path.
+    url = re.sub(r"_150(\.\w+)$", r"_640\1", hit["previewURL"])
+    if url == hit["previewURL"]:
+        url = hit["webformatURL"]
     return get(url), ".jpg", {
         "source": "Pixabay",
         "title": hit.get("tags", ""),
@@ -340,9 +398,10 @@ def main() -> int:
                 credits.pop(iid, None)
                 shutil.rmtree(ITEMS_DIR / f"{iid}.imageset", ignore_errors=True)
 
-    # Drop images for items no longer in the catalog.
+    # Drop images that aren't credited: items removed from the catalog, or
+    # leftovers from an interrupted run that the bundled catalog won't use.
     for set_dir in ITEMS_DIR.glob("*.imageset"):
-        if set_dir.stem not in ids:
+        if set_dir.stem not in ids or set_dir.stem not in credits:
             shutil.rmtree(set_dir)
     credits = {k: credits[k] for k in sorted(credits) if k in ids}
 
