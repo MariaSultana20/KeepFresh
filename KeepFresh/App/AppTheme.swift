@@ -20,6 +20,21 @@ enum AppTheme {
         /// "Good" status color (same hue as primary, kept distinct for clarity at call sites).
         static let good = primary
 
+        /// Translucent "tinted" version of a status color, for chip/badge
+        /// backgrounds — the modern iOS look (soft fill + full-strength
+        /// colored text) rather than a solid white-on-color pill. Returned
+        /// as a dynamic color so the fill is stronger in Dark Mode, where a
+        /// light tint would wash out against a near-black card.
+        static func softTint(_ color: UIColor) -> UIColor {
+            UIColor { traits in
+                let alpha: CGFloat = traits.userInterfaceStyle == .dark ? 0.26 : 0.15
+                return color.withAlphaComponent(alpha)
+            }
+        }
+        static let expiredSoft = softTint(expired)
+        static let expiringSoonSoft = softTint(expiringSoon)
+        static let goodSoft = softTint(good)
+
         // Dynamic system colors rather than fixed hex values, so screens
         // built from these tokens adapt to Dark Mode automatically. The
         // brand/status colors above stay constant in both appearances —
@@ -33,12 +48,36 @@ enum AppTheme {
         static let separator = UIColor.separator
     }
 
+    /// A single spacing scale so gaps/margins across screens stay on a
+    /// consistent rhythm instead of each screen inventing its own 12/14/24.
+    /// Values map to the existing `Metrics` (e.g. `xl` == `screenMargin`).
+    enum Spacing {
+        static let xs: CGFloat = 4
+        static let sm: CGFloat = 8
+        static let md: CGFloat = 12
+        static let lg: CGFloat = 16
+        static let xl: CGFloat = 20
+        static let xxl: CGFloat = 28
+    }
+
     enum Metrics {
         static let cardCornerRadius: CGFloat = 16
+        /// Corner radius for a list row card — kept as its own token (vs.
+        /// `cardCornerRadius`) so rows and large cards can diverge later
+        /// without a find-and-replace.
+        static let rowCornerRadius: CGFloat = 16
         static let buttonCornerRadius: CGFloat = 14
+        /// Corner radius for small controls and chips (segmented pickers,
+        /// status badges) — tighter than a card so the curve reads right at
+        /// a small size.
+        static let controlCornerRadius: CGFloat = 12
+        static let chipCornerRadius: CGFloat = 10
         static let buttonHeight: CGFloat = 52
         static let screenMargin: CGFloat = 20
         static let stackSpacing: CGFloat = 16
+        /// A thin rule/divider width that stays crisp without hairline math
+        /// at each call site.
+        static let hairline: CGFloat = 0.5
         /// Horizontal/vertical padding for a filled "chip"/"pill" label —
         /// see `InsetLabel`. Centralized here rather than restated at each
         /// call site, same as every other spacing value in this enum.
@@ -49,8 +88,21 @@ enum AppTheme {
         /// Returns a scaled font that grows with the user's preferred text
         /// size. Pass `maximumPointSize` to cap runaway growth on screens
         /// that show many items at once (e.g. table rows).
+        /// Oversized header for first-impression screens (auth, Home
+        /// greeting) — larger than `title` and still Dynamic-Type aware.
+        static func largeTitle(maximumPointSize: CGFloat? = nil) -> UIFont {
+            scaled(.systemFont(ofSize: 34, weight: .bold), textStyle: .largeTitle, maximum: maximumPointSize)
+        }
         static func title(maximumPointSize: CGFloat? = nil) -> UIFont {
             scaled(.systemFont(ofSize: 28, weight: .bold), textStyle: .title1, maximum: maximumPointSize)
+        }
+        /// The big number on a summary/stat card. Rounded design gives the
+        /// count a friendlier, more "dashboard" feel than the default face,
+        /// and it still scales with the user's text size.
+        static func statLabel(maximumPointSize: CGFloat? = 34) -> UIFont {
+            let base = UIFont.systemFont(ofSize: 24, weight: .bold)
+            let rounded = base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: 24) } ?? base
+            return scaled(rounded, textStyle: .title2, maximum: maximumPointSize)
         }
         static func headline(maximumPointSize: CGFloat? = nil) -> UIFont {
             scaled(.systemFont(ofSize: 17, weight: .semibold), textStyle: .headline, maximum: maximumPointSize)
@@ -69,6 +121,27 @@ enum AppTheme {
             }
             return metrics.scaledFont(for: font)
         }
+    }
+
+    /// Shared surface styling so every "card" (summary tiles, item rows,
+    /// empty states) picks up the same fill, continuous-curve corners, and
+    /// subtle elevation from one place instead of each view restating the
+    /// layer setup.
+    ///
+    /// Uses `masksToBounds = false` so the shadow is visible — callers that
+    /// need to clip their own content (e.g. a rounded thumbnail) should clip
+    /// that subview, not the card. The shadow is intentionally faint and all
+    /// but disappears in Dark Mode, where the card's lighter fill already
+    /// separates it from the background.
+    static func applyCardStyle(to view: UIView, cornerRadius: CGFloat = Metrics.cardCornerRadius) {
+        view.backgroundColor = Color.cardBackground
+        view.layer.cornerRadius = cornerRadius
+        view.layer.cornerCurve = .continuous
+        view.layer.masksToBounds = false
+        view.layer.shadowColor = UIColor.black.cgColor
+        view.layer.shadowOpacity = 0.06
+        view.layer.shadowRadius = 8
+        view.layer.shadowOffset = CGSize(width: 0, height: 2)
     }
 }
 
