@@ -1,0 +1,269 @@
+{
+  "almond-milk": {
+    "source": "pixabay"
+  },
+  "baked-beans": {
+    "pixabay_query": "baked beans bowl"
+  },
+  "baking-powder": {
+    "source": "pixabay"
+  },
+  "balsamic-vinegar": {
+    "source": "pixabay"
+  },
+  "basmati-rice": {
+    "source": "pixabay"
+  },
+  "beer": {
+    "source": "pixabay"
+  },
+  "bicarbonate-of-soda": {
+    "source": "pixabay"
+  },
+  "black-olives": {
+    "source": "pixabay"
+  },
+  "black-pepper": {
+    "pixabay_query": "black peppercorns"
+  },
+  "bottled-water": {
+    "pixabay_query": "water bottle"
+  },
+  "breadcrumbs": {
+    "source": "pixabay"
+  },
+  "brown-rice": {
+    "source": "pixabay"
+  },
+  "brown-sugar": {
+    "source": "pixabay"
+  },
+  "butter": {
+    "source": "pixabay"
+  },
+  "buttermilk": {
+    "source": "pixabay"
+  },
+  "cheddar-cheese": {
+    "source": "pixabay"
+  },
+  "chicken-breast": {
+    "pixabay_query": "raw chicken breast"
+  },
+  "chickpeas": {
+    "pixabay_query": "chickpeas"
+  },
+  "chocolate-bar": {
+    "pixabay_query": "chocolate bar"
+  },
+  "chocolate-chips": {
+    "source": "pixabay"
+  },
+  "chopped-tomatoes": {
+    "source": "pixabay"
+  },
+  "chorizo": {
+    "source": "pixabay"
+  },
+  "cocoa": {
+    "pixabay_query": "cocoa powder"
+  },
+  "coconut-milk": {
+    "source": "pixabay"
+  },
+  "coconut-oil": {
+    "source": "pixabay"
+  },
+  "condensed-milk": {
+    "source": "pixabay"
+  },
+  "cornstarch": {
+    "pixabay_query": "corn starch powder"
+  },
+  "cottage-cheese": {
+    "source": "pixabay"
+  },
+  "cream-cheese": {
+    "source": "pixabay"
+  },
+  "curry-powder": {
+    "source": "pixabay"
+  },
+  "custard": {
+    "pixabay_query": "custard dessert"
+  },
+  "dark-chocolate": {
+    "source": "pixabay"
+  },
+  "digestive-biscuits": {
+    "source": "pixabay"
+  },
+  "dried-oregano": {
+    "source": "pixabay"
+  },
+  "english-muffins": {
+    "source": "pixabay"
+  },
+  "evaporated-milk": {
+    "source": "pixabay"
+  },
+  "feta-cheese": {
+    "source": "pixabay"
+  },
+  "flour": {
+    "pixabay_query": "flour bowl"
+  },
+  "frozen-peas": {
+    "source": "pixabay"
+  },
+  "ghee": {
+    "source": "pixabay"
+  },
+  "goats-cheese": {
+    "source": "pixabay"
+  },
+  "greek-yogurt": {
+    "source": "pixabay"
+  },
+  "heavy-cream": {
+    "source": "pixabay"
+  },
+  "hot-sauce": {
+    "source": "pixabay"
+  },
+  "hummus": {
+    "source": "pixabay"
+  },
+  "ice-cream": {
+    "source": "pixabay"
+  },
+  "jam": {
+    "pixabay_query": "jam jar"
+  },
+  "kidney-beans": {
+    "pixabay_query": "red kidney beans"
+  },
+  "lentils": {
+    "pixabay_query": "red lentils"
+  },
+  "macaroni": {
+    "source": "pixabay"
+  },
+  "maple-syrup": {
+    "source": "pixabay"
+  },
+  "mayonnaise": {
+    "pixabay_query": "mayonnaise bowl"
+  },
+  "mozzarella": {
+    "source": "pixabay"
+  },
+  "muffins": {
+    "source": "pixabay"
+  },
+  "mustard": {
+    "pixabay_query": "mustard sauce"
+  },
+  "noodles": {
+    "source": "pixabay"
+  },
+  "oats": {
+    "pixabay_query": "oat flakes"
+  },
+  "orange-juice": {
+    "pixabay_query": "orange juice glass"
+  },
+  "paneer": {
+    "source": "pixabay"
+  },
+  "parmesan": {
+    "source": "pixabay"
+  },
+  "pasta-sauce": {
+    "source": "pixabay"
+  },
+  "peanut-butter": {
+    "source": "pixabay"
+  },
+  "pineapple-juice": {
+    "source": "pixabay"
+  },
+  "pretzels": {
+    "source": "pixabay"
+  },
+  "rice": {
+    "pixabay_query": "white rice bowl"
+  },
+  "rice-noodles": {
+    "source": "pixabay"
+  },
+  "salsa": {
+    "source": "pixabay"
+  },
+  "salt": {
+    "pixabay_query": "salt bowl"
+  },
+  "sausages": {
+    "pixabay_query": "raw sausages"
+  },
+  "self-raising-flour": {
+    "source": "pixabay"
+  },
+  "sliced-cheese": {
+    "source": "pixabay"
+  },
+  "sour-cream": {
+    "source": "pixabay"
+  },
+  "soy-milk": {
+    "source": "pixabay"
+  },
+  "soy-sauce": {
+    "pixabay_query": "soy sauce"
+  },
+  "sparkling-water": {
+    "pixabay_query": "sparkling water glass"
+  },
+  "sugar": {
+    "pixabay_query": "sugar bowl"
+  },
+  "sweetcorn": {
+    "pixabay_query": "corn kernels"
+  },
+  "tahini": {
+    "source": "pixabay"
+  },
+  "tofu": {
+    "source": "pixabay"
+  },
+  "tomato-ketchup": {
+    "pixabay_query": "ketchup"
+  },
+  "tomato-puree": {
+    "source": "pixabay"
+  },
+  "turkey-slices": {
+    "pixabay_query": "sliced turkey meat"
+  },
+  "turmeric": {
+    "source": "pixabay"
+  },
+  "vanilla-extract": {
+    "source": "pixabay"
+  },
+  "vegetable-oil": {
+    "pixabay_query": "cooking oil bottle"
+  },
+  "vinegar": {
+    "source": "pixabay"
+  },
+  "wholegrain-bread": {
+    "source": "pixabay"
+  },
+  "yeast": {
+    "pixabay_query": "dry yeast"
+  },
+  "yogurt": {
+    "source": "pixabay"
+  }
+}
