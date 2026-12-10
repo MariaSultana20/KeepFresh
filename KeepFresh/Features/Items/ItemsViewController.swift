@@ -51,6 +51,9 @@ final class ItemsViewController: UIViewController {
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
     private let feedbackGenerator = UINotificationFeedbackGenerator()
+    /// Short confirmation tap when long-press flips the list into selection
+    /// mode — the one meaningful moment that warrants haptic feedback here.
+    private let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
 
     /// Every item from the repository, unfiltered — the displayed list is
     /// derived from this plus the search text, `selectedStatusFilter`, and
@@ -108,6 +111,18 @@ final class ItemsViewController: UIViewController {
         item.accessibilityLabel = "Filter and sort"
         return item
     }()
+
+    /// Shown in place of the filter button while in selection mode — dismisses
+    /// the mode without acting on the selection.
+    private lazy var cancelButton = UIBarButtonItem(
+        barButtonSystemItem: .cancel, target: self, action: #selector(exitSelectionMode)
+    )
+
+    /// Leading toggle in selection mode. Its title flips to "Deselect All"
+    /// once every visible row is selected, mirroring Mail/Photos.
+    private lazy var selectAllButton = UIBarButtonItem(
+        title: "Select All", style: .plain, target: self, action: #selector(toggleSelectAll)
+    )
 
     private let loadingIndicator: UIActivityIndicatorView = {
         let indicator = UIActivityIndicatorView(style: .large)
@@ -195,12 +210,22 @@ final class ItemsViewController: UIViewController {
         collectionView.delegate = self
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         collectionView.setContentHuggingPriority(.defaultLow, for: .vertical)
+        // Lets a tap toggle each row's selection once `isEditing` is on; normal
+        // (non-editing) taps stay single-selection drill-downs.
+        collectionView.allowsMultipleSelectionDuringEditing = true
+
+        let longPress = UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress))
+        collectionView.addGestureRecognizer(longPress)
     }
 
     private func configureDataSource() {
         let registration = UICollectionView.CellRegistration<ItemListCell, Item.ID> { [weak self] cell, _, id in
             guard let item = self?.itemsByID[id] else { return }
             cell.configure(with: item)
+            // The leading selection circle that slides in while the list is
+            // editing; it alone signals selection, so the cell keeps its clear
+            // background rather than the list's grey selection fill.
+            cell.accessories = [.multiselect(displayed: .whenEditing)]
         }
         dataSource = UICollectionViewDiffableDataSource<Section, Item.ID>(collectionView: collectionView) {
             collectionView, indexPath, id in
@@ -385,13 +410,88 @@ final class ItemsViewController: UIViewController {
         selectedStatusFilter = StatusFilter(rawValue: statusFilterControl.selectedSegmentIndex) ?? .all
         render()
     }
+
+    // MARK: Selection mode
+
+    /// Long-pressing a row drops the list into multi-select edit mode with
+    /// that row pre-selected — the standard entry gesture used by Mail,
+    /// Photos, and Files.
+    @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began, !collectionView.isEditing else { return }
+        let location = gesture.location(in: collectionView)
+        guard let indexPath = collectionView.indexPathForItem(at: location) else { return }
+        enterSelectionMode(initialSelection: indexPath)
+    }
+
+    private func enterSelectionMode(initialSelection indexPath: IndexPath) {
+        guard !collectionView.isEditing else { return }
+        impactFeedback.impactOccurred()
+        collectionView.isEditing = true
+        // Swap the browsing chrome (search + filter/sort) for the selection
+        // controls so the mode reads unambiguously.
+        navigationItem.searchController = nil
+        filterContainer.isHidden = true
+        navigationItem.leftBarButtonItem = selectAllButton
+        navigationItem.rightBarButtonItem = cancelButton
+        collectionView.selectItem(at: indexPath, animated: false, scrollPosition: [])
+        updateSelectionUI()
+    }
+
+    @objc private func exitSelectionMode() {
+        guard collectionView.isEditing else { return }
+        for indexPath in collectionView.indexPathsForSelectedItems ?? [] {
+            collectionView.deselectItem(at: indexPath, animated: false)
+        }
+        collectionView.isEditing = false
+        navigationItem.leftBarButtonItem = nil
+        navigationItem.rightBarButtonItem = filterBarButtonItem
+        navigationItem.searchController = searchController
+        title = "Items"
+        // Restores the status-filter segments' visibility for the item count.
+        render()
+    }
+
+    @objc private func toggleSelectAll() {
+        let total = dataSource.snapshot().numberOfItems
+        let selectedCount = collectionView.indexPathsForSelectedItems?.count ?? 0
+        if selectedCount == total {
+            for indexPath in collectionView.indexPathsForSelectedItems ?? [] {
+                collectionView.deselectItem(at: indexPath, animated: false)
+            }
+        } else {
+            for row in 0..<total {
+                collectionView.selectItem(at: IndexPath(item: row, section: 0), animated: false, scrollPosition: [])
+            }
+        }
+        updateSelectionUI()
+    }
+
+    /// Keeps the title's live count and the Select All/Deselect All toggle in
+    /// sync with the current selection.
+    private func updateSelectionUI() {
+        let selectedCount = collectionView.indexPathsForSelectedItems?.count ?? 0
+        let total = dataSource.snapshot().numberOfItems
+        title = selectedCount == 0 ? "Select Items" : "\(selectedCount) Selected"
+        selectAllButton.title = (selectedCount == total && total > 0) ? "Deselect All" : "Select All"
+    }
 }
 
 extension ItemsViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        // In selection mode a tap toggles the row's checkmark; the selection
+        // stays put so the user can keep building a multi-item selection.
+        if collectionView.isEditing {
+            updateSelectionUI()
+            return
+        }
         collectionView.deselectItem(at: indexPath, animated: true)
         guard let id = dataSource.itemIdentifier(for: indexPath), let item = itemsByID[id] else { return }
         onItemSelected?(item)
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didDeselectItemAt indexPath: IndexPath) {
+        guard collectionView.isEditing else { return }
+        updateSelectionUI()
     }
 }
 
@@ -404,16 +504,22 @@ extension ItemsViewController: UISearchResultsUpdating {
 /// List cell that hosts the shared `ItemRowView` card. The row keeps its own
 /// card look and spacing; the cell adds the horizontal screen margin and a
 /// gap below so the cards read as separate tiles rather than a solid list.
-private final class ItemListCell: UICollectionViewCell {
+private final class ItemListCell: UICollectionViewListCell {
 
     private var row: ItemRowView?
 
     func configure(with item: Item) {
         row?.removeFromSuperview()
+        // Keep the card's own look: no list selection fill or separators, just
+        // the leading multiselect accessory the list draws while editing.
+        backgroundConfiguration = .clear()
         let row = ItemRowView(item: item)
         // The collection view owns selection (didSelectItemAt); the row is
         // display-only here.
         row.isUserInteractionEnabled = false
+        // Hide the drill-down chevron while editing — selection, not
+        // navigation, is what a tap does in that mode.
+        row.showsChevron = !configurationState.isEditing
         row.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(row)
         NSLayoutConstraint.activate([
@@ -423,6 +529,14 @@ private final class ItemListCell: UICollectionViewCell {
             row.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -AppTheme.Spacing.sm),
         ])
         self.row = row
+    }
+
+    /// Fires whenever the cell's state changes — including the list toggling
+    /// in/out of editing — so the chevron tracks edit mode without the view
+    /// controller reconfiguring every visible row by hand.
+    override func updateConfiguration(using state: UICellConfigurationState) {
+        super.updateConfiguration(using: state)
+        row?.showsChevron = !state.isEditing
     }
 
     override func prepareForReuse() {

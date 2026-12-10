@@ -95,6 +95,15 @@ final class ItemRowView: UIControl {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    /// Hides the trailing drill-down chevron. The Items list turns this off
+    /// while in multi-select mode, where tapping a row toggles selection
+    /// instead of pushing Item Details, so the chevron (which promises
+    /// drill-down) would be misleading. Home keeps the default (shown).
+    var showsChevron: Bool {
+        get { !chevron.isHidden }
+        set { chevron.isHidden = !newValue }
+    }
+
     /// Standard "dim while pressed" feedback, matching how `UIButton`
     /// behaves by default — free once this became a `UIControl`.
     override var isHighlighted: Bool {
