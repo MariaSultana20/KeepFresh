@@ -24,26 +24,25 @@ final class ItemDetailsViewController: UIViewController {
 
     // MARK: Views
 
-    private let iconWell: UIView = {
-        let view = UIView()
-        view.backgroundColor = AppTheme.Color.cardBackground
-        view.layer.cornerRadius = AppTheme.Metrics.cardCornerRadius
-        return view
-    }()
+    private let iconWell = UIView()
 
     private let iconImageView: UIImageView = {
         let imageView = UIImageView()
-        imageView.contentMode = .scaleAspectFit
+        imageView.contentMode = .center
         imageView.tintColor = AppTheme.Color.primary
+        imageView.clipsToBounds = true
+        imageView.layer.cornerRadius = 20
+        imageView.layer.cornerCurve = .continuous
+        imageView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 44, weight: .regular)
         return imageView
     }()
 
     private let statusBadge: InsetLabel = {
         let label = InsetLabel()
-        label.font = .systemFont(ofSize: 12, weight: .semibold)
-        label.textColor = .white
+        label.font = AppTheme.Font.caption(maximumPointSize: 18)
+        label.adjustsFontForContentSizeCategory = true
         label.textAlignment = .center
-        label.layer.cornerRadius = 8
+        label.layer.cornerRadius = AppTheme.Metrics.chipCornerRadius
         label.layer.masksToBounds = true
         label.textInsets = AppTheme.Metrics.chipTextInsets
         return label
@@ -71,24 +70,33 @@ final class ItemDetailsViewController: UIViewController {
         return stack
     }()
 
-    private lazy var editButton: UIButton = {
-        var configuration = UIButton.Configuration.plain()
-        configuration.title = "Edit"
-        configuration.image = UIImage(systemName: "pencil")
-        configuration.imagePadding = 6
-        configuration.baseForegroundColor = AppTheme.Color.primary
-        let button = UIButton(configuration: configuration)
+    private lazy var editButton: PrimaryButton = {
+        let button = PrimaryButton(style: .primary)
+        button.configuration?.title = "Edit"
+        button.configuration?.image = UIImage(systemName: "pencil")
+        button.configuration?.imagePadding = 8
         button.addTarget(self, action: #selector(editTapped), for: .touchUpInside)
         return button
     }()
 
+    /// Destructive, but secondary to Edit — a soft red-tinted button rather
+    /// than a solid fill, so the dangerous action doesn't dominate the screen.
     private lazy var deleteButton: UIButton = {
-        var configuration = UIButton.Configuration.plain()
+        var configuration = UIButton.Configuration.tinted()
         configuration.title = "Delete"
         configuration.image = UIImage(systemName: "trash")
-        configuration.imagePadding = 6
+        configuration.imagePadding = 8
         configuration.baseForegroundColor = AppTheme.Color.expired
+        configuration.cornerStyle = .fixed
+        configuration.background.cornerRadius = AppTheme.Metrics.buttonCornerRadius
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var outgoing = incoming
+            outgoing.font = AppTheme.Font.headline()
+            return outgoing
+        }
         let button = UIButton(configuration: configuration)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.heightAnchor.constraint(equalToConstant: AppTheme.Metrics.buttonHeight).isActive = true
         button.addTarget(self, action: #selector(deleteTapped), for: .touchUpInside)
         return button
     }()
@@ -120,36 +128,39 @@ final class ItemDetailsViewController: UIViewController {
     // MARK: Layout
 
     private func layout() {
+        AppTheme.applyCardStyle(to: iconWell)
         iconImageView.translatesAutoresizingMaskIntoConstraints = false
         iconWell.addSubview(iconImageView)
         NSLayoutConstraint.activate([
             iconImageView.centerXAnchor.constraint(equalTo: iconWell.centerXAnchor),
             iconImageView.centerYAnchor.constraint(equalTo: iconWell.centerYAnchor),
-            iconImageView.widthAnchor.constraint(equalToConstant: 64),
-            iconImageView.heightAnchor.constraint(equalToConstant: 64),
+            iconImageView.widthAnchor.constraint(equalToConstant: 96),
+            iconImageView.heightAnchor.constraint(equalToConstant: 96),
             iconWell.heightAnchor.constraint(equalToConstant: 200),
         ])
 
         statusBadge.translatesAutoresizingMaskIntoConstraints = false
         iconWell.addSubview(statusBadge)
         NSLayoutConstraint.activate([
-            statusBadge.topAnchor.constraint(equalTo: iconWell.topAnchor, constant: 12),
-            statusBadge.trailingAnchor.constraint(equalTo: iconWell.trailingAnchor, constant: -12),
-            statusBadge.heightAnchor.constraint(equalToConstant: 24),
+            statusBadge.topAnchor.constraint(equalTo: iconWell.topAnchor, constant: AppTheme.Spacing.md),
+            statusBadge.trailingAnchor.constraint(equalTo: iconWell.trailingAnchor, constant: -AppTheme.Spacing.md),
         ])
 
         let headerStack = UIStackView(arrangedSubviews: [nameLabel, categoryLabel])
         headerStack.axis = .vertical
-        headerStack.spacing = 4
+        headerStack.spacing = AppTheme.Spacing.xs
 
+        // Edit (primary) sits above Delete (destructive, secondary) full-width,
+        // so the main action reads first and the dangerous one is clearly
+        // subordinate.
         let actionsStack = UIStackView(arrangedSubviews: [editButton, deleteButton])
-        actionsStack.axis = .horizontal
-        actionsStack.spacing = 24
+        actionsStack.axis = .vertical
+        actionsStack.spacing = AppTheme.Spacing.md
 
         let contentStack = UIStackView(arrangedSubviews: [iconWell, headerStack, rowsStack, actionsStack])
         contentStack.axis = .vertical
-        contentStack.spacing = 20
-        contentStack.setCustomSpacing(28, after: rowsStack)
+        contentStack.spacing = AppTheme.Spacing.xl
+        contentStack.setCustomSpacing(AppTheme.Spacing.xxl, after: rowsStack)
         contentStack.translatesAutoresizingMaskIntoConstraints = false
 
         let scrollView = UIScrollView()
@@ -192,25 +203,29 @@ final class ItemDetailsViewController: UIViewController {
         // precedence ItemRowView uses, so a row and its own detail screen
         // never disagree on what to show.
         if let imageData = item.imageData, let photo = UIImage(data: imageData) {
+            // Real photo fills the rounded icon chip edge-to-edge.
             iconImageView.image = photo
             iconImageView.contentMode = .scaleAspectFill
-            iconImageView.clipsToBounds = true
-            iconImageView.layer.cornerRadius = AppTheme.Metrics.cardCornerRadius
+            iconImageView.backgroundColor = .clear
         } else {
+            // No photo — the generic per-category symbol in a soft tinted
+            // chip, the same precedence (and look) ItemRowView uses so a row
+            // and its detail screen never disagree on what to show.
             iconImageView.image = UIImage(systemName: CategoryIcon.symbolName(for: item.category))
-            iconImageView.contentMode = .scaleAspectFit
-            iconImageView.layer.cornerRadius = 0
+            iconImageView.contentMode = .center
+            iconImageView.backgroundColor = AppTheme.Color.softTint(AppTheme.Color.primary)
         }
 
         let status = item.status()
         statusBadge.text = status.label
         statusBadge.accessibilityLabel = status.label
-        statusBadge.backgroundColor = status.color
+        statusBadge.backgroundColor = status.softColor
+        statusBadge.textColor = status.color
 
         rowsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         rowsStack.addArrangedSubview(DetailRow(
             icon: "shippingbox", title: "Quantity",
-            value: "\(ItemDetailsViewController.quantityText(for: item.quantity)) \(item.unit.displayName)"
+            value: "\(item.formattedQuantity) \(item.unit.displayName)"
         ))
         if let purchaseDate = item.purchaseDate {
             rowsStack.addArrangedSubview(DetailRow(
@@ -228,15 +243,6 @@ final class ItemDetailsViewController: UIViewController {
         if let note = item.note, !note.isEmpty {
             rowsStack.addArrangedSubview(DetailRow(icon: "note.text", title: "Notes", value: note))
         }
-    }
-
-    // Same rounding rule as ItemRowView's quantity formatting; kept as its
-    // own copy rather than a shared reach-across since the two screens
-    // already have their own independent duplicate today too (see the
-    // accompanying review's tech-debt notes) — worth a small shared
-    // formatter later, not blocking this screen on it now.
-    private static func quantityText(for value: Double) -> String {
-        value == value.rounded() ? String(Int(value)) : String(value)
     }
 
     private static let dateFormatter: DateFormatter = {
