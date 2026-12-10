@@ -37,14 +37,6 @@ final class ItemRowView: UIControl {
         return imageView
     }()
 
-    private static let quantityFormatter: NumberFormatter = {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 2
-        return formatter
-    }()
-
     private let nameLabel: UILabel = {
         let label = UILabel()
         label.font = AppTheme.Font.headline()
@@ -146,9 +138,8 @@ final class ItemRowView: UIControl {
         }
         nameLabel.text = item.name
 
-        let quantityText = ItemRowView.quantityFormatter.string(from: NSNumber(value: item.quantity)) ?? "\(item.quantity)"
         let expiryText = ExpiryStatusCalculator.displayText(for: item.expiryDate)
-        detailLabel.text = "\(item.category) · \(quantityText) \(item.unit.displayName) · \(expiryText)"
+        detailLabel.text = "\(item.category) · \(item.formattedQuantity) \(item.unit.displayName) · \(expiryText)"
 
         let status = item.status()
         statusLabel.text = status.label
