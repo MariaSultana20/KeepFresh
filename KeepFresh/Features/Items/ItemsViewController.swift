@@ -132,6 +132,7 @@ final class ItemsViewController: UIViewController {
             title: "Delete", style: .plain, target: self, action: #selector(deleteSelectedItems)
         )
         item.tintColor = .systemRed
+        item.accessibilityLabel = "Delete selected items"
         return item
     }()
 
@@ -604,6 +605,7 @@ private final class ItemListCell: UICollectionViewListCell {
     override func updateConfiguration(using state: UICellConfigurationState) {
         super.updateConfiguration(using: state)
         row?.showsChevron = !state.isEditing
+        row?.updateSelectionAccessibility(isSelecting: state.isEditing, isSelected: state.isSelected)
     }
 
     override func prepareForReuse() {

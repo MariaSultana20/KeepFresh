@@ -104,6 +104,25 @@ final class ItemRowView: UIControl {
         set { chevron.isHidden = !newValue }
     }
 
+    /// Keeps VoiceOver honest while the Items list is in selection mode. The
+    /// row is this cell's accessibility element, so the hosting list cell's own
+    /// "selected" state and checkmark aren't announced unless we carry them
+    /// here: in selection mode a double-tap toggles selection (not "opens
+    /// details"), and the selected trait makes VoiceOver say "Selected".
+    func updateSelectionAccessibility(isSelecting: Bool, isSelected: Bool) {
+        if isSelecting {
+            accessibilityHint = "Double-tap to select or deselect"
+            if isSelected {
+                accessibilityTraits.insert(.selected)
+            } else {
+                accessibilityTraits.remove(.selected)
+            }
+        } else {
+            accessibilityHint = "Opens item details"
+            accessibilityTraits.remove(.selected)
+        }
+    }
+
     /// Standard "dim while pressed" feedback, matching how `UIButton`
     /// behaves by default — free once this became a `UIControl`.
     override var isHighlighted: Bool {
