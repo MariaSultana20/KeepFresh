@@ -124,6 +124,17 @@ final class ItemsViewController: UIViewController {
         title: "Select All", style: .plain, target: self, action: #selector(toggleSelectAll)
     )
 
+    /// Destructive batch action in the bottom toolbar while selecting. Tinted
+    /// with the system destructive red and disabled until at least one row is
+    /// selected.
+    private lazy var deleteBarButton: UIBarButtonItem = {
+        let item = UIBarButtonItem(
+            title: "Delete", style: .plain, target: self, action: #selector(deleteSelectedItems)
+        )
+        item.tintColor = .systemRed
+        return item
+    }()
+
     private let loadingIndicator: UIActivityIndicatorView = {
         let indicator = UIActivityIndicatorView(style: .large)
         indicator.hidesWhenStopped = true
@@ -433,6 +444,10 @@ final class ItemsViewController: UIViewController {
         filterContainer.isHidden = true
         navigationItem.leftBarButtonItem = selectAllButton
         navigationItem.rightBarButtonItem = cancelButton
+        // Batch Delete lives in the bottom toolbar, within thumb reach, rather
+        // than the nav bar — matching Mail/Photos' selection chrome.
+        toolbarItems = [.flexibleSpace(), deleteBarButton]
+        navigationController?.setToolbarHidden(false, animated: true)
         collectionView.selectItem(at: indexPath, animated: false, scrollPosition: [])
         updateSelectionUI()
     }
@@ -443,6 +458,7 @@ final class ItemsViewController: UIViewController {
             collectionView.deselectItem(at: indexPath, animated: false)
         }
         collectionView.isEditing = false
+        navigationController?.setToolbarHidden(true, animated: true)
         navigationItem.leftBarButtonItem = nil
         navigationItem.rightBarButtonItem = filterBarButtonItem
         navigationItem.searchController = searchController
@@ -473,6 +489,57 @@ final class ItemsViewController: UIViewController {
         let total = dataSource.snapshot().numberOfItems
         title = selectedCount == 0 ? "Select Items" : "\(selectedCount) Selected"
         selectAllButton.title = (selectedCount == total && total > 0) ? "Deselect All" : "Select All"
+        deleteBarButton.isEnabled = selectedCount > 0
+    }
+
+    private func selectedItems() -> [Item] {
+        let indexPaths = collectionView.indexPathsForSelectedItems ?? []
+        return indexPaths.compactMap { indexPath in
+            dataSource.itemIdentifier(for: indexPath).flatMap { itemsByID[$0] }
+        }
+    }
+
+    /// Confirms before deleting — a batch delete is harder to recover from
+    /// than a single swipe, so it always routes through a destructive action
+    /// sheet, mirroring the single-row delete's intent.
+    @objc private func deleteSelectedItems() {
+        let items = selectedItems()
+        guard !items.isEmpty else { return }
+        let title = items.count == 1 ? "Delete Item" : "Delete \(items.count) Items"
+        let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: title, style: .destructive) { [weak self] _ in
+            self?.performBatchDelete(items)
+        })
+        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        // Anchors the sheet on iPad; harmless on iPhone (the only target).
+        sheet.popoverPresentationController?.barButtonItem = deleteBarButton
+        present(sheet, animated: true)
+    }
+
+    /// Deletes each selected item through the same path the swipe-to-delete
+    /// uses — repository delete, then cancel that item's reminders only after
+    /// it succeeds, so a failed delete keeps its working notifications. One
+    /// failure surfaces an error but doesn't abandon the rest.
+    private func performBatchDelete(_ items: [Item]) {
+        Task { @MainActor in
+            var caughtError: Error?
+            for item in items {
+                do {
+                    try await itemRepository.delete(id: item.id)
+                    notificationService.cancel(identifiers: item.notificationIdentifiers)
+                    allItems.removeAll { $0.id == item.id }
+                } catch {
+                    caughtError = error
+                }
+            }
+            feedbackGenerator.notificationOccurred(caughtError == nil ? .success : .error)
+            // Leaves selection mode and rebuilds the list from the updated
+            // `allItems` (render runs inside exit).
+            exitSelectionMode()
+            if let caughtError {
+                presentError(title: "Couldn't Delete", caughtError)
+            }
+        }
     }
 }
 
