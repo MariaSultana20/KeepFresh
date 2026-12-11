@@ -67,8 +67,8 @@ final class AddItemCoordinator {
         }
         let editorViewController = ItemEditorViewController(viewModel: viewModel)
         let navigationController = UINavigationController(rootViewController: editorViewController)
-        viewModel.onChooseCategory = { [weak self] current in
-            self?.showCategoryPicker(current: current)
+        viewModel.onChooseCategory = { [weak self] current, focusSearch in
+            self?.showCategoryPicker(current: current, focusSearch: focusSearch)
         }
         self.navigationController = navigationController
         self.editorViewController = editorViewController
@@ -77,9 +77,10 @@ final class AddItemCoordinator {
 
     /// Pushes the searchable category picker inside the modal's own stack
     /// (back returns to the form); picking pops and fills the form.
-    private func showCategoryPicker(current: String) {
+    private func showCategoryPicker(current: String, focusSearch: Bool) {
         let pickerViewModel = CategoryPickerViewModel(itemRepository: itemRepository, selectedCategory: current)
         let picker = CategoryPickerViewController(viewModel: pickerViewModel)
+        picker.focusSearchOnAppear = focusSearch
         picker.onSelect = { [weak self] category in
             guard let self else { return }
             editorViewController?.setCategory(category)

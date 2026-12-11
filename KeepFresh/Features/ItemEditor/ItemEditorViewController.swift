@@ -27,6 +27,10 @@ final class ItemEditorViewController: UIViewController {
     /// One-shot: auto-focus Name only on the first appearance, not when
     /// coming back from a pushed screen (e.g. the category picker).
     private var hasAutoFocused = false
+    /// Set when Return on Name opened the category picker: on coming back,
+    /// keyboard focus continues to Quantity (picked) or Name (backed out).
+    private var isCategoryPickerFromKeyboard = false
+    private var didChooseCategoryInPicker = false
     /// Stepper value before the latest tap, to tell + from −.
     private var lastStepperValue: Double = 1
 
@@ -73,6 +77,7 @@ final class ItemEditorViewController: UIViewController {
         field.autocapitalizationType = .words
         field.textContentType = .none
         field.accessibilityIdentifier = "item-name-field"
+        field.returnKeyType = .next
         return field
     }()
 
@@ -151,6 +156,8 @@ final class ItemEditorViewController: UIViewController {
     private let noteField: UITextField = {
         let field = ItemEditorViewController.makeFormTextField(placeholder: "Note (optional)")
         field.autocapitalizationType = .sentences
+        field.returnKeyType = .done
+        field.accessibilityIdentifier = "item-note-field"
         return field
     }()
 
@@ -192,6 +199,7 @@ final class ItemEditorViewController: UIViewController {
         keyboardHelper = KeyboardAvoidingScrollHelper(scrollView: scrollView, hostView: view)
 
         [nameField, quantityField, noteField].forEach { $0.delegate = self }
+        quantityField.inputAccessoryView = makeNextToolbar()
         updateUnitButton()
         syncStepperToQuantityText()
         updateSaveButtonEnabled()
@@ -208,6 +216,15 @@ final class ItemEditorViewController: UIViewController {
         if viewModel.shouldAutoFocusName {
             nameField.becomeFirstResponder()
         }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // Back from a picker opened by Return on Name (after the pop has
+        // finished, so the keyboard doesn't fight the transition).
+        guard isCategoryPickerFromKeyboard else { return }
+        isCategoryPickerFromKeyboard = false
+        focus(didChooseCategoryInPicker ? FormInput.category.next ?? .name : .name)
     }
 
     private func populateInitialValues() {
@@ -604,8 +621,14 @@ final class ItemEditorViewController: UIViewController {
     // MARK: Category picker
 
     @objc private func categoryRowTapped() {
+        openCategoryPicker(fromKeyboard: false)
+    }
+
+    private func openCategoryPicker(fromKeyboard: Bool) {
         view.endEditing(true)
-        viewModel.onChooseCategory?(selectedCategory)
+        isCategoryPickerFromKeyboard = fromKeyboard
+        didChooseCategoryInPicker = false
+        viewModel.onChooseCategory?(selectedCategory, fromKeyboard)
     }
 
     /// Called by the coordinator once the user picks (or creates) a
@@ -614,7 +637,55 @@ final class ItemEditorViewController: UIViewController {
         selectedCategory = category
         categoryRow.category = category
         categoryErrorLabel.isHidden = true
+        didChooseCategoryInPicker = true
         updateSaveButtonEnabled()
+    }
+
+    // MARK: Keyboard order
+
+    /// The keyboard path through the form, in order: Return/Next moves to
+    /// the following case. Dates and Reminder are tap controls, so they're
+    /// not on it. Category's text input is the picker's search field.
+    private enum FormInput: CaseIterable {
+        case name, category, quantity, note
+
+        var next: FormInput? {
+            let all = Self.allCases
+            guard let index = all.firstIndex(of: self), index + 1 < all.count else { return nil }
+            return all[index + 1]
+        }
+    }
+
+    private func formInput(for textField: UITextField) -> FormInput? {
+        switch textField {
+        case nameField: .name
+        case quantityField: .quantity
+        case noteField: .note
+        default: nil
+        }
+    }
+
+    private func focus(_ input: FormInput) {
+        switch input {
+        case .name: nameField.becomeFirstResponder()
+        case .category: openCategoryPicker(fromKeyboard: true)
+        case .quantity: quantityField.becomeFirstResponder()
+        case .note: noteField.becomeFirstResponder()
+        }
+    }
+
+    /// The decimal pad has no Return key; this toolbar supplies "Next".
+    private func makeNextToolbar() -> UIToolbar {
+        let toolbar = UIToolbar(frame: CGRect(x: 0, y: 0, width: 320, height: 44))
+        let next = UIBarButtonItem(title: "Next", style: .done, target: self, action: #selector(quantityNextTapped))
+        next.accessibilityIdentifier = "item-quantity-next"
+        toolbar.items = [UIBarButtonItem(systemItem: .flexibleSpace), next]
+        toolbar.sizeToFit()
+        return toolbar
+    }
+
+    @objc private func quantityNextTapped() {
+        _ = textFieldShouldReturn(quantityField)
     }
 
     // MARK: Reminder bounds
@@ -734,11 +805,11 @@ final class ItemEditorViewController: UIViewController {
 
 extension ItemEditorViewController: UITextFieldDelegate {
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-        if textField === nameField {
-            quantityField.becomeFirstResponder()
-        } else if textField === quantityField {
-            noteField.becomeFirstResponder()
+        if let next = formInput(for: textField)?.next {
+            focus(next)
         } else {
+            // Last field: Done just hides the keyboard — Save stays in the
+            // nav bar so a stray Return never saves by accident.
             textField.resignFirstResponder()
         }
         return true
