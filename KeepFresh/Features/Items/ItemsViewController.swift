@@ -83,6 +83,9 @@ final class ItemsViewController: UIViewController {
     private lazy var statusFilterControl: UISegmentedControl = {
         let control = UISegmentedControl(items: StatusFilter.allCases.map(\.title))
         control.selectedSegmentIndex = StatusFilter.all.rawValue
+        // Size each segment to its title: equal quarters clip "Expiring Soon"
+        // while "All" and "Good" leave most of their width empty.
+        control.apportionsSegmentWidthsByContent = true
         control.addTarget(self, action: #selector(statusFilterChanged), for: .valueChanged)
         return control
     }()
