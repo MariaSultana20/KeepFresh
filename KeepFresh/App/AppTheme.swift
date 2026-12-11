@@ -46,6 +46,10 @@ enum AppTheme {
         static let textPrimary = UIColor.label
         static let textSecondary = UIColor.secondaryLabel
         static let separator = UIColor.separator
+        /// Grouped-form surfaces (Add/Edit Item): a grey page behind white
+        /// cards in Light Mode, near-black behind raised grey in Dark Mode.
+        static let groupedBackground = UIColor.systemGroupedBackground
+        static let groupedCardBackground = UIColor.secondarySystemGroupedBackground
     }
 
     /// A single spacing scale so gaps/margins across screens stay on a
@@ -74,6 +78,8 @@ enum AppTheme {
         static let chipCornerRadius: CGFloat = 10
         static let buttonHeight: CGFloat = 52
         static let screenMargin: CGFloat = 20
+        /// Minimum height of a row in a grouped form card.
+        static let formRowHeight: CGFloat = 52
         static let stackSpacing: CGFloat = 16
         /// A thin rule/divider width that stays crisp without hairline math
         /// at each call site.

@@ -37,6 +37,8 @@ final class ItemEditorViewController: UIViewController {
         let label = UILabel()
         label.font = AppTheme.Font.caption()
         label.textColor = AppTheme.Color.primary
+        label.numberOfLines = 0
+        label.adjustsFontForContentSizeCategory = true
         label.isHidden = true
         return label
     }()
@@ -62,22 +64,17 @@ final class ItemEditorViewController: UIViewController {
     private let contentView = UIView()
 
     private let nameField: UITextField = {
-        let field = UITextField()
-        field.placeholder = "Item Name"
+        let field = ItemEditorViewController.makeFormTextField(placeholder: "Item Name")
         field.autocapitalizationType = .words
-        field.borderStyle = .roundedRect
-        field.backgroundColor = AppTheme.Color.inputBackground
-        field.layer.cornerRadius = AppTheme.Metrics.buttonCornerRadius
+        field.textContentType = .none
+        field.accessibilityIdentifier = "item-name-field"
         return field
     }()
 
     private let categoryField: UITextField = {
-        let field = UITextField()
-        field.placeholder = "Category (e.g. Dairy)"
+        let field = ItemEditorViewController.makeFormTextField(placeholder: "Category (e.g. Dairy)")
         field.autocapitalizationType = .words
-        field.borderStyle = .roundedRect
-        field.backgroundColor = AppTheme.Color.inputBackground
-        field.layer.cornerRadius = AppTheme.Metrics.buttonCornerRadius
+        field.clearButtonMode = .never
         return field
     }()
 
@@ -86,23 +83,21 @@ final class ItemEditorViewController: UIViewController {
         button.setImage(UIImage(systemName: "chevron.down"), for: .normal)
         button.tintColor = AppTheme.Color.textSecondary
         button.frame = CGRect(x: 0, y: 0, width: 44, height: 44)
+        button.accessibilityLabel = "Choose a category"
         return button
     }()
 
     private let quantityField: UITextField = {
-        let field = UITextField()
-        field.placeholder = "Quantity"
+        let field = ItemEditorViewController.makeFormTextField(placeholder: "Quantity")
         field.keyboardType = .decimalPad
-        field.borderStyle = .roundedRect
-        field.backgroundColor = AppTheme.Color.inputBackground
-        field.layer.cornerRadius = AppTheme.Metrics.buttonCornerRadius
+        field.clearButtonMode = .never
         field.text = "1"
+        field.accessibilityIdentifier = "item-quantity-field"
         return field
     }()
 
     private lazy var unitButton: UIButton = {
         var configuration = UIButton.Configuration.plain()
-        configuration.baseForegroundColor = AppTheme.Color.textPrimary
         configuration.image = UIImage(systemName: "chevron.up.chevron.down")
         configuration.imagePlacement = .trailing
         configuration.imagePadding = 6
@@ -112,10 +107,11 @@ final class ItemEditorViewController: UIViewController {
             outgoing.font = AppTheme.Font.body()
             return outgoing
         }
+        configuration.baseForegroundColor = AppTheme.Color.primary
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 0)
         let button = UIButton(configuration: configuration)
-        button.backgroundColor = AppTheme.Color.inputBackground
-        button.layer.cornerRadius = AppTheme.Metrics.buttonCornerRadius
         button.showsMenuAsPrimaryAction = true
+        button.accessibilityLabel = "Unit"
         return button
     }()
 
@@ -138,19 +134,19 @@ final class ItemEditorViewController: UIViewController {
         titles.append("Custom")
         let control = ReselectableSegmentedControl(items: titles)
         // 7 segments need a tighter font to avoid crowding on small screens.
-        let small = UIFont.systemFont(ofSize: 11, weight: .regular)
-        let smallBold = UIFont.systemFont(ofSize: 11, weight: .semibold)
+        // Scales with Dynamic Type, but capped: past ~12pt the labels no
+        // longer fit seven equal segments on a 375pt-wide iPhone.
+        let metrics = UIFontMetrics(forTextStyle: .caption1)
+        let small = metrics.scaledFont(for: .systemFont(ofSize: 11, weight: .regular), maximumPointSize: 12)
+        let smallBold = metrics.scaledFont(for: .systemFont(ofSize: 11, weight: .semibold), maximumPointSize: 12)
         control.setTitleTextAttributes([.font: small], for: .normal)
         control.setTitleTextAttributes([.font: smallBold], for: .selected)
         return control
     }()
 
     private let noteField: UITextField = {
-        let field = UITextField()
-        field.placeholder = "Note (optional)"
-        field.borderStyle = .roundedRect
-        field.backgroundColor = AppTheme.Color.inputBackground
-        field.layer.cornerRadius = AppTheme.Metrics.buttonCornerRadius
+        let field = ItemEditorViewController.makeFormTextField(placeholder: "Note (optional)")
+        field.autocapitalizationType = .sentences
         return field
     }()
 
@@ -179,7 +175,7 @@ final class ItemEditorViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = viewModel.navigationTitle
-        view.backgroundColor = AppTheme.Color.background
+        view.backgroundColor = AppTheme.Color.groupedBackground
         navigationItem.leftBarButtonItem = UIBarButtonItem(
             barButtonSystemItem: .cancel, target: self, action: #selector(cancelTapped)
         )
@@ -219,55 +215,57 @@ final class ItemEditorViewController: UIViewController {
 
     // MARK: Layout
 
+    /// Inset-grouped form, built from plain stack views: each section is a
+    /// caption header above a rounded card of rows, separated by inset
+    /// hairlines — the look of Settings/Reminders forms without moving the
+    /// whole screen onto a table/collection view.
     private func layout() {
-        let nameStack = UIStackView(arrangedSubviews: [makeFieldLabel("Name"), nameField, nameErrorLabel])
-        nameStack.axis = .vertical
-        nameStack.spacing = 4
-
         categoryField.rightView = categoryPickerButton
         categoryField.rightViewMode = .always
-        let categoryStack = UIStackView(arrangedSubviews: [makeFieldLabel("Category"), categoryField, categoryErrorLabel])
-        categoryStack.axis = .vertical
-        categoryStack.spacing = 4
 
-        let quantityUnitRow = UIStackView(arrangedSubviews: [quantityField, unitButton])
-        quantityUnitRow.axis = .horizontal
-        quantityUnitRow.spacing = 12
-        quantityUnitRow.distribution = .fill
+        let quantityRow = UIStackView(arrangedSubviews: [quantityField, unitButton])
+        quantityRow.axis = .horizontal
+        quantityRow.alignment = .center
+        quantityRow.spacing = AppTheme.Spacing.sm
         unitButton.setContentHuggingPriority(.required, for: .horizontal)
-        let quantityStack = UIStackView(arrangedSubviews: [makeFieldLabel("Quantity"), quantityUnitRow, quantityErrorLabel])
-        quantityStack.axis = .vertical
-        quantityStack.spacing = 4
+        unitButton.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        let purchaseDateRow = UIStackView(arrangedSubviews: [makeFieldLabel("Purchased On"), UIView(), purchaseDatePicker])
-        purchaseDateRow.axis = .horizontal
-        purchaseDateRow.alignment = .center
-
-        let expiryDateRow = UIStackView(arrangedSubviews: [makeFieldLabel("Expires On"), UIView(), expiryDatePicker])
-        expiryDateRow.axis = .horizontal
-        expiryDateRow.alignment = .center
-
-        let noteStack = UIStackView(arrangedSubviews: [makeFieldLabel("Note"), noteField])
-        noteStack.axis = .vertical
-        noteStack.spacing = 4
-
-        let reminderStack = UIStackView(arrangedSubviews: [makeFieldLabel("Remind Me Before"), reminderControl, customValueLabel, reminderWarningLabel])
+        // The 7-segment control gets almost the full card width (it's
+        // tight on a 375pt phone); its captions line up with other rows.
+        let reminderCaptions = UIStackView(arrangedSubviews: [customValueLabel, reminderWarningLabel])
+        reminderCaptions.axis = .vertical
+        reminderCaptions.spacing = AppTheme.Spacing.xs
+        let reminderStack = UIStackView(arrangedSubviews: [
+            reminderControl,
+            Self.inset(reminderCaptions, horizontal: AppTheme.Spacing.lg - AppTheme.Spacing.xs),
+        ])
         reminderStack.axis = .vertical
-        reminderStack.spacing = 8
-
-        [nameField, categoryField, quantityField, noteField].forEach {
-            $0.heightAnchor.constraint(equalToConstant: AppTheme.Metrics.buttonHeight).isActive = true
-        }
+        reminderStack.spacing = AppTheme.Spacing.sm
 
         let contentStack = UIStackView(arrangedSubviews: [
-            nameStack, categoryStack, quantityStack, purchaseDateRow, expiryDateRow, reminderStack, noteStack,
+            makeSection(
+                header: "Item",
+                rows: [makeRow(nameField, fillsHeight: true), makeRow(categoryField, fillsHeight: true)],
+                footer: [nameErrorLabel, categoryErrorLabel]
+            ),
+            makeSection(header: "Amount", rows: [makeRow(quantityRow)], footer: [quantityErrorLabel]),
+            makeSection(header: "Dates", rows: [
+                makeRow(makeLabeledRow("Purchased On", control: purchaseDatePicker)),
+                makeRow(makeLabeledRow("Expires On", control: expiryDatePicker)),
+            ]),
+            makeSection(
+                header: "Remind Me Before",
+                rows: [makeRow(reminderStack, verticalInset: AppTheme.Spacing.md, horizontalInset: AppTheme.Spacing.xs)]
+            ),
+            makeSection(header: "Note", rows: [makeRow(noteField, fillsHeight: true)]),
         ])
         contentStack.axis = .vertical
-        contentStack.spacing = 24
+        contentStack.spacing = AppTheme.Spacing.xxl
         contentStack.translatesAutoresizingMaskIntoConstraints = false
 
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.keyboardDismissMode = .interactive
+        scrollView.alwaysBounceVertical = true
         contentView.translatesAutoresizingMaskIntoConstraints = false
 
         view.addSubview(scrollView)
@@ -275,7 +273,7 @@ final class ItemEditorViewController: UIViewController {
         contentView.addSubview(contentStack)
 
         NSLayoutConstraint.activate([
-            scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scrollView.topAnchor.constraint(equalTo: view.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -286,27 +284,148 @@ final class ItemEditorViewController: UIViewController {
             contentView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
             contentView.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
 
-            contentStack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 24),
-            contentStack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -32),
-            contentStack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
-            contentStack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
+            contentStack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: AppTheme.Spacing.xl),
+            contentStack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -AppTheme.Spacing.xxl),
+            contentStack.leadingAnchor.constraint(equalTo: contentView.safeAreaLayoutGuide.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
+            contentStack.trailingAnchor.constraint(equalTo: contentView.safeAreaLayoutGuide.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
         ])
 
         [nameErrorLabel, categoryErrorLabel, quantityErrorLabel].forEach { $0.isHidden = true }
     }
 
-    private func makeFieldLabel(_ text: String) -> UILabel {
+    /// Caption header, a rounded card holding `rows` (hairlines between
+    /// them), then optional footer views (inline errors) under the card.
+    private func makeSection(header: String, rows: [UIView], footer: [UIView] = []) -> UIView {
+        let headerLabel = UILabel()
+        headerLabel.text = header
+        headerLabel.font = AppTheme.Font.caption()
+        headerLabel.textColor = AppTheme.Color.textSecondary
+        headerLabel.adjustsFontForContentSizeCategory = true
+        headerLabel.numberOfLines = 0
+        headerLabel.accessibilityTraits = .header
+        let headerContainer = Self.inset(headerLabel, horizontal: AppTheme.Spacing.lg)
+
+        let cardStack = UIStackView()
+        cardStack.axis = .vertical
+        for (index, row) in rows.enumerated() {
+            if index > 0 { cardStack.addArrangedSubview(Self.makeSeparator()) }
+            cardStack.addArrangedSubview(row)
+        }
+        cardStack.backgroundColor = AppTheme.Color.groupedCardBackground
+        cardStack.layer.cornerRadius = AppTheme.Metrics.cardCornerRadius
+        cardStack.layer.cornerCurve = .continuous
+        cardStack.clipsToBounds = true
+
+        let section = UIStackView(arrangedSubviews: [headerContainer, cardStack])
+        section.axis = .vertical
+        section.spacing = AppTheme.Spacing.sm
+        if !footer.isEmpty {
+            let footerStack = UIStackView(arrangedSubviews: footer)
+            footerStack.axis = .vertical
+            footerStack.spacing = AppTheme.Spacing.xs
+            section.addArrangedSubview(Self.inset(footerStack, horizontal: AppTheme.Spacing.lg))
+        }
+        return section
+    }
+
+    /// One card row: `content` inset by the row padding, at least 52pt tall
+    /// (comfortably over the 44pt touch-target minimum). Text fields pass
+    /// `fillsHeight` so the whole row — not just the text's line — is
+    /// tappable.
+    private func makeRow(
+        _ content: UIView,
+        fillsHeight: Bool = false,
+        verticalInset: CGFloat = AppTheme.Spacing.sm,
+        horizontalInset: CGFloat = AppTheme.Spacing.lg
+    ) -> UIView {
+        let row = UIView()
+        content.translatesAutoresizingMaskIntoConstraints = false
+        row.addSubview(content)
+
+        var constraints = [
+            content.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: horizontalInset),
+            content.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -horizontalInset),
+            row.heightAnchor.constraint(greaterThanOrEqualToConstant: AppTheme.Metrics.formRowHeight),
+        ]
+        if fillsHeight {
+            constraints += [
+                content.topAnchor.constraint(equalTo: row.topAnchor),
+                content.bottomAnchor.constraint(equalTo: row.bottomAnchor),
+            ]
+        } else {
+            // Hug the content (plus insets) but never drop below the
+            // minimum row height; centre it when the minimum wins.
+            let hug = row.heightAnchor.constraint(equalToConstant: 0)
+            hug.priority = .fittingSizeLevel
+            constraints += [
+                hug,
+                content.centerYAnchor.constraint(equalTo: row.centerYAnchor),
+                content.topAnchor.constraint(greaterThanOrEqualTo: row.topAnchor, constant: verticalInset),
+                content.bottomAnchor.constraint(lessThanOrEqualTo: row.bottomAnchor, constant: -verticalInset),
+            ]
+        }
+        NSLayoutConstraint.activate(constraints)
+        return row
+    }
+
+    /// "Label ……… control" row content, e.g. a title with a trailing
+    /// compact date picker.
+    private func makeLabeledRow(_ title: String, control: UIView) -> UIView {
         let label = UILabel()
-        label.text = text
-        label.font = AppTheme.Font.caption()
-        label.textColor = AppTheme.Color.textSecondary
-        return label
+        label.text = title
+        label.font = AppTheme.Font.body()
+        label.textColor = AppTheme.Color.textPrimary
+        label.adjustsFontForContentSizeCategory = true
+        label.numberOfLines = 0
+        control.setContentHuggingPriority(.required, for: .horizontal)
+        control.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        let stack = UIStackView(arrangedSubviews: [label, control])
+        stack.axis = .horizontal
+        stack.alignment = .center
+        stack.spacing = AppTheme.Spacing.md
+        return stack
+    }
+
+    private static func makeFormTextField(placeholder: String) -> UITextField {
+        let field = UITextField()
+        field.placeholder = placeholder
+        field.font = AppTheme.Font.body()
+        field.adjustsFontForContentSizeCategory = true
+        field.textColor = AppTheme.Color.textPrimary
+        field.borderStyle = .none
+        field.clearButtonMode = .whileEditing
+        return field
+    }
+
+    /// Hairline between rows, inset from the leading edge like a grouped
+    /// table's separator.
+    private static func makeSeparator() -> UIView {
+        let line = UIView()
+        line.backgroundColor = AppTheme.Color.separator
+        line.translatesAutoresizingMaskIntoConstraints = false
+        line.heightAnchor.constraint(equalToConstant: AppTheme.Metrics.hairline).isActive = true
+        return inset(line, horizontal: AppTheme.Spacing.lg, trailing: 0)
+    }
+
+    private static func inset(_ view: UIView, horizontal: CGFloat, trailing: CGFloat? = nil) -> UIView {
+        let container = UIView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(view)
+        NSLayoutConstraint.activate([
+            view.topAnchor.constraint(equalTo: container.topAnchor),
+            view.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            view.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: horizontal),
+            view.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -(trailing ?? horizontal)),
+        ])
+        return container
     }
 
     private static func makeErrorLabel() -> UILabel {
         let label = UILabel()
         label.textColor = AppTheme.Color.expired
         label.font = AppTheme.Font.caption()
+        label.adjustsFontForContentSizeCategory = true
         label.numberOfLines = 0
         return label
     }
