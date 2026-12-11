@@ -80,15 +80,14 @@ final class ItemsViewController: UIViewController {
         return controller
     }()
 
-    private lazy var statusFilterControl: UISegmentedControl = {
-        let control = UISegmentedControl(items: StatusFilter.allCases.map(\.title))
+    /// Segments sized to their titles; swaps to a "Status: …" menu button
+    /// once the titles no longer fit (large text, narrow phones).
+    private lazy var statusFilterControl: AdaptiveSegmentedControl = {
+        let control = AdaptiveSegmentedControl(titles: StatusFilter.allCases.map(\.title), menuLabel: "Status")
         control.selectedSegmentIndex = StatusFilter.all.rawValue
-        // Size each segment to its title: equal quarters clip "Expiring Soon"
-        // while "All" and "Good" leave most of their width empty.
-        control.apportionsSegmentWidthsByContent = true
         // Grows with the user's text size (stock titles stay at 13pt), capped
-        // so the bar keeps its shape at accessibility sizes.
-        control.scalesTitleFont(textStyle: .footnote, pointSize: 13, maximumPointSize: 20)
+        // so the bar keeps its shape; past the cap the menu takes over.
+        control.segmentedControl.scalesTitleFont(textStyle: .footnote, pointSize: 13, maximumPointSize: 28)
         control.addTarget(self, action: #selector(statusFilterChanged), for: .valueChanged)
         return control
     }()
