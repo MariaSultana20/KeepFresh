@@ -30,7 +30,9 @@ final class ItemsCoordinator {
         navigationController.tabBarItem = UITabBarItem(
             title: "Items", image: UIImage(systemName: "list.bullet"), tag: 1
         )
-        let itemsViewController = ItemsViewController(itemRepository: itemRepository)
+        let itemsViewController = ItemsViewController(
+            itemRepository: itemRepository, notificationService: notificationService
+        )
         itemsViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }
         itemsViewController.onItemSelected = { [weak self] item in self?.showItemDetails(for: item) }
         navigationController.setViewControllers([itemsViewController], animated: false)

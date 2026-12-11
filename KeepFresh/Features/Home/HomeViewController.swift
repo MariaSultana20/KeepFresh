@@ -15,16 +15,53 @@ final class HomeViewController: UIViewController {
 
     var onAddItemTapped: (() -> Void)?
     var onItemSelected: ((Item) -> Void)?
+    /// Bubbled up so the "See all" header action can switch to the Items tab.
+    var onSeeAllTapped: (() -> Void)?
 
     private var user: AuthUser
     private let itemRepository: ItemRepository
+
+    /// Guards the first-load spinner so it shows once on initial appearance,
+    /// not on every `viewWillAppear` refresh (which would flash on each
+    /// return to the tab).
+    private var hasLoadedOnce = false
+
+    private let scrollView: UIScrollView = {
+        let scrollView = UIScrollView()
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.alwaysBounceVertical = true
+        scrollView.showsVerticalScrollIndicator = true
+        return scrollView
+    }()
+
+    private let loadingIndicator: UIActivityIndicatorView = {
+        let indicator = UIActivityIndicatorView(style: .large)
+        indicator.hidesWhenStopped = true
+        indicator.translatesAutoresizingMaskIntoConstraints = false
+        return indicator
+    }()
 
     private lazy var greetingLabel: UILabel = {
         let label = UILabel()
         label.text = greetingText(for: user)
         label.font = AppTheme.Font.title()
         label.textColor = AppTheme.Color.textPrimary
+        label.adjustsFontForContentSizeCategory = true
+        label.numberOfLines = 0
         return label
+    }()
+
+    private lazy var seeAllButton: UIButton = {
+        var config = UIButton.Configuration.plain()
+        config.title = "See all"
+        config.baseForegroundColor = AppTheme.Color.primary
+        config.contentInsets = .zero
+        let button = UIButton(configuration: config)
+        button.titleLabel?.adjustsFontForContentSizeCategory = true
+        button.addTarget(self, action: #selector(seeAllTapped), for: .touchUpInside)
+        button.setContentHuggingPriority(.required, for: .horizontal)
+        button.isHidden = true
+        return button
     }()
 
     private let summaryStack: UIStackView = {
@@ -50,6 +87,38 @@ final class HomeViewController: UIViewController {
             title: "Nothing expiring soon",
             actionTitle: "Add an item"
         )
+    }()
+
+    /// Holds the empty state so it can be centred in the space below the
+    /// summary cards. Unlike a full-screen background, this is a section
+    /// placeholder, so it centres within its own (stretched) bounds.
+    private lazy var emptyStateContainer: UIView = {
+        let container = UIView()
+        emptyStateView.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(emptyStateView)
+        NSLayoutConstraint.activate([
+            // Fill the width (the container is already inside the screen
+            // margins) and centre vertically in the stretched container.
+            emptyStateView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            emptyStateView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            emptyStateView.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            emptyStateView.topAnchor.constraint(greaterThanOrEqualTo: container.topAnchor),
+            emptyStateView.bottomAnchor.constraint(lessThanOrEqualTo: container.bottomAnchor),
+        ])
+        return container
+    }()
+
+    /// Stretches `emptyStateContainer` down to the bottom of the visible scroll
+    /// area so the empty state centres in the space below the cards. Active only
+    /// while the empty state is shown. Not required, so that at very large
+    /// Dynamic Type — where the cards alone fill the screen — it yields to the
+    /// natural content height instead of conflicting.
+    private lazy var emptyStateBottomConstraint: NSLayoutConstraint = {
+        let constraint = emptyStateContainer.bottomAnchor.constraint(
+            equalTo: scrollView.frameLayoutGuide.bottomAnchor, constant: -AppTheme.Spacing.xxl
+        )
+        constraint.priority = .defaultHigh
+        return constraint
     }()
 
     init(user: AuthUser, itemRepository: ItemRepository) {
@@ -78,32 +147,60 @@ final class HomeViewController: UIViewController {
         }
 
         emptyStateView.onActionTapped = { [weak self] in self?.onAddItemTapped?() }
-        expiringSoonStack.addArrangedSubview(emptyStateView)
+        expiringSoonStack.addArrangedSubview(emptyStateContainer)
 
-        let sectionHeader: UILabel = {
+        let sectionTitle: UILabel = {
             let label = UILabel()
             label.text = "Expiring Soon"
             label.font = AppTheme.Font.headline()
             label.textColor = AppTheme.Color.textPrimary
+            label.adjustsFontForContentSizeCategory = true
             return label
         }()
+        let sectionHeader = UIStackView(arrangedSubviews: [sectionTitle, seeAllButton])
+        sectionHeader.axis = .horizontal
+        sectionHeader.alignment = .firstBaseline
+        sectionHeader.spacing = AppTheme.Spacing.sm
 
-        let stack = UIStackView(arrangedSubviews: [greetingLabel, summaryStack, sectionHeader, expiringSoonStack])
-        stack.axis = .vertical
-        stack.spacing = 20
-        stack.setCustomSpacing(28, after: summaryStack)
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(stack)
+        let contentStack = UIStackView(arrangedSubviews: [greetingLabel, summaryStack, sectionHeader, expiringSoonStack])
+        contentStack.axis = .vertical
+        contentStack.spacing = AppTheme.Spacing.xl
+        contentStack.setCustomSpacing(AppTheme.Spacing.xxl, after: summaryStack)
+        contentStack.setCustomSpacing(AppTheme.Spacing.md, after: sectionHeader)
+        contentStack.translatesAutoresizingMaskIntoConstraints = false
 
+        // Scrollable so the greeting, cards, and up to five rows never clip —
+        // the previous fixed layout had no scroll container, so large Dynamic
+        // Type or a full list ran off the bottom of the screen.
+        view.addSubview(scrollView)
+        scrollView.addSubview(contentStack)
+        view.addSubview(loadingIndicator)
+
+        let margin = AppTheme.Metrics.screenMargin
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 24),
-            stack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
-            stack.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
+            scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            // Horizontal size tracks the visible frame (fixed margins); height
+            // is driven by the content, which is what makes it scroll.
+            contentStack.leadingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.leadingAnchor, constant: margin),
+            contentStack.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor, constant: -margin),
+            contentStack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: AppTheme.Spacing.lg),
+            contentStack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -AppTheme.Spacing.xxl),
+
+            loadingIndicator.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            loadingIndicator.centerYAnchor.constraint(equalTo: view.centerYAnchor),
         ])
     }
 
     @MainActor
     private func refresh() async {
+        if !hasLoadedOnce {
+            loadingIndicator.startAnimating()
+            scrollView.isHidden = true
+        }
         do {
             let items = try await itemRepository.fetchAll()
             updateSummaryCards(with: items)
@@ -111,6 +208,9 @@ final class HomeViewController: UIViewController {
         } catch {
             presentFetchError(error)
         }
+        loadingIndicator.stopAnimating()
+        scrollView.isHidden = false
+        hasLoadedOnce = true
     }
 
     private func presentFetchError(_ error: Error) {
@@ -133,9 +233,17 @@ final class HomeViewController: UIViewController {
     }
 
     private func updateExpiringSoonSection(with items: [Item]) {
+        // Drop the stretch-to-bottom constraint before clearing so removing the
+        // container doesn't leave a dangling active constraint.
+        emptyStateBottomConstraint.isActive = false
         expiringSoonStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        // "See all" only makes sense once there's a list to see.
+        seeAllButton.isHidden = items.isEmpty
         if items.isEmpty {
-            expiringSoonStack.addArrangedSubview(emptyStateView)
+            expiringSoonStack.addArrangedSubview(emptyStateContainer)
+            // Fill the space below the cards so the empty state sits centred in
+            // it rather than hugging the section header.
+            emptyStateBottomConstraint.isActive = true
         } else {
             // itemRepository.fetchAll() is already sorted by expiry date
             // ascending, so the first five are the soonest-expiring.
@@ -149,6 +257,10 @@ final class HomeViewController: UIViewController {
 
     @objc private func rowTapped(_ sender: ItemRowView) {
         onItemSelected?(sender.item)
+    }
+
+    @objc private func seeAllTapped() {
+        onSeeAllTapped?()
     }
 
     /// Called by `HomeCoordinator` after a successful Edit Profile save so
@@ -188,32 +300,39 @@ private final class SummaryCard: UIView {
 
     init(kind: Kind, count: Int) {
         super.init(frame: .zero)
-        backgroundColor = AppTheme.Color.cardBackground
-        layer.cornerRadius = AppTheme.Metrics.cardCornerRadius
+        AppTheme.applyCardStyle(to: self)
 
         let countLabel = UILabel()
         countLabel.text = "\(count)"
-        countLabel.font = .systemFont(ofSize: 22, weight: .bold)
+        countLabel.font = AppTheme.Font.statLabel()
         countLabel.textColor = kind.color
+        countLabel.adjustsFontForContentSizeCategory = true
 
         let titleLabel = UILabel()
         titleLabel.text = kind.title
         titleLabel.font = AppTheme.Font.caption()
         titleLabel.textColor = AppTheme.Color.textSecondary
         titleLabel.numberOfLines = 2
+        titleLabel.adjustsFontForContentSizeCategory = true
 
         let stack = UIStackView(arrangedSubviews: [countLabel, titleLabel])
         stack.axis = .vertical
-        stack.spacing = 4
+        stack.spacing = AppTheme.Spacing.xs
         stack.translatesAutoresizingMaskIntoConstraints = false
+        stack.isUserInteractionEnabled = false
         addSubview(stack)
 
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 14),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14),
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: AppTheme.Spacing.lg),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -AppTheme.Spacing.lg),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: AppTheme.Spacing.md),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -AppTheme.Spacing.md),
         ])
+
+        // Read the whole card as one unit ("12, All Items") rather than two
+        // separate fragments.
+        isAccessibilityElement = true
+        accessibilityLabel = "\(count) \(kind.title)"
     }
 
     @available(*, unavailable)

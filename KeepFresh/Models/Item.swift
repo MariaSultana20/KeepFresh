@@ -75,6 +75,21 @@ struct Item: Identifiable, Equatable, Codable {
         self.updatedAt = updatedAt
     }
 
+    private static let quantityFormatter: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = 2
+        return formatter
+    }()
+
+    /// Quantity formatted for display: whole numbers show no decimals, and
+    /// fractional values up to two places, locale-aware. One definition so
+    /// the row and Item Details can't disagree on how a quantity reads.
+    var formattedQuantity: String {
+        Item.quantityFormatter.string(from: NSNumber(value: quantity)) ?? String(quantity)
+    }
+
     /// Convenience wrapper around `ExpiryStatusCalculator` — the calculator
     /// itself stays a free function (easier to unit test in isolation);
     /// this just saves call sites from importing/naming it separately.

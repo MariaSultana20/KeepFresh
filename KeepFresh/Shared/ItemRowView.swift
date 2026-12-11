@@ -27,16 +27,14 @@ final class ItemRowView: UIControl {
     private let categoryIconView: UIImageView = {
         let imageView = UIImageView()
         imageView.tintColor = AppTheme.Color.primary
-        imageView.contentMode = .scaleAspectFit
+        imageView.contentMode = .center
+        imageView.clipsToBounds = true
+        imageView.layer.cornerRadius = AppTheme.Metrics.controlCornerRadius
+        imageView.layer.cornerCurve = .continuous
+        // Sizes the SF Symbol glyph within the 40pt tinted slot (ignored for
+        // real product photos, which fill the slot via scaleAspectFill).
+        imageView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
         return imageView
-    }()
-
-    private static let quantityFormatter: NumberFormatter = {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 2
-        return formatter
     }()
 
     private let nameLabel: UILabel = {
@@ -61,9 +59,8 @@ final class ItemRowView: UIControl {
         let label = InsetLabel()
         label.font = AppTheme.Font.caption(maximumPointSize: 16)
         label.adjustsFontForContentSizeCategory = true
-        label.textColor = .white
         label.textAlignment = .center
-        label.layer.cornerRadius = 8
+        label.layer.cornerRadius = AppTheme.Metrics.chipCornerRadius
         label.layer.masksToBounds = true
         label.textInsets = AppTheme.Metrics.chipTextInsets
         return label
@@ -79,8 +76,7 @@ final class ItemRowView: UIControl {
     init(item: Item) {
         self.item = item
         super.init(frame: .zero)
-        backgroundColor = AppTheme.Color.cardBackground
-        layer.cornerRadius = AppTheme.Metrics.cardCornerRadius
+        AppTheme.applyCardStyle(to: self, cornerRadius: AppTheme.Metrics.rowCornerRadius)
         configure(with: item)
         layout()
         isAccessibilityElement = true
@@ -91,6 +87,34 @@ final class ItemRowView: UIControl {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    /// Hides the trailing drill-down chevron. The Items list turns this off
+    /// while in multi-select mode, where tapping a row toggles selection
+    /// instead of pushing Item Details, so the chevron (which promises
+    /// drill-down) would be misleading. Home keeps the default (shown).
+    var showsChevron: Bool {
+        get { !chevron.isHidden }
+        set { chevron.isHidden = !newValue }
+    }
+
+    /// Keeps VoiceOver honest while the Items list is in selection mode. The
+    /// row is this cell's accessibility element, so the hosting list cell's own
+    /// "selected" state and checkmark aren't announced unless we carry them
+    /// here: in selection mode a double-tap toggles selection (not "opens
+    /// details"), and the selected trait makes VoiceOver say "Selected".
+    func updateSelectionAccessibility(isSelecting: Bool, isSelected: Bool) {
+        if isSelecting {
+            accessibilityHint = "Double-tap to select or deselect"
+            if isSelected {
+                accessibilityTraits.insert(.selected)
+            } else {
+                accessibilityTraits.remove(.selected)
+            }
+        } else {
+            accessibilityHint = "Opens item details"
+            accessibilityTraits.remove(.selected)
+        }
+    }
+
     /// Standard "dim while pressed" feedback, matching how `UIButton`
     /// behaves by default — free once this became a `UIControl`.
     override var isHighlighted: Bool {
@@ -99,28 +123,31 @@ final class ItemRowView: UIControl {
 
     private func configure(with item: Item) {
         if let imageData = item.imageData, let photo = UIImage(data: imageData) {
-            // A product picture: fill the icon slot and round it so it
+            // A real product photo: fill the rounded slot edge-to-edge so it
             // reads as a thumbnail rather than a stretched/letterboxed image.
             categoryIconView.image = photo
             categoryIconView.contentMode = .scaleAspectFill
-            categoryIconView.clipsToBounds = true
-            categoryIconView.layer.cornerRadius = 8
+            categoryIconView.backgroundColor = .clear
+            categoryIconView.layer.cornerRadius = AppTheme.Metrics.controlCornerRadius
         } else {
-            // No photo (no match / offline) — fall back to the generic
-            // per-category icon (see `CategoryIcon`).
+            // No photo (no match / offline) — fall back to the colourful
+            // per-category icon (see `CategoryIcon`), drawn unclipped.
             categoryIconView.image = CategoryIcon.image(for: item.category)
             categoryIconView.contentMode = .scaleAspectFit
+            categoryIconView.backgroundColor = .clear
             categoryIconView.layer.cornerRadius = 0
         }
         nameLabel.text = item.name
 
-        let quantityText = ItemRowView.quantityFormatter.string(from: NSNumber(value: item.quantity)) ?? "\(item.quantity)"
         let expiryText = ExpiryStatusCalculator.displayText(for: item.expiryDate)
-        detailLabel.text = "\(item.category) · \(quantityText) \(item.unit.displayName) · \(expiryText)"
+        detailLabel.text = "\(item.category) · \(item.formattedQuantity) \(item.unit.displayName) · \(expiryText)"
 
         let status = item.status()
         statusLabel.text = status.label
-        statusLabel.backgroundColor = status.color
+        // Soft-tinted fill with the status color as the text — the modern
+        // iOS badge look, lighter than a solid white-on-color pill.
+        statusLabel.backgroundColor = status.softColor
+        statusLabel.textColor = status.color
         statusLabel.accessibilityLabel = status.label
 
         accessibilityLabel = "\(item.name), \(item.category), \(status.label)"
@@ -144,18 +171,19 @@ final class ItemRowView: UIControl {
         let contentStack = UIStackView(arrangedSubviews: [categoryIconView, textStack, statusLabel, chevron])
         contentStack.axis = .horizontal
         contentStack.alignment = .center
-        contentStack.spacing = 10
+        contentStack.spacing = AppTheme.Spacing.md
         contentStack.translatesAutoresizingMaskIntoConstraints = false
         contentStack.isUserInteractionEnabled = false
         addSubview(contentStack)
 
         NSLayoutConstraint.activate([
-            contentStack.topAnchor.constraint(equalTo: topAnchor, constant: 12),
-            contentStack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
-            contentStack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
-            contentStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+            contentStack.topAnchor.constraint(equalTo: topAnchor, constant: AppTheme.Spacing.md),
+            contentStack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -AppTheme.Spacing.md),
+            contentStack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: AppTheme.Spacing.lg),
+            contentStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -AppTheme.Spacing.lg),
 
-            statusLabel.heightAnchor.constraint(equalToConstant: 22),
+            // No fixed chip height — the inset label sizes to its text so the
+            // badge grows with Dynamic Type instead of clipping.
             chevron.widthAnchor.constraint(equalToConstant: 12),
             chevron.heightAnchor.constraint(equalToConstant: 16),
             // 40pt: large enough to recognize a product photo at a glance.

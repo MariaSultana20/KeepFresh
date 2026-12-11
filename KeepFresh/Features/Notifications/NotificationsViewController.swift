@@ -23,6 +23,10 @@ final class NotificationsViewController: UIViewController {
         actionTitle: nil
     )
 
+    /// Full-screen container that centres `emptyStateView`; shown in place of
+    /// the scrolling list when there are no reminders.
+    private lazy var emptyContainer = emptyStateView.makeCenteredContainer()
+
     private let scrollView = UIScrollView()
     private let contentView = UIView()
     private let contentStack: UIStackView = {
@@ -54,21 +58,28 @@ final class NotificationsViewController: UIViewController {
     }
 
     private func layout() {
-        contentStack.addArrangedSubview(emptyStateView)
-
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         contentView.translatesAutoresizingMaskIntoConstraints = false
         contentStack.translatesAutoresizingMaskIntoConstraints = false
+        emptyContainer.translatesAutoresizingMaskIntoConstraints = false
 
         view.addSubview(scrollView)
         scrollView.addSubview(contentView)
         contentView.addSubview(contentStack)
+        // Sits over the (empty) scroll area and fills the viewport so the
+        // empty state centres in the middle of the screen.
+        view.addSubview(emptyContainer)
 
         NSLayoutConstraint.activate([
             scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            emptyContainer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            emptyContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            emptyContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            emptyContainer.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
 
             contentView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
             contentView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
@@ -106,14 +117,13 @@ final class NotificationsViewController: UIViewController {
 
         contentStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
 
-        if rows.isEmpty {
-            contentStack.addArrangedSubview(emptyStateView)
-        } else {
-            for row in rows {
-                let reminderRow = ReminderRowView(item: row.item, fireDate: row.fireDate)
-                reminderRow.itemRow.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
-                contentStack.addArrangedSubview(reminderRow)
-            }
+        emptyContainer.isHidden = !rows.isEmpty
+        scrollView.isHidden = rows.isEmpty
+
+        for row in rows {
+            let reminderRow = ReminderRowView(item: row.item, fireDate: row.fireDate)
+            reminderRow.itemRow.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
+            contentStack.addArrangedSubview(reminderRow)
         }
     }
 
