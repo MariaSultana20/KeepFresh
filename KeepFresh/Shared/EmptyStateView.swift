@@ -65,7 +65,7 @@ final class EmptyStateView: UIView {
         let stack = UIStackView(arrangedSubviews: arrangedSubviews)
         stack.axis = .vertical
         stack.alignment = .center
-        stack.spacing = AppTheme.Spacing.sm
+        stack.spacing = AppTheme.Spacing.md
         stack.translatesAutoresizingMaskIntoConstraints = false
         // A touch more breathing room under the icon and above the CTA.
         stack.setCustomSpacing(AppTheme.Spacing.lg, after: iconCircle)
@@ -103,5 +103,22 @@ final class EmptyStateView: UIView {
 
     @objc private func actionTapped() {
         onActionTapped?()
+    }
+
+    /// Wraps this empty state in a full-size container that centres it
+    /// vertically (against the container's safe area) while the card itself
+    /// fills the width with side-margin padding. Used as a collection
+    /// background (Items) or a full-screen placeholder (Notifications) so the
+    /// card spans the screen and its content sits in the middle.
+    func makeCenteredContainer() -> UIView {
+        let container = UIView()
+        translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(self)
+        NSLayoutConstraint.activate([
+            centerYAnchor.constraint(equalTo: container.safeAreaLayoutGuide.centerYAnchor),
+            leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
+            trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
+        ])
+        return container
     }
 }

@@ -89,6 +89,38 @@ final class HomeViewController: UIViewController {
         )
     }()
 
+    /// Holds the empty state so it can be centred in the space below the
+    /// summary cards. Unlike a full-screen background, this is a section
+    /// placeholder, so it centres within its own (stretched) bounds.
+    private lazy var emptyStateContainer: UIView = {
+        let container = UIView()
+        emptyStateView.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(emptyStateView)
+        NSLayoutConstraint.activate([
+            // Fill the width (the container is already inside the screen
+            // margins) and centre vertically in the stretched container.
+            emptyStateView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            emptyStateView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            emptyStateView.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            emptyStateView.topAnchor.constraint(greaterThanOrEqualTo: container.topAnchor),
+            emptyStateView.bottomAnchor.constraint(lessThanOrEqualTo: container.bottomAnchor),
+        ])
+        return container
+    }()
+
+    /// Stretches `emptyStateContainer` down to the bottom of the visible scroll
+    /// area so the empty state centres in the space below the cards. Active only
+    /// while the empty state is shown. Not required, so that at very large
+    /// Dynamic Type — where the cards alone fill the screen — it yields to the
+    /// natural content height instead of conflicting.
+    private lazy var emptyStateBottomConstraint: NSLayoutConstraint = {
+        let constraint = emptyStateContainer.bottomAnchor.constraint(
+            equalTo: scrollView.frameLayoutGuide.bottomAnchor, constant: -AppTheme.Spacing.xxl
+        )
+        constraint.priority = .defaultHigh
+        return constraint
+    }()
+
     init(user: AuthUser, itemRepository: ItemRepository) {
         self.user = user
         self.itemRepository = itemRepository
@@ -115,7 +147,7 @@ final class HomeViewController: UIViewController {
         }
 
         emptyStateView.onActionTapped = { [weak self] in self?.onAddItemTapped?() }
-        expiringSoonStack.addArrangedSubview(emptyStateView)
+        expiringSoonStack.addArrangedSubview(emptyStateContainer)
 
         let sectionTitle: UILabel = {
             let label = UILabel()
@@ -201,11 +233,17 @@ final class HomeViewController: UIViewController {
     }
 
     private func updateExpiringSoonSection(with items: [Item]) {
+        // Drop the stretch-to-bottom constraint before clearing so removing the
+        // container doesn't leave a dangling active constraint.
+        emptyStateBottomConstraint.isActive = false
         expiringSoonStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         // "See all" only makes sense once there's a list to see.
         seeAllButton.isHidden = items.isEmpty
         if items.isEmpty {
-            expiringSoonStack.addArrangedSubview(emptyStateView)
+            expiringSoonStack.addArrangedSubview(emptyStateContainer)
+            // Fill the space below the cards so the empty state sits centred in
+            // it rather than hugging the section header.
+            emptyStateBottomConstraint.isActive = true
         } else {
             // itemRepository.fetchAll() is already sorted by expiry date
             // ascending, so the first five are the soonest-expiring.
