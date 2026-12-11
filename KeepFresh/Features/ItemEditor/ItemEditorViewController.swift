@@ -145,25 +145,12 @@ final class ItemEditorViewController: UIViewController {
         // Short "1d"…"30d" segments give their spare width to "On day" and
         // "Custom", so seven segments fit a 375pt-wide iPhone.
         control.apportionsSegmentWidthsByContent = true
-        Self.applyReminderSegmentFonts(to: control)
-        control.registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (control: ReselectableSegmentedControl, _) in
-            Self.applyReminderSegmentFonts(to: control)
-        }
+        // 7 segments need a tighter font than body text: it scales with
+        // Dynamic Type but is capped at 12pt, past which the labels no
+        // longer fit.
+        control.scalesTitleFont(textStyle: .caption1, pointSize: 11, maximumPointSize: 12)
         return control
     }()
-
-    /// 7 segments need a tighter font than body text. It scales with Dynamic
-    /// Type but is capped at 12pt, past which the labels no longer fit.
-    /// Title attributes hold a fixed font, so they're re-applied whenever the
-    /// text size changes.
-    private static func applyReminderSegmentFonts(to control: UISegmentedControl) {
-        let metrics = UIFontMetrics(forTextStyle: .caption1)
-        let traits = control.traitCollection
-        let small = metrics.scaledFont(for: .systemFont(ofSize: 11, weight: .regular), maximumPointSize: 12, compatibleWith: traits)
-        let smallBold = metrics.scaledFont(for: .systemFont(ofSize: 11, weight: .semibold), maximumPointSize: 12, compatibleWith: traits)
-        control.setTitleTextAttributes([.font: small], for: .normal)
-        control.setTitleTextAttributes([.font: smallBold], for: .selected)
-    }
 
     private let noteField: UITextField = {
         let field = ItemEditorViewController.makeFormTextField(placeholder: "Note (optional)")

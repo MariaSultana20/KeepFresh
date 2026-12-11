@@ -86,6 +86,9 @@ final class ItemsViewController: UIViewController {
         // Size each segment to its title: equal quarters clip "Expiring Soon"
         // while "All" and "Good" leave most of their width empty.
         control.apportionsSegmentWidthsByContent = true
+        // Grows with the user's text size (stock titles stay at 13pt), capped
+        // so the bar keeps its shape at accessibility sizes.
+        control.scalesTitleFont(textStyle: .footnote, pointSize: 13, maximumPointSize: 20)
         control.addTarget(self, action: #selector(statusFilterChanged), for: .valueChanged)
         return control
     }()
