@@ -17,7 +17,16 @@ enum ExpiryStatus: String, Codable, CaseIterable {
         }
     }
 
-    /// Translucent fill paired with `color` as the text, for status chips
+    /// For status text (badges, captions): `color`, except for "expiring
+    /// soon", whose bright orange is too faint as text in light mode.
+    var textColor: UIColor {
+        switch self {
+        case .expiringSoon: return AppTheme.Color.expiringSoonText
+        case .expired, .good: return color
+        }
+    }
+
+    /// Translucent fill paired with `textColor` as the text, for status chips
     /// and badges — the soft-tinted look rather than a solid pill. Lives
     /// here so the row and Item Details can't drift on how a badge is tinted.
     var softColor: UIColor {

@@ -227,7 +227,7 @@ final class ItemDetailsViewController: UIViewController {
         statusBadge.text = status.label
         statusBadge.accessibilityLabel = status.label
         statusBadge.backgroundColor = status.softColor
-        statusBadge.textColor = status.color
+        statusBadge.textColor = status.textColor
 
         rowsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         rowsStack.addArrangedSubview(DetailRow(
@@ -244,7 +244,7 @@ final class ItemDetailsViewController: UIViewController {
         rowsStack.addArrangedSubview(DetailRow(
             icon: "calendar.badge.clock", title: "Expiry Date",
             value: ItemDetailsViewController.dateFormatter.string(from: item.expiryDate),
-            detail: expiryText, detailColor: status.color
+            detail: expiryText, detailColor: status.textColor
         ))
         rowsStack.addArrangedSubview(DetailRow(icon: "tag", title: "Category", value: item.category))
         if let note = item.note, !note.isEmpty {

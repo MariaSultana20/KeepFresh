@@ -17,6 +17,13 @@ enum AppTheme {
         static let expired = UIColor(hex: 0xFF3B30)
         /// "Expiring soon" status color.
         static let expiringSoon = UIColor(hex: 0xFF9500)
+        /// "Expiring soon" for text. `expiringSoon` on its soft tint is
+        /// 1.8:1 in light mode, far below the 4.5:1 WCAG AA asks for small
+        /// text; this darker orange is 4.9:1 there. Dark Mode keeps the
+        /// bright orange, which already reads at 4.7:1 on the dark tint.
+        static let expiringSoonText = UIColor { traits in
+            traits.userInterfaceStyle == .dark ? expiringSoon : UIColor(hex: 0xA34700)
+        }
         /// "Good" status color (same hue as primary, kept distinct for clarity at call sites).
         static let good = primary
 
