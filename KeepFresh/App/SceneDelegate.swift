@@ -127,6 +127,14 @@ enum ScreenshotRouter {
             )
             return wrappedInNavigation(ItemEditorViewController(viewModel: viewModel))
 
+        case "newItem":
+            // The real Add flow: a host screen that presents the editor via
+            // AddItemCoordinator (so pushes like the category picker work),
+            // in Add mode with the seeded items' categories available.
+            return AddItemHostViewController(
+                repository: repository, notifications: notifications, productImages: productImages
+            )
+
         case "itemDetails":
             let details = ItemDetailsViewController(
                 item: seed[1], itemRepository: repository, notificationService: notifications,
@@ -206,5 +214,52 @@ enum ScreenshotRouter {
 
     private static func daysFromNow(_ days: Int) -> Date {
         Calendar.current.date(byAdding: .day, value: days, to: Date()) ?? Date()
+    }
+}
+
+/// Screenshot-mode-only host that presents the Add Item sheet through its
+/// real coordinator once on screen. Tapping the background re-presents it
+/// after a Save/Cancel, so the flow can be exercised repeatedly.
+@MainActor
+private final class AddItemHostViewController: UIViewController {
+
+    private let repository: ItemRepository
+    private let notifications: NotificationServiceProtocol
+    private let productImages: ProductImageServiceProtocol
+    private var coordinator: AddItemCoordinator?
+    private var hasPresented = false
+
+    init(repository: ItemRepository, notifications: NotificationServiceProtocol, productImages: ProductImageServiceProtocol) {
+        self.repository = repository
+        self.notifications = notifications
+        self.productImages = productImages
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = AppTheme.Color.background
+        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(presentEditor)))
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard !hasPresented else { return }
+        hasPresented = true
+        presentEditor()
+    }
+
+    @objc private func presentEditor() {
+        guard coordinator == nil else { return }
+        let coordinator = AddItemCoordinator(
+            presentingViewController: self, itemRepository: repository,
+            notificationService: notifications, productImageService: productImages
+        )
+        coordinator.onFinished = { [weak self] in self?.coordinator = nil }
+        self.coordinator = coordinator
+        coordinator.start()
     }
 }
