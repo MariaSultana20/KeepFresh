@@ -124,7 +124,7 @@ final class ItemsViewController: UIViewController {
         title: "Select All", style: .plain, target: self, action: #selector(toggleSelectAll)
     )
 
-    /// Destructive batch action in the bottom toolbar while selecting. Tinted
+    /// Destructive batch action shown in the nav bar while selecting. Tinted
     /// with the system destructive red and disabled until at least one row is
     /// selected.
     private lazy var deleteBarButton: UIBarButtonItem = {
@@ -158,8 +158,8 @@ final class ItemsViewController: UIViewController {
 
     /// The empty views hug their content, so they're wrapped in a full-size
     /// container that centres them for use as the collection's background.
-    private lazy var emptyBackground = Self.centering(emptyStateView)
-    private lazy var noResultsBackground = Self.centering(noResultsView)
+    private lazy var emptyBackground = emptyStateView.makeCenteredContainer()
+    private lazy var noResultsBackground = noResultsView.makeCenteredContainer()
 
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item.ID>!
@@ -336,22 +336,6 @@ final class ItemsViewController: UIViewController {
         }
     }
 
-    /// Wraps a content-hugging view in a full-size container that centres it
-    /// within the safe area — used so the compact empty states sit in the
-    /// middle of the collection's background rather than filling it.
-    private static func centering(_ view: UIView) -> UIView {
-        let container = UIView()
-        view.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(view)
-        NSLayoutConstraint.activate([
-            view.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-            view.centerYAnchor.constraint(equalTo: container.safeAreaLayoutGuide.centerYAnchor),
-            view.leadingAnchor.constraint(greaterThanOrEqualTo: container.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
-            view.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
-        ])
-        return container
-    }
-
     private func presentError(title: String, _ error: Error) {
         let alert = UIAlertController(title: title, message: error.localizedDescription, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
@@ -465,11 +449,13 @@ final class ItemsViewController: UIViewController {
         navigationItem.searchController = nil
         filterContainer.isHidden = true
         navigationItem.leftBarButtonItem = selectAllButton
-        navigationItem.rightBarButtonItem = cancelButton
-        // Batch Delete lives in the bottom toolbar, within thumb reach, rather
-        // than the nav bar — matching Mail/Photos' selection chrome.
-        toolbarItems = [.flexibleSpace(), deleteBarButton]
-        navigationController?.setToolbarHidden(false, animated: true)
+        // Cancel and the destructive batch Delete both live in the nav bar.
+        // A bottom toolbar would render behind this screen's tab bar (the
+        // Items tab sits in a tab bar controller), hiding Delete out of reach —
+        // so the selection actions stay up top where they're always tappable.
+        // Cancel keeps the trailing edge (its conventional spot); Delete sits
+        // just inside it.
+        navigationItem.rightBarButtonItems = [cancelButton, deleteBarButton]
         collectionView.selectItem(at: indexPath, animated: false, scrollPosition: [])
         updateSelectionUI()
     }
@@ -480,8 +466,8 @@ final class ItemsViewController: UIViewController {
             collectionView.deselectItem(at: indexPath, animated: false)
         }
         collectionView.isEditing = false
-        navigationController?.setToolbarHidden(true, animated: true)
         navigationItem.leftBarButtonItem = nil
+        navigationItem.rightBarButtonItems = nil
         navigationItem.rightBarButtonItem = filterBarButtonItem
         navigationItem.searchController = searchController
         title = "Items"
