@@ -15,10 +15,6 @@
 		12337AFA30C97CB500A5C9FF /* InMemoryProductImageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */; };
 		0D28BD4C817A279B4753A17F /* CategoryIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B65500185E65856E812FACC6 /* CategoryIconTests.swift */; };
 		F6D4F5381D7D9FCC517F501B /* ProductCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8B7546EC3B22CB3ACCC2CC6 /* ProductCatalogTests.swift */; };
-		123DFF5C30A709B700F2793E /* DECISIONS.md in Resources */ = {isa = PBXBuildFile; fileRef = 123DFF5830A709B700F2793E /* DECISIONS.md */; };
-		123DFF5D30A709B700F2793E /* STATUS.md in Resources */ = {isa = PBXBuildFile; fileRef = 123DFF5930A709B700F2793E /* STATUS.md */; };
-		123DFF5E30A709B700F2793E /* CLAUDE.md in Resources */ = {isa = PBXBuildFile; fileRef = 123DFF5730A709B700F2793E /* CLAUDE.md */; };
-		123DFF5F30A709B700F2793E /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 123DFF5B30A709B700F2793E /* README.md */; };
 		126AF1E642C11AE51F385866 /* KeepFreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 811571F99695DD56C317A6D8 /* KeepFreshTests.swift */; };
 		1671E9A3105CBD31ED668BD7 /* Item.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF0F73691E7D98BA0494B294 /* Item.swift */; };
 		17363902CDC10B4B173AD81B /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7327FF941AB6855F92F850EF /* NotificationService.swift */; };
@@ -478,10 +474,6 @@
 			files = (
 				A6655CBAE33E480AB995040E /* Assets.xcassets in Resources */,
 				121C87B23062BDF700737657 /* GoogleService-Info.plist in Resources */,
-				123DFF5C30A709B700F2793E /* DECISIONS.md in Resources */,
-				123DFF5D30A709B700F2793E /* STATUS.md in Resources */,
-				123DFF5E30A709B700F2793E /* CLAUDE.md in Resources */,
-				123DFF5F30A709B700F2793E /* README.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
