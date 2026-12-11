@@ -76,6 +76,19 @@ final class AdaptiveSegmentedControlTests: XCTestCase {
         XCTAssertEqual(control.menuButton.configuration?.title, "Status: Good")
         XCTAssertEqual(control.menuButton.accessibilityValue, "Good")
     }
+
+    // MARK: Menu images
+
+    func test_menuImages_attachToMatchingOptions_andSurviveSelection() {
+        let control = makeControl(width: 120)
+        let dot = UIImage(systemName: "circle.fill")
+        control.menuImages = [nil, dot, dot, dot]
+
+        control.selectFromUser(1)
+
+        let images = control.menuButton.menu?.children.map { ($0 as? UIAction)?.image }
+        XCTAssertEqual(images?.map { $0 != nil }, [false, true, true, true])
+    }
 }
 
 private final class EventRecorder: NSObject {

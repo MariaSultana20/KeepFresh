@@ -24,6 +24,12 @@ final class AdaptiveSegmentedControl: UIControl {
     /// True while the menu button stands in for the segments.
     private(set) var isShowingMenu = false
 
+    /// Optional image per option, shown beside its title in the menu
+    /// (segments stay text-only). Indexed like the titles.
+    var menuImages: [UIImage?] = [] {
+        didSet { updateMenuButton() }
+    }
+
     private let titles: [String]
     /// Names the choice on the menu button ("Status: Expiring Soon") and
     /// for VoiceOver.
@@ -115,8 +121,9 @@ final class AdaptiveSegmentedControl: UIControl {
     /// button's title. Called on every selection change, from either side.
     private func updateMenuButton() {
         let selected = selectedSegmentIndex
-        let actions = titles.enumerated().map { index, title in
-            UIAction(title: title, state: index == selected ? .on : .off) { [weak self] _ in
+        let actions = titles.enumerated().map { index, title -> UIAction in
+            let image = menuImages.indices.contains(index) ? menuImages[index] : nil
+            return UIAction(title: title, image: image, state: index == selected ? .on : .off) { [weak self] _ in
                 self?.selectFromUser(index)
             }
         }
