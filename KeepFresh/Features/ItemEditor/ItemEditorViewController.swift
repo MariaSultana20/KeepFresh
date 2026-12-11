@@ -142,16 +142,28 @@ final class ItemEditorViewController: UIViewController {
         var titles = ItemEditorViewController.reminderOptions.map { $0 == 0 ? "On day" : "\($0)d" }
         titles.append("Custom")
         let control = ReselectableSegmentedControl(items: titles)
-        // 7 segments need a tighter font to avoid crowding on small screens.
-        // Scales with Dynamic Type, but capped: past ~12pt the labels no
-        // longer fit seven equal segments on a 375pt-wide iPhone.
-        let metrics = UIFontMetrics(forTextStyle: .caption1)
-        let small = metrics.scaledFont(for: .systemFont(ofSize: 11, weight: .regular), maximumPointSize: 12)
-        let smallBold = metrics.scaledFont(for: .systemFont(ofSize: 11, weight: .semibold), maximumPointSize: 12)
-        control.setTitleTextAttributes([.font: small], for: .normal)
-        control.setTitleTextAttributes([.font: smallBold], for: .selected)
+        // Short "1d"…"30d" segments give their spare width to "On day" and
+        // "Custom", so seven segments fit a 375pt-wide iPhone.
+        control.apportionsSegmentWidthsByContent = true
+        Self.applyReminderSegmentFonts(to: control)
+        control.registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (control: ReselectableSegmentedControl, _) in
+            Self.applyReminderSegmentFonts(to: control)
+        }
         return control
     }()
+
+    /// 7 segments need a tighter font than body text. It scales with Dynamic
+    /// Type but is capped at 12pt, past which the labels no longer fit.
+    /// Title attributes hold a fixed font, so they're re-applied whenever the
+    /// text size changes.
+    private static func applyReminderSegmentFonts(to control: UISegmentedControl) {
+        let metrics = UIFontMetrics(forTextStyle: .caption1)
+        let traits = control.traitCollection
+        let small = metrics.scaledFont(for: .systemFont(ofSize: 11, weight: .regular), maximumPointSize: 12, compatibleWith: traits)
+        let smallBold = metrics.scaledFont(for: .systemFont(ofSize: 11, weight: .semibold), maximumPointSize: 12, compatibleWith: traits)
+        control.setTitleTextAttributes([.font: small], for: .normal)
+        control.setTitleTextAttributes([.font: smallBold], for: .selected)
+    }
 
     private let noteField: UITextField = {
         let field = ItemEditorViewController.makeFormTextField(placeholder: "Note (optional)")
@@ -414,9 +426,7 @@ final class ItemEditorViewController: UIViewController {
         control.setContentHuggingPriority(.required, for: .horizontal)
         control.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        let stack = UIStackView(arrangedSubviews: [label, control])
-        stack.axis = .horizontal
-        stack.alignment = .center
+        let stack = AdaptiveRowStack(arrangedSubviews: [label, control])
         stack.spacing = AppTheme.Spacing.md
         return stack
     }
@@ -892,11 +902,23 @@ private final class CategoryRowControl: UIControl {
         chevron.setContentHuggingPriority(.required, for: .horizontal)
         chevron.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        let stack = UIStackView(arrangedSubviews: [iconView, titleLabel, valueLabel, chevron])
+        let titleGroup = UIStackView(arrangedSubviews: [iconView, titleLabel])
+        titleGroup.alignment = .center
+        titleGroup.spacing = AppTheme.Spacing.md
+
+        // Title and value sit side by side, and stack (value below) at
+        // accessibility text sizes so the value is never cut to "C…".
+        let labels = AdaptiveRowStack(arrangedSubviews: [titleGroup, valueLabel])
+        labels.spacing = AppTheme.Spacing.md
+        labels.onAxisChange = { [valueLabel] isStacked in
+            valueLabel.textAlignment = isStacked ? .natural : .right
+            valueLabel.numberOfLines = isStacked ? 0 : 1
+        }
+
+        let stack = UIStackView(arrangedSubviews: [labels, chevron])
         stack.axis = .horizontal
         stack.alignment = .center
-        stack.spacing = AppTheme.Spacing.md
-        stack.setCustomSpacing(AppTheme.Spacing.sm, after: valueLabel)
+        stack.spacing = AppTheme.Spacing.sm
         stack.isUserInteractionEnabled = false
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
@@ -935,5 +957,39 @@ private final class CategoryRowControl: UIControl {
         accessibilityLabel = "Category"
         accessibilityValue = hasValue ? category : "None"
         accessibilityHint = "Opens a searchable list of categories."
+    }
+}
+
+/// Horizontal "label … value" row that stacks vertically (leading-aligned)
+/// at accessibility text sizes, as Settings does, so values aren't truncated.
+private final class AdaptiveRowStack: UIStackView {
+
+    /// Called with `true` when the row is stacked vertically.
+    var onAxisChange: ((Bool) -> Void)? {
+        didSet { updateAxis() }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (stack: AdaptiveRowStack, _) in
+            stack.updateAxis()
+        }
+        updateAxis()
+    }
+
+    convenience init(arrangedSubviews views: [UIView]) {
+        self.init(frame: .zero)
+        views.forEach(addArrangedSubview)
+    }
+
+    required init(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    private func updateAxis() {
+        let isStacked = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        axis = isStacked ? .vertical : .horizontal
+        alignment = isStacked ? .leading : .center
+        onAxisChange?(isStacked)
     }
 }
