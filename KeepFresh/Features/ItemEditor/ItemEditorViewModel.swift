@@ -48,6 +48,10 @@ final class ItemEditorViewModel {
     var isEditing: Bool { existingItem != nil }
     var navigationTitle: String { isEditing ? "Edit Item" : "Add Item" }
     var saveButtonTitle: String { isEditing ? "Save Changes" : "Add Item" }
+    /// Add mode starts with the cursor in Name so the user can type
+    /// straight away. Edit mode doesn't: the user often only wants to
+    /// change a date, and a keyboard would cover half the form.
+    var shouldAutoFocusName: Bool { !isEditing }
 
     /// Initial field values to populate the form with — the existing item's
     /// values in Edit mode, sensible defaults in Add mode (today's date,

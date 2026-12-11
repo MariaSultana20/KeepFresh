@@ -14,6 +14,19 @@ final class ItemEditorViewModelTests: XCTestCase {
         Date().addingTimeInterval(TimeInterval(daysFromNow) * 86_400)
     }
 
+    // MARK: - Focus
+
+    func test_shouldAutoFocusName_isTrueInAddMode() {
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
+        XCTAssertTrue(viewModel.shouldAutoFocusName)
+    }
+
+    func test_shouldAutoFocusName_isFalseInEditMode() {
+        let item = Item(name: "Milk", category: "Dairy", quantity: 1, unit: .liter, purchaseDate: nil, expiryDate: expiryDate(), reminderDaysBefore: 1)
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService(), existingItem: item)
+        XCTAssertFalse(viewModel.shouldAutoFocusName)
+    }
+
     // MARK: - Validation
 
     func test_validate_emptyName_producesNameError() {

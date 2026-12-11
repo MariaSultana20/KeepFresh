@@ -24,6 +24,9 @@ final class ItemEditorViewController: UIViewController {
     private var cancellables = Set<AnyCancellable>()
     private let feedbackGenerator = UINotificationFeedbackGenerator()
     private var keyboardHelper: KeyboardAvoidingScrollHelper?
+    /// One-shot: auto-focus Name only on the first appearance, not when
+    /// coming back from a pushed screen (e.g. the category picker).
+    private var hasAutoFocused = false
 
     private var selectedUnit: Item.Unit
     /// Days value stored when the Custom segment is active.
@@ -191,6 +194,18 @@ final class ItemEditorViewController: UIViewController {
         updateUnitButton()
         updateSaveButtonEnabled()
         updateReminderAvailability()
+    }
+
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        // viewIsAppearing (not viewDidLoad/viewWillAppear): the view is in
+        // the window by now, so becomeFirstResponder sticks and the keyboard
+        // slides up together with the sheet.
+        guard !hasAutoFocused else { return }
+        hasAutoFocused = true
+        if viewModel.shouldAutoFocusName {
+            nameField.becomeFirstResponder()
+        }
     }
 
     private func populateInitialValues() {
