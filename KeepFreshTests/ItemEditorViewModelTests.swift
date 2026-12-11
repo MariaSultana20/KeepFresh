@@ -27,6 +27,39 @@ final class ItemEditorViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.shouldAutoFocusName)
     }
 
+    // MARK: - Quantity stepper
+
+    private func makeAddViewModel() -> ItemEditorViewModel {
+        ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService())
+    }
+
+    func test_steppedQuantity_incrementAddsOne() {
+        XCTAssertEqual(makeAddViewModel().steppedQuantity(fromText: "2", direction: 1), 3)
+    }
+
+    func test_steppedQuantity_decrementSubtractsOne() {
+        XCTAssertEqual(makeAddViewModel().steppedQuantity(fromText: "3", direction: -1), 2)
+    }
+
+    func test_steppedQuantity_decrementNeverGoesBelowOne() {
+        XCTAssertEqual(makeAddViewModel().steppedQuantity(fromText: "1", direction: -1), 1)
+        XCTAssertEqual(makeAddViewModel().steppedQuantity(fromText: "1.5", direction: -1), 1)
+    }
+
+    func test_steppedQuantity_keepsFraction() {
+        XCTAssertEqual(makeAddViewModel().steppedQuantity(fromText: "2.5", direction: 1), 3.5)
+    }
+
+    func test_steppedQuantity_invalidOrEmptyTextBecomesOne() {
+        XCTAssertEqual(makeAddViewModel().steppedQuantity(fromText: "", direction: 1), 1)
+        XCTAssertEqual(makeAddViewModel().steppedQuantity(fromText: "abc", direction: -1), 1)
+        XCTAssertEqual(makeAddViewModel().steppedQuantity(fromText: "0", direction: 1), 1)
+    }
+
+    func test_steppedQuantity_clampsAtUpperBound() {
+        XCTAssertEqual(makeAddViewModel().steppedQuantity(fromText: "999", direction: 1), 999)
+    }
+
     // MARK: - Validation
 
     func test_validate_emptyName_producesNameError() {

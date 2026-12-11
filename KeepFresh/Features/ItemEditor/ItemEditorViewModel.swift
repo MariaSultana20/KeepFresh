@@ -104,6 +104,23 @@ final class ItemEditorViewModel {
         daysBefore <= maxReminderDaysBefore(purchaseDate: purchaseDate, expiryDate: expiryDate, calendar: calendar)
     }
 
+    /// Quantity range the stepper moves within. Typing can still enter a
+    /// fraction (0.5 kg); the stepper just never steps below 1.
+    static let quantityStepperRange: ClosedRange<Double> = 1...999
+
+    /// The quantity after one stepper tap: `direction` > 0 adds 1, < 0
+    /// subtracts 1. Keeps any fraction (2.5 → 3.5), clamps to
+    /// `quantityStepperRange`, and treats empty/invalid text as 1 so the
+    /// first tap always lands on a sensible number.
+    func steppedQuantity(fromText text: String, direction: Int) -> Double {
+        let range = Self.quantityStepperRange
+        guard let current = Double(text.trimmingCharacters(in: .whitespaces)), current > 0 else {
+            return range.lowerBound
+        }
+        let step: Double = direction > 0 ? 1 : (direction < 0 ? -1 : 0)
+        return min(range.upperBound, max(range.lowerBound, current + step))
+    }
+
     func validate(name: String, category: String, quantityText: String, expiryDate: Date?) -> ItemFormValidation {
         var result = ItemFormValidation()
 

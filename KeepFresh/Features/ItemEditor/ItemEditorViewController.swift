@@ -27,6 +27,8 @@ final class ItemEditorViewController: UIViewController {
     /// One-shot: auto-focus Name only on the first appearance, not when
     /// coming back from a pushed screen (e.g. the category picker).
     private var hasAutoFocused = false
+    /// Stepper value before the latest tap, to tell + from −.
+    private var lastStepperValue: Double = 1
 
     private var selectedUnit: Item.Unit
     /// Days value stored when the Custom segment is active.
@@ -97,6 +99,16 @@ final class ItemEditorViewController: UIViewController {
         field.text = "1"
         field.accessibilityIdentifier = "item-quantity-field"
         return field
+    }()
+
+    private let quantityStepper: UIStepper = {
+        let stepper = UIStepper()
+        stepper.minimumValue = ItemEditorViewModel.quantityStepperRange.lowerBound
+        stepper.maximumValue = ItemEditorViewModel.quantityStepperRange.upperBound
+        stepper.stepValue = 1
+        stepper.accessibilityIdentifier = "item-quantity-stepper"
+        stepper.accessibilityLabel = "Quantity"
+        return stepper
     }()
 
     private lazy var unitButton: UIButton = {
@@ -192,6 +204,7 @@ final class ItemEditorViewController: UIViewController {
 
         [nameField, categoryField, quantityField, noteField].forEach { $0.delegate = self }
         updateUnitButton()
+        syncStepperToQuantityText()
         updateSaveButtonEnabled()
         updateReminderAvailability()
     }
@@ -238,12 +251,14 @@ final class ItemEditorViewController: UIViewController {
         categoryField.rightView = categoryPickerButton
         categoryField.rightViewMode = .always
 
-        let quantityRow = UIStackView(arrangedSubviews: [quantityField, unitButton])
+        let quantityRow = UIStackView(arrangedSubviews: [quantityField, unitButton, quantityStepper])
         quantityRow.axis = .horizontal
         quantityRow.alignment = .center
         quantityRow.spacing = AppTheme.Spacing.sm
         unitButton.setContentHuggingPriority(.required, for: .horizontal)
         unitButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+        quantityStepper.setContentHuggingPriority(.required, for: .horizontal)
+        quantityStepper.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         // The 7-segment control gets almost the full card width (it's
         // tight on a 375pt phone); its captions line up with other rows.
@@ -453,6 +468,8 @@ final class ItemEditorViewController: UIViewController {
 
     private func bindActions() {
         categoryPickerButton.addTarget(self, action: #selector(categoryPickerTapped), for: .touchUpInside)
+        quantityStepper.addTarget(self, action: #selector(quantityStepperChanged), for: .valueChanged)
+        quantityField.addTarget(self, action: #selector(syncStepperToQuantityText), for: .editingChanged)
         reminderControl.addTarget(self, action: #selector(reminderSegmentChanged), for: .valueChanged)
         // Re-tapping the already-selected Custom segment reopens the editor —
         // stock .valueChanged doesn't fire when the selection doesn't change.
@@ -477,7 +494,7 @@ final class ItemEditorViewController: UIViewController {
                 self.navigationItem.leftBarButtonItem?.isEnabled = !isLoading
                 if !isLoading { self.updateSaveButtonEnabled() }
                 [self.nameField, self.categoryField, self.quantityField, self.noteField].forEach { $0.isEnabled = !isLoading }
-                [self.categoryPickerButton, self.unitButton, self.purchaseDatePicker, self.expiryDatePicker, self.reminderControl]
+                [self.categoryPickerButton, self.unitButton, self.quantityStepper, self.purchaseDatePicker, self.expiryDatePicker, self.reminderControl]
                     .forEach { $0.isEnabled = !isLoading }
             }
             .store(in: &cancellables)
@@ -561,6 +578,28 @@ final class ItemEditorViewController: UIViewController {
         categoryErrorLabel.isHidden = validation.categoryError == nil
         quantityErrorLabel.text = validation.quantityError
         quantityErrorLabel.isHidden = validation.quantityError == nil
+    }
+
+    // MARK: Quantity stepper
+
+    /// The stepper's own value only tells us the direction of the tap; the
+    /// new quantity comes from the text, so fractions survive (2.5 → 3.5).
+    @objc private func quantityStepperChanged() {
+        let direction = quantityStepper.value > lastStepperValue ? 1 : -1
+        let quantity = viewModel.steppedQuantity(fromText: quantityField.text ?? "", direction: direction)
+        quantityField.text = Self.quantityText(for: quantity)
+        syncStepperToQuantityText()
+        quantityErrorLabel.isHidden = true
+        formValuesChanged()
+    }
+
+    /// Keeps the stepper's value (and so its −/+ enabled states at the
+    /// range ends) in step with whatever is typed in the field.
+    @objc private func syncStepperToQuantityText() {
+        let range = ItemEditorViewModel.quantityStepperRange
+        let typed = Double(quantityField.text ?? "") ?? range.lowerBound
+        quantityStepper.value = min(range.upperBound, max(range.lowerBound, typed))
+        lastStepperValue = quantityStepper.value
     }
 
     // MARK: Unit picker
