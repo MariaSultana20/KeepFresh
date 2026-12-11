@@ -44,6 +44,9 @@ final class ItemEditorViewModel {
     /// place that owns presenting *and* dismissing this modal, matching
     /// `AddItemCoordinator`'s own doc comment.
     var onCancel: (() -> Void)?
+    /// Set by the coordinator; called with the current category when the
+    /// user taps the Category row, to push the category picker.
+    var onChooseCategory: ((String) -> Void)?
 
     var isEditing: Bool { existingItem != nil }
     var navigationTitle: String { isEditing ? "Edit Item" : "Add Item" }

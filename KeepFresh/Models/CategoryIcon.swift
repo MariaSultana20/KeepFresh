@@ -17,12 +17,23 @@ import UIKit
 enum CategoryIcon {
 
     /// Category names offered by the Item Editor's picker, in display order.
-    /// "Other" is a picker affordance for free-typed text, not a stored value.
+    /// Anything else is a user-created category (see `CategoryPickerViewModel`),
+    /// shown with the generic "Other" icon unless an alias below matches.
     static let presetCategories = [
         "Dairy", "Bakery", "Meat & Seafood", "Frozen", "Beverages", "Pantry",
         "Snacks", "Baby", "Pet", "Medicine", "Cosmetics", "Personal Care",
-        "Household", "Other",
+        "Household",
     ]
+
+    /// The preset that `text` names or is a known alias of ("meat" →
+    /// "Meat & Seafood", "TOILETRIES" → "Personal Care"), or nil when it
+    /// matches no preset. Lets the picker suggest the right preset for a
+    /// search instead of the user creating a near-duplicate.
+    static func presetMatching(_ text: String) -> String? {
+        let key = assetKey(for: text)
+        guard key != "Other" else { return nil }
+        return presetCategories.first { assetKey(for: $0) == key }
+    }
 
     /// Asset catalog name (e.g. "Categories/Frozen") for a category's icon.
     static func assetName(for category: String) -> String {

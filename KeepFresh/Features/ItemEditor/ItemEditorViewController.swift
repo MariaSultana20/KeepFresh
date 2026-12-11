@@ -76,21 +76,10 @@ final class ItemEditorViewController: UIViewController {
         return field
     }()
 
-    private let categoryField: UITextField = {
-        let field = ItemEditorViewController.makeFormTextField(placeholder: "Category (e.g. Dairy)")
-        field.autocapitalizationType = .words
-        field.clearButtonMode = .never
-        return field
-    }()
-
-    private let categoryPickerButton: UIButton = {
-        let button = UIButton(type: .system)
-        button.setImage(UIImage(systemName: "chevron.down"), for: .normal)
-        button.tintColor = AppTheme.Color.textSecondary
-        button.frame = CGRect(x: 0, y: 0, width: 44, height: 44)
-        button.accessibilityLabel = "Choose a category"
-        return button
-    }()
+    /// Opens the searchable category picker (pushed by the coordinator).
+    private let categoryRow = CategoryRowControl()
+    /// The chosen category; the row only displays it.
+    private var selectedCategory = ""
 
     private let quantityField: UITextField = {
         let field = ItemEditorViewController.makeFormTextField(placeholder: "Quantity")
@@ -202,7 +191,7 @@ final class ItemEditorViewController: UIViewController {
         bindViewModel()
         keyboardHelper = KeyboardAvoidingScrollHelper(scrollView: scrollView, hostView: view)
 
-        [nameField, categoryField, quantityField, noteField].forEach { $0.delegate = self }
+        [nameField, quantityField, noteField].forEach { $0.delegate = self }
         updateUnitButton()
         syncStepperToQuantityText()
         updateSaveButtonEnabled()
@@ -223,7 +212,8 @@ final class ItemEditorViewController: UIViewController {
 
     private func populateInitialValues() {
         nameField.text = viewModel.initialName
-        categoryField.text = viewModel.initialCategory
+        selectedCategory = viewModel.initialCategory
+        categoryRow.category = selectedCategory
         quantityField.text = ItemEditorViewController.quantityText(for: viewModel.initialQuantity)
         purchaseDatePicker.date = viewModel.initialPurchaseDate
         expiryDatePicker.date = viewModel.initialExpiryDate
@@ -248,9 +238,6 @@ final class ItemEditorViewController: UIViewController {
     /// hairlines — the look of Settings/Reminders forms without moving the
     /// whole screen onto a table/collection view.
     private func layout() {
-        categoryField.rightView = categoryPickerButton
-        categoryField.rightViewMode = .always
-
         let quantityRow = UIStackView(arrangedSubviews: [quantityField, unitButton, quantityStepper])
         quantityRow.axis = .horizontal
         quantityRow.alignment = .center
@@ -275,7 +262,7 @@ final class ItemEditorViewController: UIViewController {
         let contentStack = UIStackView(arrangedSubviews: [
             makeSection(
                 header: "Item",
-                rows: [makeRow(nameField, fillsHeight: true), makeRow(categoryField, fillsHeight: true)],
+                rows: [makeRow(nameField, fillsHeight: true), makeRow(categoryRow, fillsHeight: true, horizontalInset: 0)],
                 footer: [nameErrorLabel, categoryErrorLabel]
             ),
             makeSection(header: "Amount", rows: [makeRow(quantityRow)], footer: [quantityErrorLabel]),
@@ -467,7 +454,7 @@ final class ItemEditorViewController: UIViewController {
     // MARK: Actions
 
     private func bindActions() {
-        categoryPickerButton.addTarget(self, action: #selector(categoryPickerTapped), for: .touchUpInside)
+        categoryRow.addTarget(self, action: #selector(categoryRowTapped), for: .touchUpInside)
         quantityStepper.addTarget(self, action: #selector(quantityStepperChanged), for: .valueChanged)
         quantityField.addTarget(self, action: #selector(syncStepperToQuantityText), for: .editingChanged)
         reminderControl.addTarget(self, action: #selector(reminderSegmentChanged), for: .valueChanged)
@@ -480,7 +467,7 @@ final class ItemEditorViewController: UIViewController {
         expiryDatePicker.addTarget(self, action: #selector(formValuesChanged), for: .valueChanged)
         expiryDatePicker.addTarget(self, action: #selector(reminderBoundsChanged), for: .valueChanged)
         purchaseDatePicker.addTarget(self, action: #selector(reminderBoundsChanged), for: .valueChanged)
-        [nameField, categoryField, quantityField].forEach {
+        [nameField, quantityField].forEach {
             $0.addTarget(self, action: #selector(formValuesChanged), for: .editingChanged)
         }
     }
@@ -493,8 +480,8 @@ final class ItemEditorViewController: UIViewController {
                 self.navigationItem.rightBarButtonItem = isLoading ? self.loadingBarButtonItem : self.saveBarButtonItem
                 self.navigationItem.leftBarButtonItem?.isEnabled = !isLoading
                 if !isLoading { self.updateSaveButtonEnabled() }
-                [self.nameField, self.categoryField, self.quantityField, self.noteField].forEach { $0.isEnabled = !isLoading }
-                [self.categoryPickerButton, self.unitButton, self.quantityStepper, self.purchaseDatePicker, self.expiryDatePicker, self.reminderControl]
+                [self.nameField, self.quantityField, self.noteField].forEach { $0.isEnabled = !isLoading }
+                [self.categoryRow, self.unitButton, self.quantityStepper, self.purchaseDatePicker, self.expiryDatePicker, self.reminderControl]
                     .forEach { $0.isEnabled = !isLoading }
             }
             .store(in: &cancellables)
@@ -531,7 +518,7 @@ final class ItemEditorViewController: UIViewController {
     private func currentValidation() -> ItemFormValidation {
         viewModel.validate(
             name: nameField.text ?? "",
-            category: categoryField.text ?? "",
+            category: selectedCategory,
             quantityText: quantityField.text ?? "",
             expiryDate: expiryDatePicker.date
         )
@@ -561,7 +548,7 @@ final class ItemEditorViewController: UIViewController {
         }
         viewModel.save(
             name: nameField.text ?? "",
-            category: categoryField.text ?? "",
+            category: selectedCategory,
             quantity: Double(quantityField.text ?? "") ?? 1,
             unit: selectedUnit,
             purchaseDate: purchaseDatePicker.date,
@@ -616,31 +603,17 @@ final class ItemEditorViewController: UIViewController {
 
     // MARK: Category picker
 
-    @objc private func categoryPickerTapped() {
+    @objc private func categoryRowTapped() {
         view.endEditing(true)
-        let sheet = UIAlertController(title: "Category", message: nil, preferredStyle: .actionSheet)
-        for category in CategoryIcon.presetCategories {
-            sheet.addAction(UIAlertAction(title: category, style: .default) { [weak self] _ in
-                self?.categoryChosen(category)
-            })
-        }
-        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        // iPad presents action sheets as a popover and needs an anchor, or
-        // this crashes — full-screen phone presentation ignores it.
-        sheet.popoverPresentationController?.sourceView = categoryPickerButton
-        sheet.popoverPresentationController?.sourceRect = categoryPickerButton.bounds
-        present(sheet, animated: true)
+        viewModel.onChooseCategory?(selectedCategory)
     }
 
-    private func categoryChosen(_ category: String) {
-        if category == "Other" {
-            // Leave the field empty for free text rather than literally
-            // filling in the word "Other" as the category name.
-            categoryField.text = ""
-            categoryField.becomeFirstResponder()
-        } else {
-            categoryField.text = category
-        }
+    /// Called by the coordinator once the user picks (or creates) a
+    /// category in the picker.
+    func setCategory(_ category: String) {
+        selectedCategory = category
+        categoryRow.category = category
+        categoryErrorLabel.isHidden = true
         updateSaveButtonEnabled()
     }
 
@@ -762,8 +735,6 @@ final class ItemEditorViewController: UIViewController {
 extension ItemEditorViewController: UITextFieldDelegate {
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
         if textField === nameField {
-            categoryField.becomeFirstResponder()
-        } else if textField === categoryField {
             quantityField.becomeFirstResponder()
         } else if textField === quantityField {
             noteField.becomeFirstResponder()
@@ -804,5 +775,94 @@ final class ReselectableSegmentedControl: UISegmentedControl {
         if tappedIndex == previousIndex, selectedSegmentIndex == previousIndex {
             onSegmentReselected?(tappedIndex)
         }
+    }
+}
+
+/// The Category row of the form: icon, the chosen name (or a "Choose"
+/// placeholder) and a disclosure chevron, like a Settings row that pushes
+/// a list. The whole row is one 44pt+ tap target and one VoiceOver button.
+private final class CategoryRowControl: UIControl {
+
+    var category: String = "" {
+        didSet { update() }
+    }
+
+    private let iconView = UIImageView()
+    private let titleLabel = UILabel()
+    private let valueLabel = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+
+        iconView.contentMode = .scaleAspectFit
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            iconView.widthAnchor.constraint(equalToConstant: 28),
+            iconView.heightAnchor.constraint(equalToConstant: 28),
+        ])
+
+        titleLabel.text = "Category"
+        titleLabel.font = AppTheme.Font.body()
+        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.textColor = AppTheme.Color.textPrimary
+        titleLabel.setContentHuggingPriority(.required, for: .horizontal)
+        titleLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        valueLabel.font = AppTheme.Font.body()
+        valueLabel.adjustsFontForContentSizeCategory = true
+        valueLabel.textAlignment = .right
+        valueLabel.lineBreakMode = .byTruncatingTail
+
+        let chevron = UIImageView(image: UIImage(
+            systemName: "chevron.right",
+            withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium)
+        ))
+        chevron.tintColor = .tertiaryLabel
+        chevron.setContentHuggingPriority(.required, for: .horizontal)
+        chevron.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        let stack = UIStackView(arrangedSubviews: [iconView, titleLabel, valueLabel, chevron])
+        stack.axis = .horizontal
+        stack.alignment = .center
+        stack.spacing = AppTheme.Spacing.md
+        stack.setCustomSpacing(AppTheme.Spacing.sm, after: valueLabel)
+        stack.isUserInteractionEnabled = false
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: AppTheme.Spacing.lg),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -AppTheme.Spacing.lg),
+            stack.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: AppTheme.Spacing.sm),
+            stack.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -AppTheme.Spacing.sm),
+            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        accessibilityIdentifier = "item-category-row"
+        update()
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isHighlighted: Bool {
+        didSet { backgroundColor = isHighlighted ? .systemFill : .clear }
+    }
+
+    override var isEnabled: Bool {
+        didSet { alpha = isEnabled ? 1 : 0.5 }
+    }
+
+    private func update() {
+        let hasValue = !category.isEmpty
+        valueLabel.text = hasValue ? category : "Choose"
+        valueLabel.textColor = hasValue ? AppTheme.Color.textSecondary : .placeholderText
+        iconView.image = hasValue ? CategoryIcon.image(for: category) : UIImage(systemName: "square.grid.2x2")
+        iconView.tintColor = AppTheme.Color.textSecondary
+        accessibilityLabel = "Category"
+        accessibilityValue = hasValue ? category : "None"
+        accessibilityHint = "Opens a searchable list of categories."
     }
 }

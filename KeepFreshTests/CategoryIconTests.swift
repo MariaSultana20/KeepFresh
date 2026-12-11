@@ -12,6 +12,23 @@ final class CategoryIconTests: XCTestCase {
         }
     }
 
+    func testGenericFallbackIconIsBundled() {
+        XCTAssertNotNil(UIImage(named: "Categories/Other"))
+    }
+
+    func testPresetMatchingResolvesNamesAndAliases() {
+        XCTAssertEqual(CategoryIcon.presetMatching("dairy"), "Dairy")
+        XCTAssertEqual(CategoryIcon.presetMatching(" Meat "), "Meat & Seafood")
+        XCTAssertEqual(CategoryIcon.presetMatching("drinks"), "Beverages")
+        XCTAssertEqual(CategoryIcon.presetMatching("Toiletries"), "Personal Care")
+    }
+
+    func testPresetMatchingIsNilForUnknownText() {
+        XCTAssertNil(CategoryIcon.presetMatching("Spices"))
+        XCTAssertNil(CategoryIcon.presetMatching(""))
+        XCTAssertNil(CategoryIcon.presetMatching("Other"))
+    }
+
     func testMatchingIgnoresCaseAndWhitespace() {
         XCTAssertEqual(CategoryIcon.assetName(for: "  frozen \n"), "Categories/Frozen")
         XCTAssertEqual(CategoryIcon.assetName(for: "MEAT & SEAFOOD"), "Categories/MeatSeafood")

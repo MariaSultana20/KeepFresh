@@ -35,6 +35,9 @@ final class AddItemCoordinator {
     /// both Save and Cancel — see the commit that added this comment.
     var onFinished: (() -> Void)?
 
+    private weak var navigationController: UINavigationController?
+    private weak var editorViewController: ItemEditorViewController?
+
     init(
         presentingViewController: UIViewController,
         itemRepository: ItemRepository,
@@ -64,7 +67,25 @@ final class AddItemCoordinator {
         }
         let editorViewController = ItemEditorViewController(viewModel: viewModel)
         let navigationController = UINavigationController(rootViewController: editorViewController)
+        viewModel.onChooseCategory = { [weak self] current in
+            self?.showCategoryPicker(current: current)
+        }
+        self.navigationController = navigationController
+        self.editorViewController = editorViewController
         presentingViewController?.present(navigationController, animated: true)
+    }
+
+    /// Pushes the searchable category picker inside the modal's own stack
+    /// (back returns to the form); picking pops and fills the form.
+    private func showCategoryPicker(current: String) {
+        let pickerViewModel = CategoryPickerViewModel(itemRepository: itemRepository, selectedCategory: current)
+        let picker = CategoryPickerViewController(viewModel: pickerViewModel)
+        picker.onSelect = { [weak self] category in
+            guard let self else { return }
+            editorViewController?.setCategory(category)
+            navigationController?.popViewController(animated: true)
+        }
+        navigationController?.pushViewController(picker, animated: true)
     }
 
     /// Single exit path for both Save and Cancel. Dismisses first, runs
