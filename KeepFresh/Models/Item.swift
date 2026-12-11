@@ -36,10 +36,10 @@ struct Item: Identifiable, Equatable, Codable {
     var note: String?
     var reminderDaysBefore: Int
     var notificationIdentifiers: [String]
-    /// Optional product photo bytes (JPEG/PNG), fetched automatically from
-    /// Open Food Facts by name when the item is saved. Nil when no match was
-    /// found or the device was offline — the UI then falls back to the
-    /// generic per-category SF Symbol (see `CategoryIcon`). Persisted off the
+    /// Optional product picture bytes (PNG), resolved from the item's name
+    /// against the bundled product catalog when the item is saved (see
+    /// `BundledProductImageService`). Nil when the name matches no catalog
+    /// product — the UI then shows the category icon (see `CategoryIcon`). Persisted off the
     /// main SwiftData store file via `.externalStorage` on `ItemEntity`.
     var imageData: Data?
     var createdAt: Date

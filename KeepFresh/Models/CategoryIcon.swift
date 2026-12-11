@@ -1,33 +1,56 @@
 import UIKit
 
-/// Maps an item's category to a generic SF Symbol — the "generic icon per
-/// category" decision (not a user-uploaded photo): the mockup's own "Add
-/// Manually" form never actually collects a photo either, so there's
-/// nothing to capture, store, or display beyond this. Same shape as
-/// `ExpiryStatus`'s `color`/`label` — a pure mapping from a domain value to
-/// its UI representation, kept here rather than duplicated at each call
-/// site (`ItemRowView`, `ItemDetailsViewController`).
+/// The app's preset item categories and the generic picture shown for each
+/// — a colorful Microsoft Fluent Emoji 3D icon (MIT-licensed, bundled in
+/// `Assets.xcassets/Categories`, fetched by `scripts/fetch-category-icons.sh`).
+/// Shown whenever an item has no product-specific image of its own, so every
+/// row still reads at a glance ("that's a frozen thing", "that's medicine").
 ///
-/// Covers Item Editor's preset category list (see
-/// `ItemEditorViewController.presetCategories`); anything else, including
-/// a free-typed category, falls back to a generic box rather than showing
-/// nothing. Matching is case/whitespace-insensitive so "Dairy " and
-/// "dairy" resolve to the same icon even though the category field itself
-/// doesn't normalize those yet (see the accompanying review's tech-debt
-/// note on that).
+/// A pure mapping from a domain value to its UI representation, kept here
+/// rather than duplicated at each call site (`ItemRowView`,
+/// `ItemDetailsViewController`, the Item Editor's category picker).
+///
+/// Matching is case/whitespace-insensitive and accepts a few common aliases
+/// ("meat", "toiletries", "pets"), so a free-typed category still gets the
+/// right icon. Anything unrecognized falls back to the generic package icon
+/// rather than showing nothing.
 enum CategoryIcon {
-    static func symbolName(for category: String) -> String {
+
+    /// Category names offered by the Item Editor's picker, in display order.
+    /// "Other" is a picker affordance for free-typed text, not a stored value.
+    static let presetCategories = [
+        "Dairy", "Bakery", "Meat & Seafood", "Frozen", "Beverages", "Pantry",
+        "Snacks", "Baby", "Pet", "Medicine", "Cosmetics", "Personal Care",
+        "Household", "Other",
+    ]
+
+    /// Asset catalog name (e.g. "Categories/Frozen") for a category's icon.
+    static func assetName(for category: String) -> String {
+        "Categories/" + assetKey(for: category)
+    }
+
+    /// The category's bundled icon, or a generic SF Symbol if the asset is
+    /// somehow missing from the bundle (never expected in a normal build).
+    static func image(for category: String) -> UIImage? {
+        UIImage(named: assetName(for: category)) ?? UIImage(systemName: "shippingbox.fill")
+    }
+
+    private static func assetKey(for category: String) -> String {
         switch normalized(category) {
-        case "dairy": return "drop.fill"
-        case "bakery": return "birthday.cake.fill"
-        case "beverages": return "cup.and.saucer.fill"
-        case "pantry": return "cabinet.fill"
-        case "snacks": return "bag.fill"
-        case "frozen": return "snowflake"
-        case "cosmetics": return "sparkles"
-        case "medicine": return "cross.case.fill"
-        case "household": return "house.fill"
-        default: return "shippingbox.fill"
+        case "dairy", "dairy & eggs", "eggs": return "Dairy"
+        case "bakery", "bread": return "Bakery"
+        case "meat & seafood", "meat and seafood", "meat", "seafood", "fish", "deli": return "MeatSeafood"
+        case "frozen", "frozen food", "frozen foods": return "Frozen"
+        case "beverages", "beverage", "drinks": return "Beverages"
+        case "pantry", "canned", "canned food", "condiments": return "Pantry"
+        case "snacks", "snack", "sweets": return "Snacks"
+        case "baby", "baby care", "baby food": return "Baby"
+        case "pet", "pets", "pet food", "pet care": return "Pet"
+        case "medicine", "medicines", "pharmacy", "health": return "Medicine"
+        case "cosmetics", "makeup", "beauty", "skincare", "skin care": return "Cosmetics"
+        case "personal care", "toiletries", "hygiene": return "PersonalCare"
+        case "household", "cleaning": return "Household"
+        default: return "Other"
         }
     }
 

@@ -16,10 +16,6 @@ import UIKit
 /// belong to Items/Item Details (a separate, bigger commit).
 final class ItemEditorViewController: UIViewController {
 
-    private static let presetCategories = [
-        "Dairy", "Bakery", "Beverages", "Pantry", "Snacks",
-        "Frozen", "Cosmetics", "Medicine", "Household", "Other",
-    ]
     private static let reminderOptions = [0, 1, 3, 7, 14, 30]
     /// Index of the Custom segment (always one past the last preset).
     private static var customSegmentIndex: Int { reminderOptions.count }
@@ -450,7 +446,7 @@ final class ItemEditorViewController: UIViewController {
     @objc private func categoryPickerTapped() {
         view.endEditing(true)
         let sheet = UIAlertController(title: "Category", message: nil, preferredStyle: .actionSheet)
-        for category in ItemEditorViewController.presetCategories {
+        for category in CategoryIcon.presetCategories {
             sheet.addAction(UIAlertAction(title: category, style: .default) { [weak self] _ in
                 self?.categoryChosen(category)
             })

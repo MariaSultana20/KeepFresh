@@ -163,11 +163,14 @@ final class ItemEditorViewModel {
 
         Task {
             defer { isLoading = false }
-            // Best-effort relevant product photo from Open Food Facts. A miss
-            // (no match, offline, timeout) leaves imageData as-is, and the UI
-            // falls back to the per-category SF Symbol — never an error.
+            // Generic picture of the product, matched by name. A miss keeps
+            // the item's existing picture, unless the item was renamed: that
+            // picture showed the old product, so drop it and let the UI fall
+            // back to the category icon. Never an error.
             if let fetchedImageData = await productImageService.imageData(forProductNamed: item.name) {
                 item.imageData = fetchedImageData
+            } else if let existingItem, existingItem.name.caseInsensitiveCompare(item.name) != .orderedSame {
+                item.imageData = nil
             }
             item.notificationIdentifiers = await notificationService.reschedule(for: item)
             do {

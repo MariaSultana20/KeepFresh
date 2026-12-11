@@ -8,7 +8,7 @@ import Foundation
 /// Deliberately returns `Data?` and never throws: a missing photo is not a
 /// user-facing error. When the lookup finds nothing (no match, offline, a
 /// timeout, a decode failure), the caller simply leaves the item without a
-/// photo and the UI falls back to the generic per-category SF Symbol (see
+/// photo and the UI falls back to the generic per-category icon (see
 /// `CategoryIcon`). Keeping the failure mode as "just nil" means the save
 /// path never has to surface a second, photo-specific error surface.
 protocol ProductImageServiceProtocol {

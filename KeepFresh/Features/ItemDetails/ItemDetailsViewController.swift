@@ -37,6 +37,10 @@ final class ItemDetailsViewController: UIViewController {
         return imageView
     }()
 
+    /// 120pt for a product picture, 64pt for a category icon (the bundled
+    /// icons are drawn for up to ~85pt and would blur when stretched).
+    private lazy var iconWidthConstraint = iconImageView.widthAnchor.constraint(equalToConstant: 64)
+
     private let statusBadge: InsetLabel = {
         let label = InsetLabel()
         label.font = AppTheme.Font.caption(maximumPointSize: 18)
@@ -134,8 +138,8 @@ final class ItemDetailsViewController: UIViewController {
         NSLayoutConstraint.activate([
             iconImageView.centerXAnchor.constraint(equalTo: iconWell.centerXAnchor),
             iconImageView.centerYAnchor.constraint(equalTo: iconWell.centerYAnchor),
-            iconImageView.widthAnchor.constraint(equalToConstant: 96),
-            iconImageView.heightAnchor.constraint(equalToConstant: 96),
+            iconWidthConstraint,
+            iconImageView.heightAnchor.constraint(equalTo: iconImageView.widthAnchor),
             iconWell.heightAnchor.constraint(equalToConstant: 200),
         ])
 
@@ -198,8 +202,8 @@ final class ItemDetailsViewController: UIViewController {
         nameLabel.text = item.name
         categoryLabel.text = item.category
 
-        // Prefer the item's fetched Open Food Facts photo; fall back to the
-        // generic per-category SF Symbol when there isn't one — the same
+        // Prefer the item's product picture; fall back to the
+        // generic per-category icon when there isn't one — the same
         // precedence ItemRowView uses, so a row and its own detail screen
         // never disagree on what to show.
         if let imageData = item.imageData, let photo = UIImage(data: imageData) {
@@ -207,13 +211,16 @@ final class ItemDetailsViewController: UIViewController {
             iconImageView.image = photo
             iconImageView.contentMode = .scaleAspectFill
             iconImageView.backgroundColor = .clear
+            iconImageView.layer.cornerRadius = AppTheme.Metrics.cardCornerRadius
+            iconWidthConstraint.constant = 120
         } else {
-            // No photo — the generic per-category symbol in a soft tinted
-            // chip, the same precedence (and look) ItemRowView uses so a row
-            // and its detail screen never disagree on what to show.
-            iconImageView.image = UIImage(systemName: CategoryIcon.symbolName(for: item.category))
-            iconImageView.contentMode = .center
-            iconImageView.backgroundColor = AppTheme.Color.softTint(AppTheme.Color.primary)
+            // No photo — the colourful per-category icon (see `CategoryIcon`),
+            // drawn unclipped at its natural shape.
+            iconImageView.image = CategoryIcon.image(for: item.category)
+            iconImageView.contentMode = .scaleAspectFit
+            iconImageView.backgroundColor = .clear
+            iconImageView.layer.cornerRadius = 0
+            iconWidthConstraint.constant = 64
         }
 
         let status = item.status()

@@ -14,9 +14,9 @@ import UIKit
 /// semantics for free, rather than each screen wiring its own
 /// `UITapGestureRecognizer` and getting those for free nowhere.
 ///
-/// Leads with a generic per-category icon (see `CategoryIcon`) rather than
-/// a user photo — Item Editor never captures one, and the mockup's own
-/// Add Manually form doesn't collect one either.
+/// Leads with a generic picture of the product (bundled, matched by name;
+/// see `BundledProductImageService`), or the category icon when the name
+/// matches no known product (see `CategoryIcon`).
 final class ItemRowView: UIControl {
 
     /// Exposed so a `.touchUpInside` target can read back which item this
@@ -128,13 +128,14 @@ final class ItemRowView: UIControl {
             categoryIconView.image = photo
             categoryIconView.contentMode = .scaleAspectFill
             categoryIconView.backgroundColor = .clear
+            categoryIconView.layer.cornerRadius = AppTheme.Metrics.controlCornerRadius
         } else {
-            // No photo (no match / offline) — fall back to the generic
-            // per-category SF Symbol, centered in a soft tinted "icon chip"
-            // so the slot reads as an app-style glyph, not a bare symbol.
-            categoryIconView.image = UIImage(systemName: CategoryIcon.symbolName(for: item.category))
-            categoryIconView.contentMode = .center
-            categoryIconView.backgroundColor = AppTheme.Color.softTint(AppTheme.Color.primary)
+            // No photo (no match / offline) — fall back to the colourful
+            // per-category icon (see `CategoryIcon`), drawn unclipped.
+            categoryIconView.image = CategoryIcon.image(for: item.category)
+            categoryIconView.contentMode = .scaleAspectFit
+            categoryIconView.backgroundColor = .clear
+            categoryIconView.layer.cornerRadius = 0
         }
         nameLabel.text = item.name
 
@@ -185,6 +186,7 @@ final class ItemRowView: UIControl {
             // badge grows with Dynamic Type instead of clipping.
             chevron.widthAnchor.constraint(equalToConstant: 12),
             chevron.heightAnchor.constraint(equalToConstant: 16),
+            // 40pt: large enough to recognize a product photo at a glance.
             categoryIconView.widthAnchor.constraint(equalToConstant: 40),
             categoryIconView.heightAnchor.constraint(equalToConstant: 40),
         ])

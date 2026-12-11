@@ -25,7 +25,7 @@ xcuserdata/
 # never commit real API keys/config to a public or shared repo
 GoogleService-Info.plist
 
-# Local API keys for helper scripts (e.g. the Pixabay image-fetch script).
-# Secret — never commit to a public or shared repo.
+# Local API keys for helper scripts (e.g. the Pixabay image-fetch script
+# scripts/fetch-item-images.py). Secret — never commit to a public or shared repo.
 .pixabay-key
 scripts/.pixabay-key
