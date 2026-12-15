@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		4F891F85010A3E72828059BA /* AdaptiveSegmentedControlTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A46C4F62DD4EF896C1D330 /* AdaptiveSegmentedControlTests.swift */; };
+		20D7F0498B954996A11E9732 /* ItemPhotoProcessorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F2F34C1CFEB4188ADA1027A /* ItemPhotoProcessorTests.swift */; };
 		32F0DED1D6B0BD4A8B556A2B /* AdaptiveSegmentedControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF05ADE3E54CD4DFFB7AE87D /* AdaptiveSegmentedControl.swift */; };
 		ABB72AF0235CCBC28221DE4C /* UISegmentedControl+DynamicType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */; };
 		3336B2E55803CC77B4127A50 /* CategoryPickerViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F6BABCA71DB496F7531F59E /* CategoryPickerViewModelTests.swift */; };
@@ -18,6 +19,7 @@
 		121C87B23062BDF700737657 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 121C87B13062BDF700737657 /* GoogleService-Info.plist */; };
 		12337AF630C97C9900A5C9FF /* ProductImageServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12337AF530C97C9900A5C9FF /* ProductImageServiceProtocol.swift */; };
 		BA55037CF40FF8A68EAED557 /* BundledProductImageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B503F05F404ED7EAEC443E02 /* BundledProductImageService.swift */; };
+		A2C60569554242BD8B042DD0 /* ItemPhotoProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08E3675BF4E345B482BB796B /* ItemPhotoProcessor.swift */; };
 		12337AFA30C97CB500A5C9FF /* InMemoryProductImageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */; };
 		0D28BD4C817A279B4753A17F /* CategoryIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B65500185E65856E812FACC6 /* CategoryIconTests.swift */; };
 		F6D4F5381D7D9FCC517F501B /* ProductCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8B7546EC3B22CB3ACCC2CC6 /* ProductCatalogTests.swift */; };
@@ -85,6 +87,7 @@
 
 /* Begin PBXFileReference section */
 		A6A46C4F62DD4EF896C1D330 /* AdaptiveSegmentedControlTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveSegmentedControlTests.swift; sourceTree = "<group>"; };
+		1F2F34C1CFEB4188ADA1027A /* ItemPhotoProcessorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoProcessorTests.swift; sourceTree = "<group>"; };
 		EF05ADE3E54CD4DFFB7AE87D /* AdaptiveSegmentedControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveSegmentedControl.swift; sourceTree = "<group>"; };
 		63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UISegmentedControl+DynamicType.swift"; sourceTree = "<group>"; };
 		5F6BABCA71DB496F7531F59E /* CategoryPickerViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPickerViewModelTests.swift; sourceTree = "<group>"; };
@@ -103,6 +106,7 @@
 		121C87B13062BDF700737657 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		12337AF530C97C9900A5C9FF /* ProductImageServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductImageServiceProtocol.swift; sourceTree = "<group>"; };
 		B503F05F404ED7EAEC443E02 /* BundledProductImageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledProductImageService.swift; sourceTree = "<group>"; };
+		08E3675BF4E345B482BB796B /* ItemPhotoProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoProcessor.swift; sourceTree = "<group>"; };
 		12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryProductImageService.swift; sourceTree = "<group>"; };
 		B65500185E65856E812FACC6 /* CategoryIconTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryIconTests.swift; sourceTree = "<group>"; };
 		F8B7546EC3B22CB3ACCC2CC6 /* ProductCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductCatalogTests.swift; sourceTree = "<group>"; };
@@ -302,6 +306,7 @@
 				B16A520F15E5DBE2328BFCCC /* InMemoryItemRepository.swift */,
 				12337AF530C97C9900A5C9FF /* ProductImageServiceProtocol.swift */,
 				B503F05F404ED7EAEC443E02 /* BundledProductImageService.swift */,
+				08E3675BF4E345B482BB796B /* ItemPhotoProcessor.swift */,
 				12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */,
 			);
 			path = Services;
@@ -374,6 +379,7 @@
 			isa = PBXGroup;
 			children = (
 				A6A46C4F62DD4EF896C1D330 /* AdaptiveSegmentedControlTests.swift */,
+				1F2F34C1CFEB4188ADA1027A /* ItemPhotoProcessorTests.swift */,
 				811571F99695DD56C317A6D8 /* KeepFreshTests.swift */,
 				D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */,
 				06BB48A20A71EF5131EB547A /* ItemRepositoryTests.swift */,
@@ -514,6 +520,7 @@
 				F6D4F5381D7D9FCC517F501B /* ProductCatalogTests.swift in Sources */,
 				E892D68DC1CAB40A8B726F57 /* ExpiryStatusCalculatorTests.swift in Sources */,
 				4F891F85010A3E72828059BA /* AdaptiveSegmentedControlTests.swift in Sources */,
+				20D7F0498B954996A11E9732 /* ItemPhotoProcessorTests.swift in Sources */,
 				811A9E4A25ECA4B5CAAD2391 /* ItemRepositoryTests.swift in Sources */,
 				81EDE2D9CAFD83C1C86E9363 /* ItemEditorViewModelTests.swift in Sources */,
 				3336B2E55803CC77B4127A50 /* CategoryPickerViewModelTests.swift in Sources */,
@@ -558,6 +565,7 @@
 				540227294D566390583EA838 /* ItemsViewController.swift in Sources */,
 				CE578E6A18D7596ABBA9C19E /* AddItemCoordinator.swift in Sources */,
 				BA55037CF40FF8A68EAED557 /* BundledProductImageService.swift in Sources */,
+				A2C60569554242BD8B042DD0 /* ItemPhotoProcessor.swift in Sources */,
 				8EB51D0C154E63DAE424D310 /* NotificationsCoordinator.swift in Sources */,
 				34F2D15162C282D9A7A64BE7 /* NotificationsViewController.swift in Sources */,
 				DE3945ED7253310F2F0BD09E /* ProfileCoordinator.swift in Sources */,
