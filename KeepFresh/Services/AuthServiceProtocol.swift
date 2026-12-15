@@ -13,6 +13,7 @@ enum AuthError: LocalizedError, Equatable {
     case emailAlreadyInUse
     case weakPassword
     case network
+    case requiresRecentLogin
     case unknown(String)
 
     var errorDescription: String? {
@@ -27,6 +28,8 @@ enum AuthError: LocalizedError, Equatable {
             return "Password must be at least 6 characters."
         case .network:
             return "Couldn't reach the network. Check your connection and try again."
+        case .requiresRecentLogin:
+            return "For your security, sign out and sign in again, then delete your account."
         case .unknown(let message):
             return message
         }
@@ -57,6 +60,12 @@ protocol AuthServiceProtocol {
     /// backing store to look one up in, and a real implementation
     /// shouldn't need one either to answer "update this user's name."
     func updateDisplayName(_ displayName: String, for user: AuthUser) async throws -> AuthUser
+
+    /// Permanently deletes the signed-in account at the provider and ends
+    /// the session. Providers may refuse when the sign-in is old; that
+    /// surfaces as `AuthError.requiresRecentLogin` so the UI can explain
+    /// how to proceed instead of showing a raw provider error.
+    func deleteAccount() async throws
 
     /// Waits for the locally-persisted session (if any — Apple, Google,
     /// and email/password all end up as the same kind of session once

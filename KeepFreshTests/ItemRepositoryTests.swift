@@ -1,3 +1,4 @@
+import SwiftData
 import XCTest
 @testable import KeepFresh
 
@@ -85,6 +86,32 @@ final class ItemRepositoryTests: XCTestCase {
         // Reaching this line without throwing is the assertion — deleting
         // something that's already gone isn't an error, per the protocol's
         // documented contract.
+    }
+
+    func test_deleteAll_removesEveryItem() async throws {
+        let repository = InMemoryItemRepository(seedItems: [makeItem(daysFromNow: 1), makeItem(daysFromNow: 5)])
+        try await repository.deleteAll()
+        let items = try await repository.fetchAll()
+        XCTAssertTrue(items.isEmpty)
+    }
+
+    /// Runs the real SwiftData path against an in-memory store, since
+    /// `delete(model:)` is a batch delete the fake can't vouch for.
+    @MainActor
+    func test_swiftData_deleteAll_removesEveryItem() async throws {
+        let container = try ModelContainer(
+            for: ItemEntity.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let repository = SwiftDataItemRepository(modelContext: container.mainContext)
+        try await repository.save(makeItem(name: "Milk", daysFromNow: 1))
+        try await repository.save(makeItem(name: "Eggs", daysFromNow: 4))
+
+        try await repository.deleteAll()
+
+        let items = try await repository.fetchAll()
+        XCTAssertTrue(items.isEmpty)
+        try await repository.deleteAll() // nothing left: still fine
     }
 
     func test_seedItems_areAvailableImmediately() async throws {

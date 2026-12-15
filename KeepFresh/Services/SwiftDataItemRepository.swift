@@ -45,6 +45,11 @@ final class SwiftDataItemRepository: ItemRepository {
         try modelContext.save()
     }
 
+    func deleteAll() async throws {
+        try modelContext.delete(model: ItemEntity.self)
+        try modelContext.save()
+    }
+
     private func entity(id: UUID) throws -> ItemEntity? {
         var descriptor = FetchDescriptor<ItemEntity>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1
