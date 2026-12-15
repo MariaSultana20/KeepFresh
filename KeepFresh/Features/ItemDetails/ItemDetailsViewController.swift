@@ -427,8 +427,26 @@ final class ItemDetailsViewController: UIViewController {
 /// the mockup's repeated "Quantity / Purchase Date / Expiry Date / ..."
 /// layout, factored into one type so ItemDetailsViewController's body
 /// stays declarative rather than hand-laying-out five near-identical rows.
+///
+/// The detail ("Expires in 2 days") sits on the trailing edge at normal
+/// text sizes. At accessibility sizes there's no room beside the title, so
+/// it moves under the value instead of truncating both.
 private final class DetailRow: UIView {
+    private let textStack = UIStackView()
+    private let rowStack = UIStackView()
+    private let detailLabel: UILabel?
+
     init(icon: String, title: String, value: String, detail: String? = nil, detailColor: UIColor? = nil) {
+        if let detail {
+            let label = UILabel()
+            label.text = detail
+            label.font = AppTheme.Font.caption()
+            label.textColor = detailColor ?? AppTheme.Color.textSecondary
+            label.numberOfLines = 0
+            detailLabel = label
+        } else {
+            detailLabel = nil
+        }
         super.init(frame: .zero)
 
         let iconView = UIImageView(image: UIImage(systemName: icon))
@@ -444,6 +462,7 @@ private final class DetailRow: UIView {
         titleLabel.text = title
         titleLabel.font = AppTheme.Font.caption()
         titleLabel.textColor = AppTheme.Color.textSecondary
+        titleLabel.numberOfLines = 0
 
         let valueLabel = UILabel()
         valueLabel.text = value
@@ -451,22 +470,13 @@ private final class DetailRow: UIView {
         valueLabel.textColor = AppTheme.Color.textPrimary
         valueLabel.numberOfLines = 0
 
-        let textStack = UIStackView(arrangedSubviews: [titleLabel, valueLabel])
+        textStack.addArrangedSubview(titleLabel)
+        textStack.addArrangedSubview(valueLabel)
         textStack.axis = .vertical
         textStack.spacing = 2
 
-        var arranged: [UIView] = [iconView, textStack]
-        if let detail {
-            let detailLabel = UILabel()
-            detailLabel.text = detail
-            detailLabel.font = AppTheme.Font.caption()
-            detailLabel.textColor = detailColor ?? AppTheme.Color.textSecondary
-            detailLabel.textAlignment = .right
-            detailLabel.setContentHuggingPriority(.required, for: .horizontal)
-            arranged.append(detailLabel)
-        }
-
-        let rowStack = UIStackView(arrangedSubviews: arranged)
+        rowStack.addArrangedSubview(iconView)
+        rowStack.addArrangedSubview(textStack)
         rowStack.axis = .horizontal
         rowStack.alignment = .top
         rowStack.spacing = 12
@@ -479,8 +489,28 @@ private final class DetailRow: UIView {
             rowStack.leadingAnchor.constraint(equalTo: leadingAnchor),
             rowStack.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
+
+        placeDetailLabel()
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: Self, _) in
+            self.placeDetailLabel()
+        }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    private func placeDetailLabel() {
+        guard let detailLabel else { return }
+        detailLabel.removeFromSuperview()
+        if traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
+            detailLabel.textAlignment = .natural
+            detailLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            textStack.addArrangedSubview(detailLabel)
+        } else {
+            detailLabel.textAlignment = .right
+            detailLabel.setContentHuggingPriority(.required, for: .horizontal)
+            detailLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+            rowStack.addArrangedSubview(detailLabel)
+        }
+    }
 }
