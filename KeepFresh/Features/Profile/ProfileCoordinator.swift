@@ -1,8 +1,6 @@
 import UIKit
 
-/// Owns the Profile tab's navigation stack. Editable display name now
-/// exists (Edit Profile, pushed); photo editing, notification preferences,
-/// and account deletion are the rest of build plan commit 9.
+/// Owns the Profile tab's navigation stack and the Edit Profile sheet.
 @MainActor
 final class ProfileCoordinator {
 
@@ -42,6 +40,8 @@ final class ProfileCoordinator {
         navigationController.setViewControllers([profileViewController], animated: false)
     }
 
+    /// Edit Profile is a sheet with Cancel/Save, like the Item Editor: a
+    /// short task that ends, rather than a place to navigate to.
     private func showEditProfile() {
         let viewModel = EditProfileViewModel(authService: authService, user: user)
         viewModel.onSaved = { [weak self] updatedUser in
@@ -49,9 +49,14 @@ final class ProfileCoordinator {
             user = updatedUser
             profileViewController?.update(user: updatedUser)
             onUserUpdated?(updatedUser)
-            navigationController.popViewController(animated: true)
+            navigationController.dismiss(animated: true)
         }
         let editProfileViewController = EditProfileViewController(viewModel: viewModel)
-        navigationController.pushViewController(editProfileViewController, animated: true)
+        editProfileViewController.onCancel = { [weak self] in
+            self?.navigationController.dismiss(animated: true)
+        }
+        let sheet = UINavigationController(rootViewController: editProfileViewController)
+        sheet.modalPresentationStyle = .pageSheet
+        navigationController.present(sheet, animated: true)
     }
 }

@@ -30,6 +30,19 @@ final class EditProfileViewModel {
         displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Enter a name." : nil
     }
 
+    /// Save is offered only for a valid name that differs from the
+    /// current one — saving an unchanged name is a no-op round trip.
+    func canSave(displayName: String) -> Bool {
+        validate(displayName: displayName) == nil && hasChanges(displayName: displayName)
+    }
+
+    /// Whether the field differs from what's saved, ignoring surrounding
+    /// whitespace. Drives the sheet's "discard changes?" guard.
+    func hasChanges(displayName: String) -> Bool {
+        displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+            != initialDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     func save(displayName: String) {
         let trimmed = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
