@@ -9,10 +9,40 @@ final class ProfileViewModel {
 
     private(set) var user: AuthUser
     private let infoDictionary: [String: Any]
+    private let accountDeletionService: AccountDeletionService?
 
-    init(user: AuthUser, infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]) {
+    /// True while a delete is in flight; the screen shows progress and
+    /// blocks input, and a second request is ignored.
+    private(set) var isDeletingAccount = false
+
+    init(
+        user: AuthUser,
+        accountDeletionService: AccountDeletionService? = nil,
+        infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]
+    ) {
         self.user = user
+        self.accountDeletionService = accountDeletionService
         self.infoDictionary = infoDictionary
+    }
+
+    // MARK: - Delete account
+
+    static let deleteAccountConfirmationTitle = "Delete Account?"
+    static let deleteAccountConfirmationMessage =
+        "This permanently deletes your account and all saved items and reminders. This can't be undone."
+    static let deleteAccountFooter =
+        "Deleting your account permanently removes it, along with your saved items, photos and reminders on this iPhone."
+
+    /// Deletes the account and local data. Throws so the screen can show
+    /// why it failed (e.g. "sign in again") instead of failing silently.
+    func deleteAccount() async throws {
+        guard !isDeletingAccount else { return }
+        guard let accountDeletionService else {
+            throw AuthError.unknown("Account deletion isn't available right now.")
+        }
+        isDeletingAccount = true
+        defer { isDeletingAccount = false }
+        try await accountDeletionService.deleteAccount()
     }
 
     func update(user: AuthUser) {

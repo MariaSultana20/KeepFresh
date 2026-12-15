@@ -2,7 +2,8 @@ import UIKit
 
 /// Profile: an inset-grouped list in the style of Settings — a centred
 /// header (initials avatar, name, email), an Account section whose Name
-/// row opens Edit Profile, and Sign Out on its own row. A list instead of
+/// row opens Edit Profile, Sign Out on its own row, and Delete Account at
+/// the bottom (required in-app by App Store rule 5.1.1(v)). A list instead of
 /// a free-floating stack means it scrolls at large text sizes, rows follow
 /// Dynamic Type, and the screen reads as an iOS account page rather than
 /// a web one.
@@ -10,10 +11,12 @@ final class ProfileViewController: UIViewController {
 
     var onSignOutTapped: (() -> Void)?
     var onEditProfileTapped: (() -> Void)?
+    var onAccountDeleted: (() -> Void)?
 
     private enum Section: Int, CaseIterable {
         case account
         case signOut
+        case deleteAccount
     }
 
     private enum AccountRow {
@@ -88,6 +91,53 @@ final class ProfileViewController: UIViewController {
         tableView.reloadData()
     }
 
+    private func confirmDeleteAccount(from sourceView: UIView) {
+        let alert = UIAlertController(
+            title: ProfileViewModel.deleteAccountConfirmationTitle,
+            message: ProfileViewModel.deleteAccountConfirmationMessage,
+            preferredStyle: .actionSheet
+        )
+        alert.addAction(UIAlertAction(title: "Delete Account", style: .destructive) { [weak self] _ in
+            self?.deleteAccount()
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.popoverPresentationController?.sourceView = sourceView
+        present(alert, animated: true)
+    }
+
+    private func deleteAccount() {
+        Task { [weak self] in
+            guard let self else { return }
+            setDeletingAccount(true)
+            do {
+                try await viewModel.deleteAccount()
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                onAccountDeleted?()
+            } catch {
+                setDeletingAccount(false)
+                presentDeleteAccountError(error)
+            }
+        }
+    }
+
+    /// While deleting, the row shows a spinner and the whole tab UI ignores
+    /// touches, so the user can't edit items that are about to be wiped.
+    private func setDeletingAccount(_ isDeleting: Bool) {
+        (tabBarController?.view ?? view).isUserInteractionEnabled = !isDeleting
+        tableView.reloadSections(IndexSet(integer: Section.deleteAccount.rawValue), with: .none)
+        if isDeleting {
+            UIAccessibility.post(notification: .announcement, argument: "Deleting account")
+        }
+    }
+
+    private func presentDeleteAccountError(_ error: Error) {
+        UINotificationFeedbackGenerator().notificationOccurred(.error)
+        let message = (error as? AuthError)?.errorDescription ?? error.localizedDescription
+        let alert = UIAlertController(title: "Couldn't Delete Account", message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
+    }
+
     private func confirmSignOut(from sourceView: UIView) {
         // Sessions persist across launches, so a mistaken tap here costs a
         // real re-authentication. Confirm first, like Settings does.
@@ -116,7 +166,7 @@ extension ProfileViewController: UITableViewDataSource {
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch Section(rawValue: section) {
         case .account: accountRows.count
-        case .signOut: 1
+        case .signOut, .deleteAccount: 1
         case nil: 0
         }
     }
@@ -127,6 +177,7 @@ extension ProfileViewController: UITableViewDataSource {
         cell.accessibilityTraits = []
         cell.accessibilityHint = nil
         cell.accessoryType = .none
+        cell.accessoryView = nil
         cell.selectionStyle = .default
 
         switch Section(rawValue: indexPath.section) {
@@ -140,6 +191,23 @@ extension ProfileViewController: UITableViewDataSource {
             cell.contentConfiguration = content
             cell.accessibilityTraits = .button
             cell.accessibilityIdentifier = "sign-out-button"
+        case .deleteAccount:
+            var content = UIListContentConfiguration.cell()
+            content.textProperties.color = AppTheme.Color.expired
+            content.textProperties.alignment = .center
+            if viewModel.isDeletingAccount {
+                content.text = "Deleting Account…"
+                content.textProperties.color = AppTheme.Color.textSecondary
+                let spinner = UIActivityIndicatorView(style: .medium)
+                spinner.startAnimating()
+                cell.accessoryView = spinner
+                cell.selectionStyle = .none
+            } else {
+                content.text = "Delete Account"
+            }
+            cell.contentConfiguration = content
+            cell.accessibilityTraits = .button
+            cell.accessibilityIdentifier = "delete-account-button"
         case nil:
             break
         }
@@ -169,7 +237,8 @@ extension ProfileViewController: UITableViewDataSource {
     }
 
     func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        Section(rawValue: section) == .signOut ? viewModel.versionText : nil
+        guard Section(rawValue: section) == .deleteAccount else { return nil }
+        return ProfileViewModel.deleteAccountFooter + "\n\n" + viewModel.versionText
     }
 }
 
@@ -196,6 +265,11 @@ extension ProfileViewController: UITableViewDelegate {
             tableView.deselectRow(at: indexPath, animated: true)
             let sourceView = tableView.cellForRow(at: indexPath) ?? tableView
             confirmSignOut(from: sourceView)
+        case .deleteAccount:
+            tableView.deselectRow(at: indexPath, animated: true)
+            guard !viewModel.isDeletingAccount else { return }
+            let sourceView = tableView.cellForRow(at: indexPath) ?? tableView
+            confirmDeleteAccount(from: sourceView)
         case nil:
             break
         }
