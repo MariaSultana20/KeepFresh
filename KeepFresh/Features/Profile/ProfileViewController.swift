@@ -1,109 +1,44 @@
 import UIKit
 
-/// Profile: signed-in user's info, an Edit Profile entry point, and Sign
-/// Out. Editable photo (still text-only display name for now), notification
-/// preferences, and the destructive account-deletion flow are the rest of
-/// build plan commit 9.
+/// Profile: an inset-grouped list in the style of Settings — a centred
+/// header (initials avatar, name, email), an Account section whose Name
+/// row opens Edit Profile, and Sign Out on its own row. A list instead of
+/// a free-floating stack means it scrolls at large text sizes, rows follow
+/// Dynamic Type, and the screen reads as an iOS account page rather than
+/// a web one.
 final class ProfileViewController: UIViewController {
 
     var onSignOutTapped: (() -> Void)?
     var onEditProfileTapped: (() -> Void)?
 
-    private var user: AuthUser
+    private enum Section: Int, CaseIterable {
+        case account
+        case signOut
+    }
 
-    private let avatarView: UIView = {
-        let container = UIView()
-        container.backgroundColor = AppTheme.Color.cardBackground
-        container.layer.cornerRadius = 40
+    private enum AccountRow {
+        case name
+        case email
+    }
 
-        let imageView = UIImageView(image: UIImage(systemName: "person.fill"))
-        imageView.tintColor = AppTheme.Color.textSecondary
-        imageView.contentMode = .scaleAspectFit
-        imageView.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(imageView)
+    private static let cellIdentifier = "ProfileCell"
 
-        NSLayoutConstraint.activate([
-            imageView.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-            imageView.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            imageView.widthAnchor.constraint(equalToConstant: 36),
-            imageView.heightAnchor.constraint(equalToConstant: 36),
-            container.widthAnchor.constraint(equalToConstant: 80),
-            container.heightAnchor.constraint(equalToConstant: 80),
-        ])
-        return container
-    }()
+    private let viewModel: ProfileViewModel
+    private let tableView = UITableView(frame: .zero, style: .insetGrouped)
+    private let headerView = ProfileHeaderView()
 
-    private lazy var nameLabel: UILabel = {
-        let label = UILabel()
-        label.text = user.displayName ?? "KeepFresh User"
-        label.font = AppTheme.Font.title()
-        label.textColor = AppTheme.Color.textPrimary
-        label.textAlignment = .center
-        label.adjustsFontForContentSizeCategory = true
-        label.numberOfLines = 0
-        label.accessibilityIdentifier = "profile-name-label"
-        return label
-    }()
+    private var accountRows: [AccountRow] {
+        viewModel.email == nil ? [.name] : [.name, .email]
+    }
 
-    private lazy var emailLabel: UILabel = {
-        let label = UILabel()
-        label.text = user.email
-        label.font = AppTheme.Font.body()
-        label.textColor = AppTheme.Color.textSecondary
-        label.textAlignment = .center
-        label.adjustsFontForContentSizeCategory = true
-        label.isHidden = user.email == nil
-        label.accessibilityIdentifier = "profile-email-label"
-        return label
-    }()
-
-    /// Plain-style, red *text* only — not a filled red button. Sign Out
-    /// isn't a destructive action (nothing is deleted, it's fully
-    /// reversible), so it shouldn't carry the same filled-red treatment
-    /// the real account-deletion button (commit 9) will need; this matches
-    /// how Settings.app itself renders "Sign Out" (a plain row, red text,
-    /// no filled background), reserving a solid destructive style for
-    /// actions that actually are irreversible.
-    private lazy var editProfileButton: UIButton = {
-        var configuration = UIButton.Configuration.plain()
-        configuration.title = "Edit Profile"
-        configuration.baseForegroundColor = AppTheme.Color.primary
-        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
-            var outgoing = incoming
-            outgoing.font = AppTheme.Font.headline()
-            return outgoing
-        }
-        let button = UIButton(configuration: configuration)
-        button.addTarget(self, action: #selector(editProfileTapped), for: .touchUpInside)
-        button.accessibilityIdentifier = "edit-profile-button"
-        return button
-    }()
-
-    /// Plain-style, red *text* only — not a filled red button. Sign Out
-    /// isn't a destructive action (nothing is deleted, it's fully
-    /// reversible), so it shouldn't carry the same filled-red treatment
-    /// the real account-deletion button (commit 9) will need; this matches
-    /// how Settings.app itself renders "Sign Out" (a plain row, red text,
-    /// no filled background), reserving a solid destructive style for
-    /// actions that actually are irreversible.
-    private lazy var signOutButton: UIButton = {
-        var configuration = UIButton.Configuration.plain()
-        configuration.title = "Sign Out"
-        configuration.baseForegroundColor = AppTheme.Color.expired
-        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
-            var outgoing = incoming
-            outgoing.font = AppTheme.Font.headline()
-            return outgoing
-        }
-        let button = UIButton(configuration: configuration)
-        button.addTarget(self, action: #selector(signOutTapped), for: .touchUpInside)
-        button.accessibilityIdentifier = "sign-out-button"
-        return button
-    }()
-
-    init(user: AuthUser) {
-        self.user = user
+    init(viewModel: ProfileViewModel) {
+        self.viewModel = viewModel
         super.init(nibName: nil, bundle: nil)
+    }
+
+    /// Convenience for previews/screenshot routes that only have a user.
+    convenience init(user: AuthUser) {
+        self.init(viewModel: ProfileViewModel(user: user))
     }
 
     @available(*, unavailable)
@@ -112,33 +47,50 @@ final class ProfileViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Profile"
-        view.backgroundColor = AppTheme.Color.background
-        layout()
+        view.backgroundColor = AppTheme.Color.groupedBackground
+        configureTableView()
+        headerView.configure(with: viewModel)
     }
 
-    private func layout() {
-        let stack = UIStackView(arrangedSubviews: [avatarView, nameLabel, emailLabel, editProfileButton, signOutButton])
-        stack.axis = .vertical
-        stack.alignment = .center
-        stack.spacing = 12
-        stack.setCustomSpacing(32, after: emailLabel)
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(stack)
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if let selected = tableView.indexPathForSelectedRow {
+            tableView.deselectRow(at: selected, animated: animated)
+        }
+    }
+
+    private func configureTableView() {
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.backgroundColor = AppTheme.Color.groupedBackground
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: Self.cellIdentifier)
+        tableView.sectionHeaderHeight = UITableView.automaticDimension
+        tableView.estimatedSectionHeaderHeight = 180
+        tableView.sectionFooterHeight = UITableView.automaticDimension
+        tableView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(tableView)
 
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 40),
-            stack.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
-            stack.trailingAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
-            stack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            tableView.topAnchor.constraint(equalTo: view.topAnchor),
+            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
     }
 
-    @objc private func signOutTapped() {
-        // Sessions now persist across launches (real auth, commit 10), so
-        // a mistaken tap here costs real re-authentication — an Apple/
-        // Google flow or retyping a password — rather than the mock's
-        // free instant re-login. Confirm before forwarding the intent,
-        // matching Settings.app's own "Sign Out" confirmation.
+    /// Called by the coordinator after Edit Profile saves successfully, so
+    /// this screen reflects the change immediately rather than requiring a
+    /// re-fetch or a fresh sign-in.
+    func update(user: AuthUser) {
+        viewModel.update(user: user)
+        guard isViewLoaded else { return }
+        headerView.configure(with: viewModel)
+        tableView.reloadData()
+    }
+
+    private func confirmSignOut(from sourceView: UIView) {
+        // Sessions persist across launches, so a mistaken tap here costs a
+        // real re-authentication. Confirm first, like Settings does.
         let alert = UIAlertController(
             title: "Sign Out?",
             message: "You'll need to sign in again to use KeepFresh.",
@@ -148,22 +100,222 @@ final class ProfileViewController: UIViewController {
             self?.onSignOutTapped?()
         })
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        // actionSheet needs a popover anchor on iPad; harmless no-op on iPhone.
-        alert.popoverPresentationController?.sourceView = signOutButton
+        alert.popoverPresentationController?.sourceView = sourceView
         present(alert, animated: true)
     }
+}
 
-    @objc private func editProfileTapped() {
-        onEditProfileTapped?()
+// MARK: - UITableViewDataSource
+
+extension ProfileViewController: UITableViewDataSource {
+
+    func numberOfSections(in tableView: UITableView) -> Int {
+        Section.allCases.count
     }
 
-    /// Called by the coordinator after Edit Profile saves successfully, so
-    /// this screen reflects the change immediately rather than requiring a
-    /// re-fetch or a fresh sign-in.
-    func update(user: AuthUser) {
-        self.user = user
-        nameLabel.text = user.displayName ?? "KeepFresh User"
-        emailLabel.text = user.email
-        emailLabel.isHidden = user.email == nil
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        switch Section(rawValue: section) {
+        case .account: accountRows.count
+        case .signOut: 1
+        case nil: 0
+        }
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: Self.cellIdentifier, for: indexPath)
+        cell.accessibilityIdentifier = nil
+        cell.accessibilityTraits = []
+        cell.accessibilityHint = nil
+        cell.accessoryType = .none
+        cell.selectionStyle = .default
+
+        switch Section(rawValue: indexPath.section) {
+        case .account:
+            configureAccountCell(cell, row: accountRows[indexPath.row])
+        case .signOut:
+            var content = UIListContentConfiguration.cell()
+            content.text = "Sign Out"
+            content.textProperties.color = AppTheme.Color.expired
+            content.textProperties.alignment = .center
+            cell.contentConfiguration = content
+            cell.accessibilityTraits = .button
+            cell.accessibilityIdentifier = "sign-out-button"
+        case nil:
+            break
+        }
+        return cell
+    }
+
+    private func configureAccountCell(_ cell: UITableViewCell, row: AccountRow) {
+        var content = UIListContentConfiguration.valueCell()
+        switch row {
+        case .name:
+            content.text = "Name"
+            if let name = viewModel.nameRowValue {
+                content.secondaryText = name
+            } else {
+                content.secondaryText = "Add your name"
+                content.secondaryTextProperties.color = AppTheme.Color.primary
+            }
+            cell.accessoryType = .disclosureIndicator
+            cell.accessibilityIdentifier = "edit-profile-button"
+            cell.accessibilityHint = "Edits your display name."
+        case .email:
+            content.text = "Email"
+            content.secondaryText = viewModel.email
+            cell.selectionStyle = .none
+        }
+        cell.contentConfiguration = content
+    }
+
+    func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        Section(rawValue: section) == .signOut ? viewModel.versionText : nil
+    }
+}
+
+// MARK: - UITableViewDelegate
+
+extension ProfileViewController: UITableViewDelegate {
+
+    func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+        Section(rawValue: section) == .account ? headerView : nil
+    }
+
+    func tableView(_ tableView: UITableView, willSelectRowAt indexPath: IndexPath) -> IndexPath? {
+        if Section(rawValue: indexPath.section) == .account, accountRows[indexPath.row] == .email {
+            return nil
+        }
+        return indexPath
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        switch Section(rawValue: indexPath.section) {
+        case .account:
+            onEditProfileTapped?()
+        case .signOut:
+            tableView.deselectRow(at: indexPath, animated: true)
+            let sourceView = tableView.cellForRow(at: indexPath) ?? tableView
+            confirmSignOut(from: sourceView)
+        case nil:
+            break
+        }
+    }
+}
+
+// MARK: - Header
+
+/// Centred avatar + name + email above the Account section. One
+/// accessibility element so VoiceOver reads "Maria, maria@example.com"
+/// in a single stop instead of three.
+private final class ProfileHeaderView: UITableViewHeaderFooterView {
+
+    private static let avatarSize: CGFloat = 72
+
+    private let avatarView: UIView = {
+        let view = UIView()
+        view.backgroundColor = AppTheme.Color.softTint(AppTheme.Color.primary)
+        view.layer.cornerRadius = ProfileHeaderView.avatarSize / 2
+        view.layer.cornerCurve = .circular
+        return view
+    }()
+
+    private let initialsLabel: UILabel = {
+        let label = UILabel()
+        // Fixed size on purpose: the letters sit inside a fixed circle, and
+        // the name below already scales with Dynamic Type.
+        label.font = .systemFont(ofSize: 28, weight: .semibold)
+        label.textColor = AppTheme.Color.primary
+        label.textAlignment = .center
+        return label
+    }()
+
+    private let glyphView: UIImageView = {
+        let imageView = UIImageView(image: UIImage(systemName: "person.fill"))
+        imageView.tintColor = AppTheme.Color.primary
+        imageView.contentMode = .scaleAspectFit
+        imageView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 30, weight: .medium)
+        return imageView
+    }()
+
+    private let titleLabel: UILabel = {
+        let label = UILabel()
+        label.font = AppTheme.Font.title()
+        label.textColor = AppTheme.Color.textPrimary
+        label.textAlignment = .center
+        label.adjustsFontForContentSizeCategory = true
+        label.numberOfLines = 0
+        label.accessibilityIdentifier = "profile-name-label"
+        return label
+    }()
+
+    private let subtitleLabel: UILabel = {
+        let label = UILabel()
+        label.font = AppTheme.Font.body()
+        label.textColor = AppTheme.Color.textSecondary
+        label.textAlignment = .center
+        label.adjustsFontForContentSizeCategory = true
+        // One line that shrinks rather than breaking an address mid-word;
+        // the Email row below always shows it in full at any text size.
+        label.numberOfLines = 1
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.5
+        label.accessibilityIdentifier = "profile-email-label"
+        return label
+    }()
+
+    init() {
+        super.init(reuseIdentifier: nil)
+
+        [initialsLabel, glyphView].forEach {
+            $0.translatesAutoresizingMaskIntoConstraints = false
+            avatarView.addSubview($0)
+            NSLayoutConstraint.activate([
+                $0.centerXAnchor.constraint(equalTo: avatarView.centerXAnchor),
+                $0.centerYAnchor.constraint(equalTo: avatarView.centerYAnchor),
+            ])
+        }
+        initialsLabel.widthAnchor.constraint(lessThanOrEqualTo: avatarView.widthAnchor, constant: -8).isActive = true
+        initialsLabel.adjustsFontSizeToFitWidth = true
+        initialsLabel.minimumScaleFactor = 0.6
+
+        let stack = UIStackView(arrangedSubviews: [avatarView, titleLabel, subtitleLabel])
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = AppTheme.Spacing.xs
+        stack.setCustomSpacing(AppTheme.Spacing.md, after: avatarView)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(stack)
+
+        NSLayoutConstraint.activate([
+            avatarView.widthAnchor.constraint(equalToConstant: Self.avatarSize),
+            avatarView.heightAnchor.constraint(equalToConstant: Self.avatarSize),
+            stack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: AppTheme.Spacing.sm),
+            stack.leadingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.trailingAnchor),
+        ])
+        // Below required so the table's first sizing pass (before it knows
+        // the real width) can't produce a conflict log.
+        let bottom = stack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -AppTheme.Spacing.xl)
+        bottom.priority = .init(999)
+        bottom.isActive = true
+
+        isAccessibilityElement = true
+        accessibilityTraits = .header
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    @MainActor
+    func configure(with viewModel: ProfileViewModel) {
+        let initials = viewModel.initials
+        initialsLabel.text = initials
+        initialsLabel.isHidden = initials.isEmpty
+        glyphView.isHidden = !initials.isEmpty
+
+        titleLabel.text = viewModel.headerTitle
+        subtitleLabel.text = viewModel.headerSubtitle
+        subtitleLabel.isHidden = viewModel.headerSubtitle == nil
+        accessibilityLabel = viewModel.headerAccessibilityLabel
     }
 }
