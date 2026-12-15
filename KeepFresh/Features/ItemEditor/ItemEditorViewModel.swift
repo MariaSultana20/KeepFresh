@@ -22,6 +22,12 @@ struct ItemFormValidation {
 /// Deliberately UIKit-free, like `AuthViewModel` — no alerts, no haptics —
 /// so it stays testable and the view controller only translates its
 /// published state into UI.
+/// Where the user wants to get their own item photo from.
+enum ItemPhotoSource: Equatable {
+    case camera
+    case library
+}
+
 @MainActor
 final class ItemEditorViewModel {
 
@@ -35,6 +41,10 @@ final class ItemEditorViewModel {
 
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
+    /// The user's own photo the form will save, or nil to use the automatic
+    /// catalog picture. Starts as the item's photo in Edit mode only when
+    /// that photo is the user's own (`Item.hasUserPhoto`).
+    @Published private(set) var userPhotoData: Data?
 
     /// Set by the coordinator; called once `save` succeeds.
     var onSaved: ((Item) -> Void)?
@@ -48,6 +58,13 @@ final class ItemEditorViewModel {
     /// current category and whether to focus the picker's search field
     /// (true when reached with Return from Item Name, so typing continues).
     var onChooseCategory: ((_ current: String, _ focusSearch: Bool) -> Void)?
+    /// Set by the coordinator to present the camera or photo library. The
+    /// coordinator hands the result back through `setUserPhoto(_:)`.
+    var onChoosePhoto: ((ItemPhotoSource) -> Void)?
+
+    /// Remove Photo is only offered for the user's own photo; the automatic
+    /// picture comes back on its own and can't be removed.
+    var canRemovePhoto: Bool { userPhotoData != nil }
 
     var isEditing: Bool { existingItem != nil }
     var navigationTitle: String { isEditing ? "Edit Item" : "Add Item" }
@@ -87,6 +104,42 @@ final class ItemEditorViewModel {
         self.notificationService = notificationService
         self.productImageService = productImageService
         self.existingItem = existingItem
+        self.userPhotoData = existingItem?.hasUserPhoto == true ? existingItem?.imageData : nil
+    }
+
+    // MARK: Photo
+
+    func choosePhoto(from source: ItemPhotoSource) {
+        onChoosePhoto?(source)
+    }
+
+    /// Uses `data` (already shrunk, see `ItemPhotoProcessor`) as the item's
+    /// photo. Saved with the rest of the form; Cancel discards it.
+    func setUserPhoto(_ data: Data) {
+        userPhotoData = data
+    }
+
+    /// Drops the user's own photo so the automatic picture shows again.
+    /// Saved with the rest of the form; Cancel keeps the original.
+    func removeUserPhoto() {
+        userPhotoData = nil
+    }
+
+    /// The automatic picture for an item called `name`: the catalog match,
+    /// else the item's existing automatic picture if it keeps its name (a
+    /// lookup miss never wipes it), else nil (the category icon). Used for
+    /// the form's preview and on save, so both always agree.
+    func automaticPhotoData(forName name: String) async -> Data? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if let fetched = await productImageService.imageData(forProductNamed: trimmed) {
+            return fetched
+        }
+        // A renamed item's old picture showed the old product: drop it.
+        guard let existingItem, !existingItem.hasUserPhoto,
+              existingItem.name.caseInsensitiveCompare(trimmed) == .orderedSame
+        else { return nil }
+        return existingItem.imageData
     }
 
     /// Largest reminder lead time (in whole days) that still fires on or
@@ -178,28 +231,20 @@ final class ItemEditorViewModel {
             // value (fresh identifiers, or none if the reminder would
             // already be in the past) replaces it before the single save.
             notificationIdentifiers: existingItem?.notificationIdentifiers ?? [],
-            // Start from any photo the item already had (edit mode); the
-            // best-effort fetch below only replaces it on a successful hit,
-            // so a later miss or offline save never wipes an existing photo.
-            imageData: existingItem?.imageData,
-            hasUserPhoto: existingItem?.hasUserPhoto ?? false,
+            // Filled in below: the user's own photo, else the automatic one.
+            imageData: userPhotoData,
+            hasUserPhoto: userPhotoData != nil,
             createdAt: existingItem?.createdAt ?? Date(),
             updatedAt: Date()
         )
 
         Task {
             defer { isLoading = false }
-            // Generic picture of the product, matched by name. A miss keeps
-            // the item's existing picture, unless the item was renamed: that
-            // picture showed the old product, so drop it and let the UI fall
-            // back to the category icon. Never an error.
-            // The user's own photo always wins: never look up or replace it.
-            if item.hasUserPhoto {
-                // Keep it as is.
-            } else if let fetchedImageData = await productImageService.imageData(forProductNamed: item.name) {
-                item.imageData = fetchedImageData
-            } else if let existingItem, existingItem.name.caseInsensitiveCompare(item.name) != .orderedSame {
-                item.imageData = nil
+            // The user's own photo always wins and is never looked up or
+            // replaced. Otherwise use the automatic picture, which is never
+            // an error: a miss just shows the category icon.
+            if !item.hasUserPhoto {
+                item.imageData = await automaticPhotoData(forName: item.name)
             }
             item.notificationIdentifiers = await notificationService.reschedule(for: item)
             do {

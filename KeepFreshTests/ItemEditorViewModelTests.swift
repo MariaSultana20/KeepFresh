@@ -405,5 +405,95 @@ final class ItemEditorViewModelTests: XCTestCase {
         XCTAssertTrue(saved.hasUserPhoto)
         XCTAssertEqual(imageService.requestedNames, [])
     }
+
+    private func saveAndWait(_ viewModel: ItemEditorViewModel, name: String) async throws -> Item {
+        let didSave = expectation(description: "onSaved")
+        var savedItem: Item?
+        viewModel.onSaved = { savedItem = $0; didSave.fulfill() }
+        viewModel.save(
+            name: name, category: "Dairy", quantity: 1, unit: .piece,
+            purchaseDate: Date(), expiryDate: expiryDate(daysFromNow: 10), note: "", reminderDaysBefore: 7
+        )
+        await fulfillment(of: [didSave], timeout: 1)
+        return try XCTUnwrap(savedItem)
+    }
+
+    func test_initialUserPhoto_isOnlyTheUsersOwnPhoto() {
+        let automatic = Item(name: "Milk", category: "Dairy", expiryDate: expiryDate(), imageData: stubPhoto)
+        let own = Item(name: "Milk", category: "Dairy", expiryDate: expiryDate(), imageData: userPhoto, hasUserPhoto: true)
+
+        let automaticVM = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService(), existingItem: automatic)
+        let ownVM = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: InMemoryProductImageService(), existingItem: own)
+
+        XCTAssertNil(automaticVM.userPhotoData)
+        XCTAssertFalse(automaticVM.canRemovePhoto)
+        XCTAssertEqual(ownVM.userPhotoData, userPhoto)
+        XCTAssertTrue(ownVM.canRemovePhoto)
+    }
+
+    func test_choosePhoto_forwardsTheSourceToTheCoordinator() {
+        let viewModel = makeAddViewModel()
+        var requested: [ItemPhotoSource] = []
+        viewModel.onChoosePhoto = { requested.append($0) }
+
+        viewModel.choosePhoto(from: .camera)
+        viewModel.choosePhoto(from: .library)
+
+        XCTAssertEqual(requested, [.camera, .library])
+    }
+
+    func test_addMode_save_withUserPhoto_savesItInsteadOfAutomaticPicture() async throws {
+        let imageService = InMemoryProductImageService(stubbedImageData: stubPhoto)
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: imageService)
+
+        viewModel.setUserPhoto(userPhoto)
+        let saved = try await saveAndWait(viewModel, name: "Milk")
+
+        XCTAssertEqual(saved.imageData, userPhoto)
+        XCTAssertTrue(saved.hasUserPhoto)
+        XCTAssertEqual(imageService.requestedNames, [])
+    }
+
+    func test_editMode_removeUserPhoto_bringsBackTheAutomaticPicture() async throws {
+        let existing = Item(name: "Milk", category: "Dairy", expiryDate: expiryDate(), imageData: userPhoto, hasUserPhoto: true)
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(seedItems: [existing]), notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(stubbedImageData: stubPhoto), existingItem: existing
+        )
+
+        viewModel.removeUserPhoto()
+        XCTAssertFalse(viewModel.canRemovePhoto)
+        let saved = try await saveAndWait(viewModel, name: "Milk")
+
+        XCTAssertEqual(saved.imageData, stubPhoto)
+        XCTAssertFalse(saved.hasUserPhoto)
+    }
+
+    func test_editMode_removeUserPhoto_withNoCatalogMatch_showsCategoryIcon() async throws {
+        let existing = Item(name: "Milk", category: "Dairy", expiryDate: expiryDate(), imageData: userPhoto, hasUserPhoto: true)
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(seedItems: [existing]), notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(), existingItem: existing // nil stub → "no match"
+        )
+
+        viewModel.removeUserPhoto()
+        let saved = try await saveAndWait(viewModel, name: "Milk")
+
+        // The removed photo must not survive as if it were the automatic one.
+        XCTAssertNil(saved.imageData)
+        XCTAssertFalse(saved.hasUserPhoto)
+    }
+
+    func test_automaticPhotoData_usesTheCurrentName() async {
+        let imageService = InMemoryProductImageService(stubbedImageData: stubPhoto)
+        let viewModel = ItemEditorViewModel(itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(), productImageService: imageService)
+
+        let preview = await viewModel.automaticPhotoData(forName: "  Oat Milk ")
+        let empty = await viewModel.automaticPhotoData(forName: "   ")
+
+        XCTAssertEqual(preview, stubPhoto)
+        XCTAssertNil(empty)
+        XCTAssertEqual(imageService.requestedNames, ["Oat Milk"])
+    }
 }
 
