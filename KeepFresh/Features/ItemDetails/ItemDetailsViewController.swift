@@ -9,6 +9,10 @@ import UIKit
 /// a normal and an already-expired item, so this screen doesn't branch on
 /// status beyond the color/text `ExpiryStatus` already drives everywhere
 /// else in the app — an expired item just renders its existing red state.
+///
+/// Tapping the picture opens the same photo menu as the editor (Take Photo,
+/// Choose from Library, Remove Photo). Changes here save straight away;
+/// Remove asks first, since it discards the user's own photo.
 final class ItemDetailsViewController: UIViewController {
 
     private var item: Item
@@ -21,6 +25,10 @@ final class ItemDetailsViewController: UIViewController {
     /// deallocates before the user can ever tap Save (see
     /// `AddItemCoordinator.onFinished`).
     private var editCoordinator: AddItemCoordinator?
+    private let photoPicker = ItemPhotoPicker()
+    private var photoUpdater: ItemPhotoUpdater {
+        ItemPhotoUpdater(itemRepository: itemRepository, productImageService: productImageService)
+    }
 
     // MARK: Views
 
@@ -40,6 +48,31 @@ final class ItemDetailsViewController: UIViewController {
     /// 120pt for a product picture, 64pt for a category icon (the bundled
     /// icons are drawn for up to ~85pt and would blur when stretched).
     private lazy var iconWidthConstraint = iconImageView.widthAnchor.constraint(equalToConstant: 64)
+
+    /// Invisible button over the whole picture card: opens the photo menu.
+    private let photoButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.showsMenuAsPrimaryAction = true
+        button.accessibilityLabel = "Item photo"
+        button.accessibilityHint = "Shows photo options."
+        button.accessibilityIdentifier = "item-photo-button"
+        return button
+    }()
+
+    /// Small green badge on the picture's corner, so it reads as tappable:
+    /// a pencil over the user's own photo, a camera otherwise.
+    private let photoBadge: UIImageView = {
+        let imageView = UIImageView()
+        imageView.contentMode = .center
+        imageView.tintColor = .white
+        imageView.backgroundColor = AppTheme.Color.primary
+        imageView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+        imageView.layer.cornerRadius = 15
+        imageView.layer.borderWidth = 2
+        imageView.layer.borderColor = AppTheme.Color.cardBackground.cgColor
+        imageView.isUserInteractionEnabled = false
+        return imageView
+    }()
 
     private let statusBadge: InsetLabel = {
         let label = InsetLabel()
@@ -127,6 +160,10 @@ final class ItemDetailsViewController: UIViewController {
         navigationItem.largeTitleDisplayMode = .never
         layout()
         refreshDisplayedFields()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
+            // CGColor borders don't follow Dark Mode on their own.
+            self.photoBadge.layer.borderColor = AppTheme.Color.cardBackground.cgColor
+        }
     }
 
     // MARK: Layout
@@ -141,6 +178,21 @@ final class ItemDetailsViewController: UIViewController {
             iconWidthConstraint,
             iconImageView.heightAnchor.constraint(equalTo: iconImageView.widthAnchor),
             iconWell.heightAnchor.constraint(equalToConstant: 200),
+        ])
+
+        photoBadge.translatesAutoresizingMaskIntoConstraints = false
+        iconWell.addSubview(photoBadge)
+        photoButton.translatesAutoresizingMaskIntoConstraints = false
+        iconWell.addSubview(photoButton)
+        NSLayoutConstraint.activate([
+            photoBadge.widthAnchor.constraint(equalToConstant: 30),
+            photoBadge.heightAnchor.constraint(equalToConstant: 30),
+            photoBadge.centerXAnchor.constraint(equalTo: iconImageView.trailingAnchor, constant: -4),
+            photoBadge.centerYAnchor.constraint(equalTo: iconImageView.bottomAnchor, constant: -4),
+            photoButton.topAnchor.constraint(equalTo: iconWell.topAnchor),
+            photoButton.bottomAnchor.constraint(equalTo: iconWell.bottomAnchor),
+            photoButton.leadingAnchor.constraint(equalTo: iconWell.leadingAnchor),
+            photoButton.trailingAnchor.constraint(equalTo: iconWell.trailingAnchor),
         ])
 
         statusBadge.translatesAutoresizingMaskIntoConstraints = false
@@ -222,6 +274,10 @@ final class ItemDetailsViewController: UIViewController {
             iconImageView.layer.cornerRadius = 0
             iconWidthConstraint.constant = 64
         }
+        photoBadge.image = UIImage(systemName: item.hasUserPhoto ? "pencil" : "camera.fill")
+        photoButton.accessibilityValue = item.hasUserPhoto
+            ? "Your photo" : (item.imageData != nil ? "Automatic picture" : "No photo")
+        photoButton.menu = makePhotoMenu()
 
         let status = item.status()
         statusBadge.text = status.label
@@ -257,6 +313,66 @@ final class ItemDetailsViewController: UIViewController {
         formatter.dateStyle = .medium
         return formatter
     }()
+
+    // MARK: Photo
+
+    private func makePhotoMenu() -> UIMenu {
+        var choose: [UIMenuElement] = []
+        if ItemPhotoPicker.isCameraAvailable {
+            choose.append(UIAction(title: "Take Photo", image: UIImage(systemName: "camera")) { [weak self] _ in
+                self?.pickPhoto(from: .camera)
+            })
+        }
+        choose.append(UIAction(title: "Choose from Library", image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in
+            self?.pickPhoto(from: .library)
+        })
+        guard item.hasUserPhoto else { return UIMenu(children: choose) }
+        let remove = UIAction(title: "Remove Photo", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
+            self?.confirmRemovePhoto()
+        }
+        return UIMenu(children: [
+            UIMenu(options: .displayInline, children: choose),
+            UIMenu(options: .displayInline, children: [remove]),
+        ])
+    }
+
+    private func pickPhoto(from source: ItemPhotoSource) {
+        photoPicker.present(source, from: self) { [weak self] data in
+            guard let self else { return }
+            Task { await self.savePhotoChange { try await $0.setUserPhoto(data, on: $1) } }
+        }
+    }
+
+    private func confirmRemovePhoto() {
+        let alert = UIAlertController(
+            title: "Remove your photo?", message: "The automatic picture will be shown instead.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Remove", style: .destructive) { [weak self] _ in
+            guard let self else { return }
+            Task { await self.savePhotoChange { try await $0.removeUserPhoto(from: $1) } }
+        })
+        present(alert, animated: true)
+    }
+
+    /// Runs one photo change, then shows the saved item — or an alert if
+    /// the save failed (the screen keeps showing what's actually stored).
+    private func savePhotoChange(_ change: (ItemPhotoUpdater, Item) async throws -> Item) async {
+        photoButton.isEnabled = false
+        defer { photoButton.isEnabled = true }
+        do {
+            item = try await change(photoUpdater, item)
+            refreshDisplayedFields()
+        } catch {
+            feedbackGenerator.notificationOccurred(.error)
+            let alert = UIAlertController(
+                title: "Couldn't Save Photo", message: error.localizedDescription, preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            present(alert, animated: true)
+        }
+    }
 
     // MARK: Actions
 

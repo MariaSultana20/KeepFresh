@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		4F891F85010A3E72828059BA /* AdaptiveSegmentedControlTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A46C4F62DD4EF896C1D330 /* AdaptiveSegmentedControlTests.swift */; };
 		20D7F0498B954996A11E9732 /* ItemPhotoProcessorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F2F34C1CFEB4188ADA1027A /* ItemPhotoProcessorTests.swift */; };
+		BBE5EEB6D46E4AA58718F442 /* ItemPhotoUpdaterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 973D2B222B054CEC9B58180A /* ItemPhotoUpdaterTests.swift */; };
 		32F0DED1D6B0BD4A8B556A2B /* AdaptiveSegmentedControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF05ADE3E54CD4DFFB7AE87D /* AdaptiveSegmentedControl.swift */; };
 		52A1F607879D4B2E9EE3C9D0 /* ItemPhotoPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87A17523B40246F7ACFA6E7D /* ItemPhotoPicker.swift */; };
 		ABB72AF0235CCBC28221DE4C /* UISegmentedControl+DynamicType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */; };
@@ -74,6 +75,7 @@
 		F1050563E13192877C4DB9BE /* SwiftDataItemRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D3556BB6F903DDACA030E73 /* SwiftDataItemRepository.swift */; };
 		FA26D970AD9DCDEFA8CFADE7 /* ProfileViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 116DC91E9DEDDC2C84111526 /* ProfileViewController.swift */; };
 		FBCC07AAF04C10DBF5572566 /* ItemDetailsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A27CAA9BC88A07F68247961 /* ItemDetailsViewController.swift */; };
+		B47E4B91E27444A8AAF49EE3 /* ItemPhotoUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2605D4CFCA3F48B1A6A2F3E8 /* ItemPhotoUpdater.swift */; };
 		FCEC865D698F4854AEF5B9BD /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 842D130D3DCC4480B0CC23FC /* EmptyStateView.swift */; };
 /* End PBXBuildFile section */
 
@@ -90,6 +92,7 @@
 /* Begin PBXFileReference section */
 		A6A46C4F62DD4EF896C1D330 /* AdaptiveSegmentedControlTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveSegmentedControlTests.swift; sourceTree = "<group>"; };
 		1F2F34C1CFEB4188ADA1027A /* ItemPhotoProcessorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoProcessorTests.swift; sourceTree = "<group>"; };
+		973D2B222B054CEC9B58180A /* ItemPhotoUpdaterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoUpdaterTests.swift; sourceTree = "<group>"; };
 		EF05ADE3E54CD4DFFB7AE87D /* AdaptiveSegmentedControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveSegmentedControl.swift; sourceTree = "<group>"; };
 		87A17523B40246F7ACFA6E7D /* ItemPhotoPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoPicker.swift; sourceTree = "<group>"; };
 		63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UISegmentedControl+DynamicType.swift"; sourceTree = "<group>"; };
@@ -126,6 +129,7 @@
 		5A18CC21BA1E40F09AD531E0 /* AuthCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthCoordinator.swift; sourceTree = "<group>"; };
 		6489E53875A6D8AACB55D653 /* ItemRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemRowView.swift; sourceTree = "<group>"; };
 		6A27CAA9BC88A07F68247961 /* ItemDetailsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemDetailsViewController.swift; sourceTree = "<group>"; };
+		2605D4CFCA3F48B1A6A2F3E8 /* ItemPhotoUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoUpdater.swift; sourceTree = "<group>"; };
 		7327FF941AB6855F92F850EF /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		75537A02BCE6037D9E166CA1 /* ItemsCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemsCoordinator.swift; sourceTree = "<group>"; };
 		78F25A015F4E31E5CB99A14D /* FirebaseAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseAuthService.swift; sourceTree = "<group>"; };
@@ -377,6 +381,7 @@
 			isa = PBXGroup;
 			children = (
 				6A27CAA9BC88A07F68247961 /* ItemDetailsViewController.swift */,
+				2605D4CFCA3F48B1A6A2F3E8 /* ItemPhotoUpdater.swift */,
 			);
 			path = ItemDetails;
 			sourceTree = "<group>";
@@ -386,6 +391,7 @@
 			children = (
 				A6A46C4F62DD4EF896C1D330 /* AdaptiveSegmentedControlTests.swift */,
 				1F2F34C1CFEB4188ADA1027A /* ItemPhotoProcessorTests.swift */,
+				973D2B222B054CEC9B58180A /* ItemPhotoUpdaterTests.swift */,
 				811571F99695DD56C317A6D8 /* KeepFreshTests.swift */,
 				D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */,
 				06BB48A20A71EF5131EB547A /* ItemRepositoryTests.swift */,
@@ -527,6 +533,7 @@
 				E892D68DC1CAB40A8B726F57 /* ExpiryStatusCalculatorTests.swift in Sources */,
 				4F891F85010A3E72828059BA /* AdaptiveSegmentedControlTests.swift in Sources */,
 				20D7F0498B954996A11E9732 /* ItemPhotoProcessorTests.swift in Sources */,
+				BBE5EEB6D46E4AA58718F442 /* ItemPhotoUpdaterTests.swift in Sources */,
 				811A9E4A25ECA4B5CAAD2391 /* ItemRepositoryTests.swift in Sources */,
 				81EDE2D9CAFD83C1C86E9363 /* ItemEditorViewModelTests.swift in Sources */,
 				3336B2E55803CC77B4127A50 /* CategoryPickerViewModelTests.swift in Sources */,
@@ -590,6 +597,7 @@
 				ABB72AF0235CCBC28221DE4C /* UISegmentedControl+DynamicType.swift in Sources */,
 				3C4465495B2A490B9E66D4F0 /* InsetLabel.swift in Sources */,
 				FBCC07AAF04C10DBF5572566 /* ItemDetailsViewController.swift in Sources */,
+				B47E4B91E27444A8AAF49EE3 /* ItemPhotoUpdater.swift in Sources */,
 				5734C79969F0F46D08DD739A /* FirebaseAuthService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
