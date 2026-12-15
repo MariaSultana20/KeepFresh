@@ -260,6 +260,10 @@ extension ProfileViewController: UITableViewDelegate {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         switch Section(rawValue: indexPath.section) {
         case .account:
+            // Edit Profile is a sheet, so Profile never gets viewWillAppear
+            // when it closes; deselect now or the row stays highlighted
+            // after Cancel.
+            tableView.deselectRow(at: indexPath, animated: true)
             onEditProfileTapped?()
         case .signOut:
             tableView.deselectRow(at: indexPath, animated: true)
