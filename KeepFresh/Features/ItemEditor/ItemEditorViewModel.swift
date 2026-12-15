@@ -182,6 +182,7 @@ final class ItemEditorViewModel {
             // best-effort fetch below only replaces it on a successful hit,
             // so a later miss or offline save never wipes an existing photo.
             imageData: existingItem?.imageData,
+            hasUserPhoto: existingItem?.hasUserPhoto ?? false,
             createdAt: existingItem?.createdAt ?? Date(),
             updatedAt: Date()
         )
@@ -192,7 +193,10 @@ final class ItemEditorViewModel {
             // the item's existing picture, unless the item was renamed: that
             // picture showed the old product, so drop it and let the UI fall
             // back to the category icon. Never an error.
-            if let fetchedImageData = await productImageService.imageData(forProductNamed: item.name) {
+            // The user's own photo always wins: never look up or replace it.
+            if item.hasUserPhoto {
+                // Keep it as is.
+            } else if let fetchedImageData = await productImageService.imageData(forProductNamed: item.name) {
                 item.imageData = fetchedImageData
             } else if let existingItem, existingItem.name.caseInsensitiveCompare(item.name) != .orderedSame {
                 item.imageData = nil

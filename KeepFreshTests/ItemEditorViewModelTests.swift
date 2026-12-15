@@ -372,4 +372,38 @@ final class ItemEditorViewModelTests: XCTestCase {
         // The milk picture no longer describes the item: show the category icon.
         XCTAssertNil(try XCTUnwrap(savedItem).imageData)
     }
+
+    // MARK: - User photo
+
+    private let userPhoto = Data([0x89, 0x50, 0x4E, 0x47]) // PNG header bytes — stand-in user photo
+
+    func test_editMode_save_withUserPhoto_keepsItAndSkipsAutomaticLookup() async throws {
+        let existing = Item(
+            name: "Milk", category: "Dairy", expiryDate: expiryDate(), imageData: userPhoto, hasUserPhoto: true
+        )
+        let imageService = InMemoryProductImageService(stubbedImageData: stubPhoto) // catalog would match
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(seedItems: [existing]),
+            notificationService: InMemoryNotificationService(),
+            productImageService: imageService,
+            existingItem: existing
+        )
+
+        let didSave = expectation(description: "onSaved")
+        var savedItem: Item?
+        viewModel.onSaved = { savedItem = $0; didSave.fulfill() }
+
+        // Renamed too: a rename clears an automatic picture, never the user's own.
+        viewModel.save(
+            name: "Oat Milk", category: "Dairy", quantity: 1, unit: .piece,
+            purchaseDate: Date(), expiryDate: expiryDate(daysFromNow: 10), note: "", reminderDaysBefore: 7
+        )
+        await fulfillment(of: [didSave], timeout: 1)
+
+        let saved = try XCTUnwrap(savedItem)
+        XCTAssertEqual(saved.imageData, userPhoto)
+        XCTAssertTrue(saved.hasUserPhoto)
+        XCTAssertEqual(imageService.requestedNames, [])
+    }
 }
+

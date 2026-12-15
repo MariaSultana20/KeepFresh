@@ -42,6 +42,11 @@ struct Item: Identifiable, Equatable, Codable {
     /// product — the UI then shows the category icon (see `CategoryIcon`). Persisted off the
     /// main SwiftData store file via `.externalStorage` on `ItemEntity`.
     var imageData: Data?
+    /// True when `imageData` is a photo the user took or picked themselves,
+    /// rather than the automatic catalog picture. A user photo always wins:
+    /// saving never replaces it with the catalog match. Removing it clears
+    /// this flag and the automatic picture is looked up again.
+    var hasUserPhoto: Bool
     var createdAt: Date
     var updatedAt: Date
 
@@ -57,6 +62,7 @@ struct Item: Identifiable, Equatable, Codable {
         reminderDaysBefore: Int = 7,
         notificationIdentifiers: [String] = [],
         imageData: Data? = nil,
+        hasUserPhoto: Bool = false,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -71,6 +77,7 @@ struct Item: Identifiable, Equatable, Codable {
         self.reminderDaysBefore = reminderDaysBefore
         self.notificationIdentifiers = notificationIdentifiers
         self.imageData = imageData
+        self.hasUserPhoto = hasUserPhoto
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }

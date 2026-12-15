@@ -108,4 +108,20 @@ final class ItemRepositoryTests: XCTestCase {
         XCTAssertEqual(ItemEntity(item: item).asItem().imageData, photo)
         XCTAssertNil(ItemEntity(item: makeItem(daysFromNow: 3)).asItem().imageData)
     }
+
+    func test_itemEntity_roundTrip_preservesUserPhotoFlag() throws {
+        var item = makeItem(daysFromNow: 3)
+        item.imageData = Data([0xFF, 0xD8, 0xFF])
+        item.hasUserPhoto = true
+
+        XCTAssertTrue(ItemEntity(item: item).asItem().hasUserPhoto)
+        XCTAssertFalse(ItemEntity(item: makeItem(daysFromNow: 3)).asItem().hasUserPhoto)
+    }
+
+    func test_itemEntity_savedBeforeUserPhotoFlag_readsAsAutomaticPhoto() throws {
+        let entity = ItemEntity(item: makeItem(daysFromNow: 3))
+        entity.hasUserPhoto = nil // a row written before the field existed
+
+        XCTAssertFalse(entity.asItem().hasUserPhoto)
+    }
 }
