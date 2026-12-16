@@ -123,4 +123,88 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertEqual(original.signature, plan([milk], now: date(12, 17))[0].signature)
         XCTAssertNotEqual(original.signature, plan([renamed], now: date(12, 17))[0].signature)
     }
+
+    // MARK: Daily summary
+
+    private var summarySettings: AppSettings {
+        var settings = AppSettings()
+        settings.reminderStyle = .dailySummary
+        return settings
+    }
+
+    func test_dailySummary_groupsRemindersByFireDay() {
+        // Milk and Yogurt both remind on Dec 20; Bread on Dec 22.
+        let yogurt = item("Yogurt", expiring: date(12, 23), daysBefore: 3)
+        let milk = item("Milk", expiring: date(12, 21), daysBefore: 1)
+        let bread = item("Bread", expiring: date(12, 24), daysBefore: 2)
+
+        let planned = plan([yogurt, bread, milk], now: date(12, 17), settings: summarySettings)
+
+        XCTAssertEqual(planned.map(\.id), ["summary.2026-12-20", "summary.2026-12-22"])
+        let first = planned[0]
+        XCTAssertEqual(first.fireDate, date(12, 20, 9))
+        XCTAssertEqual(first.itemIDs, [milk.id, yogurt.id], "Soonest expiry first")
+        XCTAssertEqual(first.categoryID, ReminderCategory.summary)
+        XCTAssertEqual(first.threadID, "expiry")
+        XCTAssertEqual(first.title, "2 items expiring soon")
+        XCTAssertEqual(first.body, "Milk (tomorrow), Yogurt (in 3 days)")
+    }
+
+    func test_dailySummary_singleItem_namesIt() {
+        let milk = item("Milk", expiring: date(12, 21), daysBefore: 1)
+
+        let reminder = plan([milk], now: date(12, 17), settings: summarySettings)[0]
+
+        XCTAssertEqual(reminder.id, "summary.2026-12-20")
+        XCTAssertEqual(reminder.title, "Milk expires tomorrow")
+        XCTAssertEqual(reminder.itemIDs, [milk.id])
+    }
+
+    func test_dailySummary_listsThreeNames_thenCountsTheRest() {
+        let items = [
+            item("Apples", expiring: date(12, 22), daysBefore: 2),
+            item("Bread", expiring: date(12, 20), daysBefore: 0),
+            item("Cheese", expiring: date(12, 21), daysBefore: 1),
+            item("Dates", expiring: date(12, 23), daysBefore: 3),
+            item("Eggs", expiring: date(12, 23), daysBefore: 3),
+        ]
+
+        let reminder = plan(items, now: date(12, 17), settings: summarySettings)[0]
+
+        XCTAssertEqual(reminder.title, "5 items expiring soon")
+        XCTAssertEqual(reminder.body, "Bread (today), Cheese (tomorrow), Apples (in 2 days) and 2 more")
+    }
+
+    func test_dailySummary_sameExpiry_sortsByName() {
+        let zucchini = item("Zucchini", expiring: date(12, 22))
+        let apples = item("Apples", expiring: date(12, 22))
+
+        let reminder = plan([zucchini, apples], now: date(12, 17), settings: summarySettings)[0]
+
+        XCTAssertEqual(reminder.itemIDs, [apples.id, zucchini.id])
+    }
+
+    func test_dailySummary_keepsSnoozesPerItem() {
+        var milk = item("Milk", expiring: date(12, 21), daysBefore: 1)
+        milk.reminderSnoozedUntil = date(12, 18, 9)
+        let bread = item("Bread", expiring: date(12, 20), daysBefore: 2)
+
+        let planned = plan([milk, bread], now: date(12, 17, 10), settings: summarySettings)
+
+        XCTAssertEqual(planned.map(\.id), ["snooze.\(milk.id.uuidString).2026-12-18", "summary.2026-12-18"])
+        XCTAssertEqual(planned[0].categoryID, ReminderCategory.item)
+        XCTAssertEqual(planned[1].itemIDs, [bread.id])
+    }
+
+    func test_dailySummary_capCountsSummaries() {
+        // 70 items, one reminder day each: 70 summaries, capped to 60.
+        let items = (0..<70).map { offset in
+            item("Item \(offset)", expiring: date(12, 20).addingTimeInterval(Double(offset) * 86_400), daysBefore: 0)
+        }
+
+        let planned = plan(items, now: date(12, 17), settings: summarySettings)
+
+        XCTAssertEqual(planned.count, ReminderPlanner.maxRegularReminders)
+        XCTAssertEqual(planned.first?.id, "summary.2026-12-20")
+    }
 }

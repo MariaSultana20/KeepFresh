@@ -21,6 +21,8 @@ struct AppSettings: Codable, Equatable {
     /// last time the user marked it as opened — their own figure beats any
     /// catalog suggestion next time.
     var openedDaysByNameKey: [String: Int] = [:]
+    /// One notification per item, or one a day listing them all.
+    var reminderStyle: ReminderStyle = .perItem
 
     static let defaultReminderOptions = [0, 1, 3, 7, 14, 30]
     static let expiringSoonOptions = [3, 5, 7, 14]
@@ -31,9 +33,13 @@ struct AppSettings: Codable, Equatable {
         case system, light, dark
     }
 
+    enum ReminderStyle: String, Codable, CaseIterable {
+        case perItem, dailySummary
+    }
+
     private enum CodingKeys: String, CodingKey {
         case defaultReminderDaysBefore, reminderTime, expiringSoonDays, defaultUnit, appearance, progressPeriod
-        case openedDaysByNameKey
+        case openedDaysByNameKey, reminderStyle
     }
 
     init(from decoder: Decoder) throws {
@@ -52,6 +58,8 @@ struct AppSettings: Codable, Equatable {
             ?? defaults.progressPeriod
         openedDaysByNameKey = try container.decodeIfPresent([String: Int].self, forKey: .openedDaysByNameKey)
             ?? defaults.openedDaysByNameKey
+        reminderStyle = (try? container.decodeIfPresent(ReminderStyle.self, forKey: .reminderStyle))
+            ?? defaults.reminderStyle
     }
 }
 

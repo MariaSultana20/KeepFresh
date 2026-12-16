@@ -251,6 +251,26 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(row?.value, "Dark")
     }
 
+    // MARK: Reminder style
+
+    func test_selectOption_savesReminderStyle_andFooterFollowsIt() {
+        let store = InMemorySettingsStore()
+        let viewModel = makeViewModel(store: store)
+        let list = viewModel.optionList(for: .reminderStyle)
+        XCTAssertEqual(list?.options, ["Per Item", "Daily Summary"])
+        XCTAssertEqual(list?.selectedIndex, 0)
+        XCTAssertEqual(list?.footer, "One notification for each item, on its own reminder day.")
+
+        viewModel.selectOption(at: 1, for: .reminderStyle)
+
+        XCTAssertEqual(store.settings.reminderStyle, .dailySummary)
+        XCTAssertEqual(viewModel.optionList(for: .reminderStyle)?.footer,
+                       "One notification a day, listing every item whose reminder falls on that day.")
+        let row = viewModel.sections.flatMap(\.rows).first { $0.id == .reminderStyle }
+        XCTAssertEqual(row?.value, "Daily Summary")
+        XCTAssertEqual(row?.kind, .navigation)
+    }
+
     // MARK: Expiring Soon window
 
     func test_selectOption_savesExpiringSoonWindow() {

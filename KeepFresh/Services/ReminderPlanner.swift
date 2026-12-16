@@ -6,7 +6,8 @@ import Foundation
 struct PlannedReminder: Equatable {
     /// Deterministic, so re-planning the same thing yields the same id:
     /// `expiry.<uuid>.<yyyy-MM-dd>` (the effective expiry day) or
-    /// `snooze.<uuid>.<yyyy-MM-dd>` (the snooze day).
+    /// `snooze.<uuid>.<yyyy-MM-dd>` (the snooze day) or
+    /// `summary.<yyyy-MM-dd>` (a daily summary's fire day).
     let id: String
     let fireDate: Date
     let title: String
@@ -36,6 +37,8 @@ struct PlannedReminder: Equatable {
 enum ReminderCategory {
     /// A reminder about one item: tapping opens it.
     static let item = "expiry.item"
+    /// A daily summary of several items: tapping opens Expiring Soon.
+    static let summary = "expiry.summary"
     static let thread = "expiry"
 }
 
@@ -63,12 +66,70 @@ struct ReminderPlanner {
     var calendar: Calendar = .current
 
     func plan(items: [Item], settings: AppSettings, now: Date) -> [PlannedReminder] {
-        let all = items.compactMap { reminder(for: $0, settings: settings, now: now) }
-            .sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
-        let snoozed = all.filter(\.isSnooze).prefix(Self.maxSnoozedReminders)
-        let regular = all.filter { !$0.isSnooze }.prefix(Self.maxRegularReminders)
-        return (snoozed + regular).sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
+        let perItem = items.compactMap { reminder(for: $0, settings: settings, now: now) }
+        let snoozed = perItem.filter(\.isSnooze).sorted(by: Self.soonestFirst).prefix(Self.maxSnoozedReminders)
+        var regular = perItem.filter { !$0.isSnooze }
+        if settings.reminderStyle == .dailySummary {
+            let itemsByID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            regular = summaries(of: regular, itemsByID: itemsByID)
+        }
+        let capped = regular.sorted(by: Self.soonestFirst).prefix(Self.maxRegularReminders)
+        return (snoozed + capped).sorted(by: Self.soonestFirst)
     }
+
+    private static func soonestFirst(_ lhs: PlannedReminder, _ rhs: PlannedReminder) -> Bool {
+        (lhs.fireDate, lhs.id) < (rhs.fireDate, rhs.id)
+    }
+
+    // MARK: Daily summary
+
+    /// One reminder per fire day, at the same time the per-item ones would
+    /// have fired, listing the items soonest-expiring first. Snoozes stay
+    /// separate: the user asked about that one item.
+    private func summaries(of reminders: [PlannedReminder], itemsByID: [UUID: Item]) -> [PlannedReminder] {
+        let byDay = Dictionary(grouping: reminders) { dayString($0.fireDate) }
+        return byDay.map { day, dayReminders in
+            let fireDate = dayReminders.map(\.fireDate).min()!
+            let items = dayReminders.flatMap(\.itemIDs).compactMap { itemsByID[$0] }
+                .sorted { ($0.effectiveExpiryDate(calendar: calendar), $0.name) < ($1.effectiveExpiryDate(calendar: calendar), $1.name) }
+            return PlannedReminder(
+                id: "summary.\(day)", fireDate: fireDate,
+                title: summaryTitle(for: items, on: fireDate),
+                body: summaryBody(for: items, on: fireDate),
+                itemIDs: items.map(\.id), categoryID: ReminderCategory.summary, threadID: ReminderCategory.thread
+            )
+        }
+    }
+
+    /// "3 items expiring soon", or for one item "Milk expires tomorrow".
+    func summaryTitle(for items: [Item], on fireDate: Date) -> String {
+        guard items.count == 1, let item = items.first else { return "\(items.count) items expiring soon" }
+        return "\(item.name) \(lowercasingFirst(expiryPhrase(for: item, on: fireDate)))"
+    }
+
+    /// "Milk (tomorrow), Yogurt (in 3 days), Bread (today) and 2 more".
+    func summaryBody(for items: [Item], on fireDate: Date) -> String {
+        guard items.count > 1 else { return "Open KeepFresh to use it in time." }
+        let shown = items.prefix(Self.summaryNamesShown).map { "\($0.name) (\(relativeDay(for: $0, on: fireDate)))" }
+        let list = shown.joined(separator: ", ")
+        let hidden = items.count - shown.count
+        return hidden > 0 ? "\(list) and \(hidden) more" : list
+    }
+
+    static let summaryNamesShown = 3
+
+    /// "tomorrow", "in 3 days", "today", or "expired yesterday".
+    private func relativeDay(for item: Item, on fireDate: Date) -> String {
+        let phrase = expiryPhrase(for: item, on: fireDate)
+        let prefix = "Expires "
+        return phrase.hasPrefix(prefix) ? String(phrase.dropFirst(prefix.count)) : lowercasingFirst(phrase)
+    }
+
+    private func lowercasingFirst(_ text: String) -> String {
+        text.prefix(1).lowercased() + text.dropFirst()
+    }
+
+    // MARK: Per item
 
     private func reminder(for item: Item, settings: AppSettings, now: Date) -> PlannedReminder? {
         if let snoozedUntil = item.reminderSnoozedUntil, snoozedUntil > now {

@@ -12,7 +12,7 @@ final class SettingsViewModel {
 
     enum RowID: Hashable {
         case account
-        case notifications, reminderTime
+        case notifications, reminderTime, reminderStyle
         case defaultReminder, defaultUnit
         case appearance, expiringSoon
         case history, deleteAllItems
@@ -127,6 +127,8 @@ final class SettingsViewModel {
                 Row(id: .notifications, title: "Notifications", value: permissionText, kind: .navigation),
                 Row(id: .reminderTime, title: "Reminder Time",
                     value: isResyncingReminders ? "Updating…" : nil, kind: .time),
+                Row(id: .reminderStyle, title: "Reminder Style",
+                    value: Self.reminderStyleTitle(settingsStore.settings.reminderStyle), kind: .navigation),
             ]
         )
     }
@@ -296,6 +298,14 @@ final class SettingsViewModel {
                 options: options.map(Self.daysTitle),
                 selectedIndex: options.firstIndex(of: settings.expiringSoonDays)
             )
+        case .reminderStyle:
+            let options = AppSettings.ReminderStyle.allCases
+            return OptionList(
+                title: "Reminder Style",
+                footer: Self.reminderStyleFooter(settings.reminderStyle),
+                options: options.map(Self.reminderStyleTitle),
+                selectedIndex: options.firstIndex(of: settings.reminderStyle)
+            )
         case .appearance:
             let options = AppSettings.Appearance.allCases
             return OptionList(
@@ -324,6 +334,10 @@ final class SettingsViewModel {
             let options = AppSettings.expiringSoonOptions
             guard options.indices.contains(index) else { return }
             settingsStore.update { $0.expiringSoonDays = options[index] }
+        case .reminderStyle:
+            let options = AppSettings.ReminderStyle.allCases
+            guard options.indices.contains(index) else { return }
+            settingsStore.update { $0.reminderStyle = options[index] }
         case .appearance:
             let options = AppSettings.Appearance.allCases
             guard options.indices.contains(index) else { return }
@@ -343,6 +357,23 @@ final class SettingsViewModel {
 
     static func daysTitle(_ days: Int) -> String {
         days == 1 ? "1 Day" : "\(days) Days"
+    }
+
+    static func reminderStyleTitle(_ style: AppSettings.ReminderStyle) -> String {
+        switch style {
+        case .perItem: "Per Item"
+        case .dailySummary: "Daily Summary"
+        }
+    }
+
+    /// Explains the selected style (the list refreshes on each pick).
+    static func reminderStyleFooter(_ style: AppSettings.ReminderStyle) -> String {
+        switch style {
+        case .perItem:
+            "One notification for each item, on its own reminder day."
+        case .dailySummary:
+            "One notification a day, listing every item whose reminder falls on that day."
+        }
     }
 
     static func appearanceTitle(_ appearance: AppSettings.Appearance) -> String {
