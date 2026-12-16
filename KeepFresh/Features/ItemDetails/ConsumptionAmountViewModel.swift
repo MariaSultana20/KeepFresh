@@ -61,7 +61,8 @@ final class ConsumptionAmountViewModel {
         }
     }
 
-    var doneTitle: String { kind == .used ? "Mark Used" : "Throw Away" }
+    /// "Done" rather than "Mark Used": a longer button truncates the title.
+    var doneTitle: String { "Done" }
 
     /// "of 6 pcs"
     var totalText: String { "of \(Item.formatQuantity(item.quantity)) \(item.unit.displayName)" }
