@@ -171,6 +171,16 @@ final class ItemsViewController: UIViewController {
         return item
     }()
 
+    /// Batch Used, beside Delete while selecting. Disabled until something
+    /// is selected.
+    private lazy var markUsedBarButton: UIBarButtonItem = {
+        let item = UIBarButtonItem(
+            title: "Mark Used", style: .plain, target: self, action: #selector(markSelectedItemsUsed)
+        )
+        item.accessibilityLabel = "Mark selected items as used"
+        return item
+    }()
+
     private let loadingIndicator: UIActivityIndicatorView = {
         let indicator = UIActivityIndicatorView(style: .large)
         indicator.hidesWhenStopped = true
@@ -573,7 +583,9 @@ final class ItemsViewController: UIViewController {
         // so the selection actions stay up top where they're always tappable.
         // Cancel keeps the trailing edge (its conventional spot); Delete sits
         // just inside it.
-        navigationItem.rightBarButtonItems = [cancelButton, deleteBarButton]
+        navigationItem.rightBarButtonItems = consumptionActions == nil
+            ? [cancelButton, deleteBarButton]
+            : [cancelButton, deleteBarButton, markUsedBarButton]
         collectionView.selectItem(at: indexPath, animated: false, scrollPosition: [])
         updateSelectionUI()
     }
@@ -616,6 +628,7 @@ final class ItemsViewController: UIViewController {
         title = selectedCount == 0 ? "Select Items" : "\(selectedCount) Selected"
         selectAllButton.title = (selectedCount == total && total > 0) ? "Deselect All" : "Select All"
         deleteBarButton.isEnabled = selectedCount > 0
+        markUsedBarButton.isEnabled = selectedCount > 0
     }
 
     private func selectedItems() -> [Item] {
@@ -640,6 +653,39 @@ final class ItemsViewController: UIViewController {
         // Anchors the sheet on iPad; harmless on iPhone (the only target).
         sheet.popoverPresentationController?.barButtonItem = deleteBarButton
         present(sheet, animated: true)
+    }
+
+    /// Confirms first, like batch Delete: a batch is easy to trigger by
+    /// accident. One toast with Undo covers the whole batch.
+    @objc private func markSelectedItemsUsed() {
+        let items = selectedItems()
+        guard !items.isEmpty else { return }
+        let title = items.count == 1 ? "Mark Item as Used?" : "Mark \(items.count) Items as Used?"
+        let sheet = UIAlertController(title: title, message: nil, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "Mark as Used", style: .default) { [weak self] _ in
+            self?.performBatchUsed(items)
+        })
+        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        sheet.popoverPresentationController?.barButtonItem = markUsedBarButton
+        present(sheet, animated: true)
+    }
+
+    /// All or nothing: the service puts back any item it already changed if
+    /// one fails, so the list stays as it was and selection mode stays on.
+    private func performBatchUsed(_ items: [Item]) {
+        guard let consumptionActions else { return }
+        Task { @MainActor in
+            do {
+                try await consumptionActions.consume(items, kind: .used)
+                feedbackGenerator.notificationOccurred(.success)
+                let ids = Set(items.map(\.id))
+                allItems.removeAll { ids.contains($0.id) }
+                exitSelectionMode()
+            } catch {
+                feedbackGenerator.notificationOccurred(.error)
+                presentError(title: "Couldn't Mark as Used", error)
+            }
+        }
     }
 
     /// Deletes each selected item through the same path the swipe-to-delete
