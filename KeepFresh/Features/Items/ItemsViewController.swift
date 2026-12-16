@@ -161,10 +161,11 @@ final class ItemsViewController: UIViewController {
 
     /// Destructive batch action shown in the nav bar while selecting. Tinted
     /// with the system destructive red and disabled until at least one row is
-    /// selected.
+    /// selected. An icon, not a title, so it fits beside Mark Used and Cancel
+    /// without the bar folding Cancel into an overflow menu.
     private lazy var deleteBarButton: UIBarButtonItem = {
         let item = UIBarButtonItem(
-            title: "Delete", style: .plain, target: self, action: #selector(deleteSelectedItems)
+            image: UIImage(systemName: "trash"), style: .plain, target: self, action: #selector(deleteSelectedItems)
         )
         item.tintColor = .systemRed
         item.accessibilityLabel = "Delete selected items"
@@ -172,10 +173,11 @@ final class ItemsViewController: UIViewController {
     }()
 
     /// Batch Used, beside Delete while selecting. Disabled until something
-    /// is selected.
+    /// is selected. An icon for the same reason as Delete.
     private lazy var markUsedBarButton: UIBarButtonItem = {
         let item = UIBarButtonItem(
-            title: "Mark Used", style: .plain, target: self, action: #selector(markSelectedItemsUsed)
+            image: UIImage(systemName: "checkmark.circle"), style: .plain,
+            target: self, action: #selector(markSelectedItemsUsed)
         )
         item.accessibilityLabel = "Mark selected items as used"
         return item
@@ -600,7 +602,7 @@ final class ItemsViewController: UIViewController {
         navigationItem.rightBarButtonItems = nil
         navigationItem.rightBarButtonItem = filterBarButtonItem
         navigationItem.searchController = searchController
-        title = "Items"
+        navigationItem.title = "Items"
         // Restores the status-filter segments' visibility for the item count.
         render()
     }
@@ -625,7 +627,9 @@ final class ItemsViewController: UIViewController {
     private func updateSelectionUI() {
         let selectedCount = collectionView.indexPathsForSelectedItems?.count ?? 0
         let total = dataSource.snapshot().numberOfItems
-        title = selectedCount == 0 ? "Select Items" : "\(selectedCount) Selected"
+        // `navigationItem.title`, not `title`: setting a view controller's
+        // `title` also renames its tab ("1 Selected" under the Items icon).
+        navigationItem.title = selectedCount == 0 ? "Select Items" : "\(selectedCount) Selected"
         selectAllButton.title = (selectedCount == total && total > 0) ? "Deselect All" : "Select All"
         deleteBarButton.isEnabled = selectedCount > 0
         markUsedBarButton.isEnabled = selectedCount > 0
