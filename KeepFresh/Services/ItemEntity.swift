@@ -38,6 +38,8 @@ final class ItemEntity {
     var openedAt: Date?
     /// See `Item.openedShelfLifeDays`.
     var openedShelfLifeDays: Int?
+    /// See `Item.reminderSnoozedUntil`.
+    var reminderSnoozedUntil: Date?
     var createdAt: Date
     var updatedAt: Date
 
@@ -56,6 +58,7 @@ final class ItemEntity {
         hasUserPhoto = item.hasUserPhoto
         openedAt = item.openedAt
         openedShelfLifeDays = item.openedShelfLifeDays
+        reminderSnoozedUntil = item.reminderSnoozedUntil
         createdAt = item.createdAt
         updatedAt = item.updatedAt
     }
@@ -77,6 +80,7 @@ final class ItemEntity {
         hasUserPhoto = item.hasUserPhoto
         openedAt = item.openedAt
         openedShelfLifeDays = item.openedShelfLifeDays
+        reminderSnoozedUntil = item.reminderSnoozedUntil
         updatedAt = item.updatedAt
     }
 
@@ -96,6 +100,7 @@ final class ItemEntity {
             hasUserPhoto: hasUserPhoto ?? false,
             openedAt: openedAt,
             openedShelfLifeDays: openedShelfLifeDays,
+            reminderSnoozedUntil: reminderSnoozedUntil,
             createdAt: createdAt,
             updatedAt: updatedAt
         )

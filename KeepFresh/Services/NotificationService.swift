@@ -12,8 +12,18 @@ enum NotificationScheduling {
     /// stable for a given item+expiryDate pair, so replacing or cancelling
     /// a reminder is always deterministic rather than requiring the caller
     /// to remember what it scheduled last time.
-    static func identifier(for item: Item) -> String {
-        "expiry.\(item.id.uuidString).\(isoDateFormatter.string(from: item.effectiveExpiryDate))"
+    static func identifier(for item: Item, calendar: Calendar = .current) -> String {
+        "expiry.\(item.id.uuidString).\(dayString(item.effectiveExpiryDate(calendar: calendar), calendar: calendar))"
+    }
+
+    /// "2026-12-21" for the day `date` falls on in `calendar`'s time zone.
+    /// Always Gregorian digits, whatever calendar the user picked, so ids
+    /// stay stable.
+    static func dayString(_ date: Date, calendar: Calendar) -> String {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        let parts = gregorian.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     /// `reminderDaysBefore` days before the (date-only) effective expiry
@@ -31,14 +41,6 @@ enum NotificationScheduling {
         }
         return calendar.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: reminderDay)
     }
-
-    private static let isoDateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter
-    }()
 }
 
 /// A reminder currently scheduled for some item — the Notifications tab's

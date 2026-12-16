@@ -1,0 +1,103 @@
+import XCTest
+@testable import KeepFresh
+
+final class ReminderPlannerTests: XCTestCase {
+
+    private func calendar(_ zone: String = "UTC") -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: zone)!
+        return calendar
+    }
+
+    private func date(_ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0, year: Int = 2026, in zone: String = "UTC") -> Date {
+        calendar(zone).date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+    }
+
+    private func item(_ name: String, expiring expiry: Date, daysBefore: Int = 2) -> Item {
+        Item(name: name, category: "Dairy", expiryDate: expiry, reminderDaysBefore: daysBefore)
+    }
+
+
+    private func plan(_ items: [Item], now: Date, settings: AppSettings = AppSettings(), zone: String = "UTC") -> [PlannedReminder] {
+        ReminderPlanner(calendar: calendar(zone)).plan(items: items, settings: settings, now: now)
+    }
+
+    func test_perItem_firesDaysBeforeAtReminderTime() {
+        let milk = item("Milk", expiring: date(12, 24, 15), daysBefore: 3)
+        var settings = AppSettings()
+        settings.reminderTime = ReminderTime(hour: 8, minute: 30)
+
+        let planned = plan([milk], now: date(12, 17, 10), settings: settings)
+
+        XCTAssertEqual(planned.count, 1)
+        let reminder = planned[0]
+        XCTAssertEqual(reminder.id, "expiry.\(milk.id.uuidString).2026-12-24")
+        XCTAssertEqual(reminder.fireDate, date(12, 21, 8, 30))
+        XCTAssertEqual(reminder.title, "Milk is expiring soon")
+        XCTAssertEqual(reminder.body, "Expires in 3 days", "Counted from the day it fires")
+        XCTAssertEqual(reminder.itemIDs, [milk.id])
+        XCTAssertEqual(reminder.categoryID, ReminderCategory.item)
+        XCTAssertEqual(reminder.threadID, "expiry")
+    }
+
+    func test_reminderDayAlreadyPast_isDropped() {
+        let milk = item("Milk", expiring: date(12, 18), daysBefore: 3) // would fire Dec 15
+        XCTAssertEqual(plan([milk], now: date(12, 17, 10)), [])
+    }
+
+    func test_reminderLaterToday_isKept_earlierToday_isDropped() {
+        let milk = item("Milk", expiring: date(12, 17), daysBefore: 0) // fires Dec 17 09:00
+        XCTAssertEqual(plan([milk], now: date(12, 17, 8)).first?.body, "Expires today")
+        XCTAssertEqual(plan([milk], now: date(12, 17, 10)), [])
+    }
+
+    func test_openedItem_usesEffectiveDate() {
+        var jam = item("Jam", expiring: date(3, 1, year: 2027), daysBefore: 1)
+        jam.openedAt = date(12, 16, 20)
+        jam.openedShelfLifeDays = 5 // use by Dec 21
+
+        let reminder = plan([jam], now: date(12, 17))[0]
+
+        XCTAssertEqual(reminder.id, "expiry.\(jam.id.uuidString).2026-12-21")
+        XCTAssertEqual(reminder.fireDate, date(12, 20, 9))
+        XCTAssertEqual(reminder.body, "Expires tomorrow")
+    }
+
+    func test_snooze_replacesTheReminder_untilItPasses() {
+        var milk = item("Milk", expiring: date(12, 20), daysBefore: 1)
+        milk.reminderSnoozedUntil = date(12, 18, 9)
+
+        let snoozed = plan([milk], now: date(12, 17, 10))
+        XCTAssertEqual(snoozed.map(\.id), ["snooze.\(milk.id.uuidString).2026-12-18"])
+        XCTAssertEqual(snoozed.first?.fireDate, date(12, 18, 9))
+        XCTAssertEqual(snoozed.first?.body, "Expires in 2 days")
+
+        // Once the snooze has fired, the normal rule applies again.
+        let after = plan([milk], now: date(12, 18, 10))
+        XCTAssertEqual(after.map(\.id), [NotificationScheduling.identifier(for: milk, calendar: calendar())])
+    }
+
+    func test_sortedSoonestFirst() {
+        let later = item("Later", expiring: date(12, 30))
+        let sooner = item("Sooner", expiring: date(12, 25))
+        XCTAssertEqual(plan([later, sooner], now: date(12, 17)).map(\.title), ["Sooner is expiring soon", "Later is expiring soon"])
+    }
+
+    func test_dst_keepsTheLocalReminderTime() {
+        // US clocks spring forward on Mar 14, 2027.
+        let zone = "America/New_York"
+        let milk = item("Milk", expiring: date(3, 16, 12, year: 2027, in: zone), daysBefore: 3)
+        let reminder = plan([milk], now: date(3, 1, year: 2027, in: zone), zone: zone)[0]
+        XCTAssertEqual(reminder.fireDate, date(3, 13, 9, year: 2027, in: zone))
+        XCTAssertEqual(reminder.id, "expiry.\(milk.id.uuidString).2027-03-16")
+    }
+
+    func test_signature_changesWithVisibleContent() {
+        let milk = item("Milk", expiring: date(12, 24))
+        let original = plan([milk], now: date(12, 17))[0]
+        var renamed = milk
+        renamed.name = "Oat Milk"
+        XCTAssertEqual(original.signature, plan([milk], now: date(12, 17))[0].signature)
+        XCTAssertNotEqual(original.signature, plan([renamed], now: date(12, 17))[0].signature)
+    }
+}

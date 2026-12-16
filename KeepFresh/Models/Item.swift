@@ -63,6 +63,9 @@ struct Item: Identifiable, Equatable, Codable {
     /// How many days the item keeps once opened ("use within 5 days of
     /// opening"). Only meaningful together with `openedAt`.
     var openedShelfLifeDays: Int?
+    /// Set by a reminder's "Remind Tomorrow" action: remind again at this
+    /// moment. Ignored once it has passed.
+    var reminderSnoozedUntil: Date?
     var createdAt: Date
     var updatedAt: Date
 
@@ -81,6 +84,7 @@ struct Item: Identifiable, Equatable, Codable {
         hasUserPhoto: Bool = false,
         openedAt: Date? = nil,
         openedShelfLifeDays: Int? = nil,
+        reminderSnoozedUntil: Date? = nil,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -98,6 +102,7 @@ struct Item: Identifiable, Equatable, Codable {
         self.hasUserPhoto = hasUserPhoto
         self.openedAt = openedAt
         self.openedShelfLifeDays = openedShelfLifeDays
+        self.reminderSnoozedUntil = reminderSnoozedUntil
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
