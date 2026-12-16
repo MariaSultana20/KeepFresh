@@ -18,6 +18,9 @@ struct ProductCatalog {
         /// Asset catalog name of the product image (e.g. "Items/milk"), or nil
         /// when none was found; the app then shows the category icon.
         let image: String?
+        /// Typical days it stays good once opened, or nil when the catalog
+        /// has no figure (non-food, or shelf-stable after opening).
+        var openedDays: Int? = nil
     }
 
     let entries: [Entry]

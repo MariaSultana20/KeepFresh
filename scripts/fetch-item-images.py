@@ -288,6 +288,8 @@ def write_dataset(items: list[dict], credits: dict) -> None:
     bundled = [{
         "id": i["id"], "name": i["name"], "category": i["category"], "synonyms": i["synonyms"],
         "image": f"Items/{i['id']}" if i["id"] in credits else None,
+        # Days it lasts once opened; only set for food that spoils after opening.
+        **({"openedDays": i["openedDays"]} if "openedDays" in i else {}),
     } for i in items]
     (DATASET_DIR / "ItemCatalog.json").write_text(json.dumps({"items": bundled}, indent=1, ensure_ascii=False) + "\n")
     (DATASET_DIR / "Contents.json").write_text(json.dumps({
