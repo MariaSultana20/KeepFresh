@@ -120,7 +120,8 @@ final class SettingsCoordinator: NSObject {
         let accountDeletionService = AccountDeletionService(
             authService: authService,
             itemRepository: itemRepository,
-            notificationService: notificationService
+            notificationService: notificationService,
+            settingsStore: settingsStore
         )
         let accountViewController = AccountViewController(
             viewModel: ProfileViewModel(user: user, accountDeletionService: accountDeletionService)
