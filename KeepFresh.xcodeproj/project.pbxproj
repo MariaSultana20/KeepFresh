@@ -123,6 +123,8 @@
 		9F5269B2A9882957A7DA0BAA /* MonthlyTrendChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37CC6179B5563F6C803ED134 /* MonthlyTrendChart.swift */; };
 		C4809F8ACDA5D8B410D54C96 /* ActivityCalendarGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = E80B08EF522F07F40031EBFB /* ActivityCalendarGrid.swift */; };
 		1730BDEF71ADAD9B365F78CD /* EmptyStateRepresentable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E21D012A507C9875FC70AC1 /* EmptyStateRepresentable.swift */; };
+		A3B7F9FB776A5C4AAD20D216 /* ItemsFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDCA55A3B73448780BF7ADF2 /* ItemsFilter.swift */; };
+		6D661645A47E3564929F7C14 /* ItemsFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4467763C42C660BFD79B7B4 /* ItemsFilterTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -258,6 +260,8 @@
 		37CC6179B5563F6C803ED134 /* MonthlyTrendChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthlyTrendChart.swift; sourceTree = "<group>"; };
 		E80B08EF522F07F40031EBFB /* ActivityCalendarGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityCalendarGrid.swift; sourceTree = "<group>"; };
 		0E21D012A507C9875FC70AC1 /* EmptyStateRepresentable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateRepresentable.swift; sourceTree = "<group>"; };
+		EDCA55A3B73448780BF7ADF2 /* ItemsFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemsFilter.swift; sourceTree = "<group>"; };
+		B4467763C42C660BFD79B7B4 /* ItemsFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemsFilterTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -294,6 +298,7 @@
 				5D24B2802E7928E7D8B42FF8 /* ExpiryPolicy.swift */,
 				3073DCDDE1CB5DFB4FDD1F6C /* ItemEvent.swift */,
 				3DE21474001BC4027681B397 /* HomeStatsCalculator.swift */,
+				EDCA55A3B73448780BF7ADF2 /* ItemsFilter.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -525,6 +530,7 @@
 				D99A39D7B27CEFA1A5DC751C /* ConsumptionAmountViewModelTests.swift */,
 				FB53478D5CFB0C5D53E0FBE5 /* HistoryViewModelTests.swift */,
 				0951FEEBED61ADEDBE8329AB /* HomeStatsCalculatorTests.swift */,
+				B4467763C42C660BFD79B7B4 /* ItemsFilterTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -711,6 +717,7 @@
 				C64BA7F96DD713219958B4DA /* ConsumptionAmountViewModelTests.swift in Sources */,
 				A3CAFEFD52E4C06C2C53FF24 /* HistoryViewModelTests.swift in Sources */,
 				F5082D046324EF7190DEFC4E /* HomeStatsCalculatorTests.swift in Sources */,
+				6D661645A47E3564929F7C14 /* ItemsFilterTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -807,6 +814,7 @@
 				9F5269B2A9882957A7DA0BAA /* MonthlyTrendChart.swift in Sources */,
 				C4809F8ACDA5D8B410D54C96 /* ActivityCalendarGrid.swift in Sources */,
 				1730BDEF71ADAD9B365F78CD /* EmptyStateRepresentable.swift in Sources */,
+				A3B7F9FB776A5C4AAD20D216 /* ItemsFilter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

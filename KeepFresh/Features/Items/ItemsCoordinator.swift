@@ -16,6 +16,7 @@ final class ItemsCoordinator {
     private let productImageService: ProductImageServiceProtocol
     private let expiryPolicy: ExpiryPolicyProvider
     private let consumptionActions: ItemConsumptionActions
+    private weak var itemsViewController: ItemsViewController?
 
     init(
         navigationController: UINavigationController,
@@ -43,6 +44,13 @@ final class ItemsCoordinator {
         itemsViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }
         itemsViewController.onItemSelected = { [weak self] item in self?.showItemDetails(for: item) }
         navigationController.setViewControllers([itemsViewController], animated: false)
+        self.itemsViewController = itemsViewController
+    }
+
+    /// Shows the list narrowed to `filter`, popping any pushed screen.
+    func show(filter: ItemsFilter) {
+        navigationController.popToRootViewController(animated: false)
+        itemsViewController?.apply(filter: filter)
     }
 
     private func showItemDetails(for item: Item) {

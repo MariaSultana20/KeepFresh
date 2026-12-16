@@ -29,6 +29,14 @@ final class ItemsViewController: UIViewController {
             }
         }
 
+        init(status: ExpiryStatus) {
+            switch status {
+            case .expired: self = .expired
+            case .expiringSoon: self = .expiringSoon
+            case .good: self = .good
+            }
+        }
+
         /// The status this filter narrows to; nil for "All".
         var status: ExpiryStatus? {
             switch self {
@@ -79,6 +87,9 @@ final class ItemsViewController: UIViewController {
     /// (`Item.ID`). Holds the currently *visible* items.
     private var itemsByID: [Item.ID: Item] = [:]
     private var selectedStatusFilter: StatusFilter = .all
+    /// A day / next-7-days filter opened from Home, shown as a removable
+    /// chip under the status segments. Combines with the other filters.
+    private var dateFilter: ItemsFilter?
     /// nil means "All Categories" — options are derived from whatever
     /// categories are actually present in `allItems`, not a hardcoded preset.
     private var selectedCategory: String?
@@ -126,15 +137,43 @@ final class ItemsViewController: UIViewController {
     /// root stack) when there are no items at all.
     private lazy var filterContainer: UIView = {
         let container = UIView()
-        statusFilterControl.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(statusFilterControl)
+        let stack = UIStackView(arrangedSubviews: [statusFilterControl, dateFilterChip])
+        stack.axis = .vertical
+        stack.alignment = .leading
+        stack.spacing = AppTheme.Spacing.sm
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(stack)
         NSLayoutConstraint.activate([
-            statusFilterControl.topAnchor.constraint(equalTo: container.topAnchor, constant: AppTheme.Spacing.sm),
-            statusFilterControl.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -AppTheme.Spacing.sm),
-            statusFilterControl.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
-            statusFilterControl.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
+            statusFilterControl.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: AppTheme.Spacing.sm),
+            stack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -AppTheme.Spacing.sm),
+            stack.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
+            stack.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
         ])
         return container
+    }()
+
+    /// "Dec 18 ✕": tapping it removes the date filter.
+    private lazy var dateFilterChip: UIButton = {
+        var config = UIButton.Configuration.tinted()
+        config.baseForegroundColor = AppTheme.Color.primary
+        config.cornerStyle = .capsule
+        config.image = UIImage(systemName: "xmark.circle.fill")
+        config.imagePlacement = .trailing
+        config.imagePadding = AppTheme.Spacing.xs
+        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(textStyle: .footnote)
+        config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 10)
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = UIFont.preferredFont(forTextStyle: .subheadline)
+            return attributes
+        }
+        let button = UIButton(configuration: config)
+        button.isHidden = true
+        button.accessibilityHint = "Removes the filter"
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        button.addTarget(self, action: #selector(clearDateFilter), for: .touchUpInside)
+        return button
     }()
 
     /// Category filter + sort order as a nav-bar `UIMenu` rather than a
@@ -242,10 +281,54 @@ final class ItemsViewController: UIViewController {
         configureDataSource()
         layout()
         emptyStateView.onActionTapped = { [weak self] in self?.onAddItemTapped?() }
+        if let pendingFilter { apply(filter: pendingFilter) }
         // Undo from the toast restores items while this list may be on screen.
         NotificationCenter.default.addObserver(
             self, selector: #selector(itemsDidChange), name: .itemsDidChange, object: nil
         )
+    }
+
+    /// Opens the list narrowed to `filter` (from Home). A status filter
+    /// selects its segment; a date filter shows a chip. Search and the
+    /// category filter are cleared so the list shows what was tapped.
+    func apply(filter: ItemsFilter) {
+        pendingFilter = filter
+        guard isViewLoaded else { return }
+        pendingFilter = nil
+        if collectionView.isEditing { exitSelectionMode() }
+        searchController.isActive = false
+        searchController.searchBar.text = nil
+        selectedCategory = nil
+        switch filter {
+        case .status(let status):
+            dateFilter = nil
+            setStatusFilter(StatusFilter(status: status))
+        case .day, .nextDays:
+            dateFilter = filter
+            setStatusFilter(.all)
+        }
+        updateDateFilterChip()
+        render()
+    }
+
+    private var pendingFilter: ItemsFilter?
+
+    private func setStatusFilter(_ filter: StatusFilter) {
+        selectedStatusFilter = filter
+        statusFilterControl.selectedSegmentIndex = filter.rawValue
+        Self.applyStatusColors(for: filter, to: statusFilterControl.segmentedControl)
+    }
+
+    private func updateDateFilterChip() {
+        dateFilterChip.isHidden = dateFilter == nil
+        dateFilterChip.configuration?.title = dateFilter?.chipTitle()
+        dateFilterChip.accessibilityLabel = dateFilter?.chipAccessibilityLabel()
+    }
+
+    @objc private func clearDateFilter() {
+        dateFilter = nil
+        updateDateFilterChip()
+        render()
     }
 
     @objc private func itemsDidChange() {
@@ -476,7 +559,7 @@ final class ItemsViewController: UIViewController {
     private func filteredItems() -> [Item] {
         let query = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let matching = allItems.filter { item in
-            matchesStatusFilter(item) && matchesSearch(item, query: query) && matchesCategory(item)
+            matchesStatusFilter(item) && matchesDateFilter(item) && matchesSearch(item, query: query) && matchesCategory(item)
         }
         return sorted(matching)
     }
@@ -534,6 +617,10 @@ final class ItemsViewController: UIViewController {
         let isFiltering = selectedCategory != nil || selectedSortOrder != .expirySoonest
         let symbol = isFiltering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"
         filterBarButtonItem.image = UIImage(systemName: symbol)
+    }
+
+    private func matchesDateFilter(_ item: Item) -> Bool {
+        dateFilter?.matches(item, policy: currentPolicy) ?? true
     }
 
     private func matchesStatusFilter(_ item: Item) -> Bool {
