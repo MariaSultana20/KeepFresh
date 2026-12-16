@@ -7,7 +7,8 @@ import UIKit
 /// made from Item Details after popping back.
 ///
 /// A diffable data source drives the list so inserts/removals animate. A
-/// leading swipe marks a row Used; a trailing swipe offers Thrown Away and
+/// leading swipe marks a row Used (on a group header: uses the oldest
+/// batch); a trailing swipe offers Thrown Away and
 /// Delete (VoiceOver gets the same as custom actions). Long press stays
 /// reserved for selection mode, so there's no context menu here. Search and a status filter sit above the list,
 /// and a nav-bar filter menu adds category + sort order on top; its icon
@@ -391,13 +392,22 @@ final class ItemsViewController: UIViewController {
         config.showsSeparators = false
         config.backgroundColor = .clear
         // Leading: Used (the common outcome, full swipe allowed). Trailing:
-        // Thrown Away, then Delete at the edge. Swipes always act on the
-        // whole item; Details asks how much.
+        // Thrown Away, then Delete at the edge. Swipes on an item act on the
+        // whole item (Details asks how much). A group header offers only
+        // Use Oldest, which does ask, since it stands for several batches.
         config.leadingSwipeActionsConfigurationProvider = { [weak self] indexPath in
             guard let self, self.consumptionActions != nil,
-                  case .item(let id) = self.dataSource.itemIdentifier(for: indexPath) else { return nil }
-            let used = UIContextualAction(style: .normal, title: "Used") { [weak self] _, _, completion in
-                self?.consumeItem(id: id, kind: .used, completion: completion)
+                  let row = self.dataSource.itemIdentifier(for: indexPath) else { return nil }
+            let used: UIContextualAction
+            switch row {
+            case .item(let id):
+                used = UIContextualAction(style: .normal, title: "Used") { [weak self] _, _, completion in
+                    self?.consumeItem(id: id, kind: .used, completion: completion)
+                }
+            case .group(let key):
+                used = UIContextualAction(style: .normal, title: "Use Oldest") { [weak self] _, _, completion in
+                    self?.useOldestBatch(ofGroup: key, completion: completion)
+                }
             }
             used.image = UIImage(systemName: "checkmark.circle")
             used.backgroundColor = AppTheme.Color.primary
@@ -453,7 +463,8 @@ final class ItemsViewController: UIViewController {
             case .group(let key):
                 guard let group = self.groupsByKey[key] else { return }
                 cell.configure(
-                    with: group, isExpanded: self.expandedGroupKeys.contains(key), policy: self.currentPolicy
+                    with: group, isExpanded: self.expandedGroupKeys.contains(key), policy: self.currentPolicy,
+                    customActions: self.accessibilityActions(forGroup: key)
                 )
                 // Not selectable, so no selection circle; a clear spacer of
                 // the same width keeps the header lined up with the rows
@@ -625,14 +636,48 @@ final class ItemsViewController: UIViewController {
         return actions
     }
 
-    private func consumeItem(id: Item.ID, kind: ItemEvent.Kind, completion: @escaping (Bool) -> Void) {
+    /// VoiceOver's equivalent of the group header's swipe.
+    private func accessibilityActions(forGroup key: String) -> [UIAccessibilityCustomAction] {
+        guard consumptionActions != nil else { return [] }
+        return [UIAccessibilityCustomAction(name: "Use Oldest") { [weak self] _ in
+            self?.useOldestBatch(ofGroup: key) { _ in }
+            return true
+        }]
+    }
+
+    /// Uses the batch the group header shows as "Next": the soonest one the
+    /// current filters let through. Asks how much first, as Details does,
+    /// unless it's a single counted thing.
+    private func useOldestBatch(ofGroup key: String, completion: @escaping (Bool) -> Void) {
+        guard let batch = groupsByKey[key]?.soonest else { completion(false); return }
+        guard ConsumptionAmountViewModel.needsAmount(for: batch) else {
+            consumeItem(id: batch.id, kind: .used, completion: completion)
+            return
+        }
+        let sheet = ConsumptionAmountViewController(
+            viewModel: ConsumptionAmountViewModel(item: batch, kind: .used, showsExpiry: true)
+        ) { [weak self] amount in
+            // By id, so a change made while the sheet was open is respected.
+            self?.consumeItem(id: batch.id, amount: amount, kind: .used) { _ in }
+        }
+        // Closes the swipe now; nothing has been used until Done.
+        completion(true)
+        present(sheet.embeddedInSheet(), animated: true)
+    }
+
+    /// `amount` nil means the whole item.
+    private func consumeItem(
+        id: Item.ID, amount: Double? = nil, kind: ItemEvent.Kind, completion: @escaping (Bool) -> Void
+    ) {
         guard let consumptionActions, let item = itemsByID[id] else { completion(false); return }
         Task { @MainActor in
             do {
-                try await consumptionActions.consume(item, kind: kind)
+                let receipt = try await consumptionActions.consume(item, amount: amount, kind: kind)
                 feedbackGenerator.notificationOccurred(.success)
-                allItems.removeAll { $0.id == id }
                 completion(true)
+                // When some is left, `.itemsDidChange` reloads the new quantity.
+                guard receipt.entries.first?.removedItem ?? true else { return }
+                allItems.removeAll { $0.id == id }
                 render()
             } catch {
                 feedbackGenerator.notificationOccurred(.error)
@@ -958,8 +1003,12 @@ private final class ItemListCell: UICollectionViewListCell {
         install(row, isGroupHeader: false, indented: isBatch)
     }
 
-    func configure(with group: ItemsGroup, isExpanded: Bool, policy: ExpiryPolicy) {
-        install(ItemRowView(group: group, isExpanded: isExpanded, policy: policy), isGroupHeader: true, indented: false)
+    func configure(
+        with group: ItemsGroup, isExpanded: Bool, policy: ExpiryPolicy, customActions: [UIAccessibilityCustomAction]
+    ) {
+        let row = ItemRowView(group: group, isExpanded: isExpanded, policy: policy)
+        row.accessibilityCustomActions = customActions
+        install(row, isGroupHeader: true, indented: false)
     }
 
     private func install(_ row: ItemRowView, isGroupHeader: Bool, indented: Bool) {

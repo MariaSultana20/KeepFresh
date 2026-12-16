@@ -19,6 +19,9 @@ final class ConsumptionAmountViewModel {
 
     let item: Item
     let kind: ItemEvent.Kind
+    /// Adds the expiry date to the sheet, for callers where the user picked
+    /// a product rather than this exact batch.
+    private let showsExpiry: Bool
     private let locale: Locale
 
     /// The amount currently chosen. Starts at one unit (or all of it, if
@@ -28,9 +31,10 @@ final class ConsumptionAmountViewModel {
     /// field from a zero.
     private(set) var amountText: String
 
-    init(item: Item, kind: ItemEvent.Kind, locale: Locale = .current) {
+    init(item: Item, kind: ItemEvent.Kind, showsExpiry: Bool = false, locale: Locale = .current) {
         self.item = item
         self.kind = kind
+        self.showsExpiry = showsExpiry
         self.locale = locale
         let start = min(1, item.quantity)
         amount = start
@@ -66,6 +70,13 @@ final class ConsumptionAmountViewModel {
 
     /// "of 6 pcs"
     var totalText: String { "of \(Item.formatQuantity(item.quantity)) \(item.unit.displayName)" }
+
+    /// The line above the input: "of 2 L", or "of 2 L · Expires in 3 days"
+    /// when the batch needs naming.
+    var detailText: String {
+        guard showsExpiry else { return totalText }
+        return "\(totalText) · \(ExpiryStatusCalculator.displayText(for: item.expiryDate))"
+    }
 
     /// "2 pcs", for the stepper's value label.
     var amountDisplayText: String { "\(Item.formatQuantity(amount)) \(item.unit.displayName)" }

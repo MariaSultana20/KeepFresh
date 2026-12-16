@@ -108,7 +108,7 @@ final class ConsumptionAmountViewController: UIViewController {
     // MARK: Layout
 
     private func layout() {
-        totalLabel.text = viewModel.totalText
+        totalLabel.text = viewModel.detailText
 
         let inputView: UIView
         switch viewModel.input {

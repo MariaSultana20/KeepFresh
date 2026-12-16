@@ -78,6 +78,15 @@ final class ConsumptionAmountViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.validAmount, 0.25)
     }
 
+    func test_detailText_namesTheBatchOnlyWhenAsked() {
+        let milk = item(2, .liter)
+        XCTAssertEqual(ConsumptionAmountViewModel(item: milk, kind: .used, locale: us).detailText, "of 2 L")
+
+        let batch = ConsumptionAmountViewModel(item: milk, kind: .used, showsExpiry: true, locale: us)
+        XCTAssertEqual(batch.detailText, "of 2 L · \(ExpiryStatusCalculator.displayText(for: milk.expiryDate))")
+        XCTAssertEqual(batch.totalText, "of 2 L", "the shortcuts' labels are built from this")
+    }
+
     func test_lessThanOneUnit_startsAtAll() {
         let viewModel = ConsumptionAmountViewModel(item: item(0.5, .liter), kind: .used, locale: us)
         XCTAssertEqual(viewModel.validAmount, 0.5)
