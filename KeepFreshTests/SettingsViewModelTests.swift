@@ -175,7 +175,14 @@ final class SettingsViewModelTests: XCTestCase {
         await viewModel.waitForReminderResync()
 
         XCTAssertEqual(store.settings.reminderTime, ReminderTime(hour: 18, minute: 15))
-        XCTAssertEqual(notifications.rescheduleCallCount, 2)
+        XCTAssertEqual(notifications.syncCallCount, 1, "One sync plans every item")
+        let pending = await notifications.pendingReminders()
+        XCTAssertEqual(pending.count, 2)
+        for reminder in pending {
+            let time = Calendar.current.dateComponents([.hour, .minute], from: reminder.fireDate)
+            XCTAssertEqual(time.hour, 18)
+            XCTAssertEqual(time.minute, 15)
+        }
         XCTAssertFalse(viewModel.isResyncingReminders)
     }
 
@@ -186,7 +193,7 @@ final class SettingsViewModelTests: XCTestCase {
         viewModel.setReminderTime(hour: 9, minute: 0)
         await viewModel.waitForReminderResync()
 
-        XCTAssertEqual(notifications.rescheduleCallCount, 0)
+        XCTAssertEqual(notifications.syncCallCount, 0)
         XCTAssertFalse(viewModel.isResyncingReminders)
     }
 

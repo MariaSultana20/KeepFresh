@@ -105,8 +105,10 @@ final class NotificationsViewController: UIViewController {
         var rows: [(item: Item, fireDate: Date)] = []
         for reminder in reminders {
             do {
-                if let item = try await itemRepository.item(id: reminder.itemID) {
-                    rows.append((item, reminder.fireDate))
+                for itemID in reminder.itemIDs {
+                    if let item = try await itemRepository.item(id: itemID) {
+                        rows.append((item, reminder.fireDate))
+                    }
                 }
             } catch {
                 presentFetchError(error)

@@ -59,7 +59,7 @@ final class SettingsViewModel {
     private let settingsStore: SettingsStore
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
-    private let reminderResync: ReminderResyncService
+    private let reminderSync: ReminderSyncService
     private let permissionProvider: NotificationPermissionProvider
     private var resyncTask: Task<Void, Never>?
     private let config: AppConfig
@@ -71,14 +71,15 @@ final class SettingsViewModel {
         settingsStore: SettingsStore,
         itemRepository: ItemRepository,
         notificationService: NotificationServiceProtocol,
-        reminderResync: ReminderResyncService? = nil,
+        reminderSync: ReminderSyncService? = nil,
         permissionProvider: NotificationPermissionProvider,
         config: AppConfig = .current,
         infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]
     ) {
         self.permissionProvider = permissionProvider
-        self.reminderResync = reminderResync
-            ?? ReminderResyncService(itemRepository: itemRepository, notificationService: notificationService)
+        self.reminderSync = reminderSync ?? ReminderSyncService(
+            itemRepository: itemRepository, notificationService: notificationService, settingsStore: settingsStore
+        )
         self.settingsStore = settingsStore
         self.itemRepository = itemRepository
         self.notificationService = notificationService
@@ -229,9 +230,9 @@ final class SettingsViewModel {
         didSet { if oldValue != isResyncingReminders { onStateChange?() } }
     }
 
-    /// Saves the new time, then moves every pending reminder to it. Spinning
-    /// the picker fires many changes; each one cancels the previous resync
-    /// so only the last time wins.
+    /// Saves the new time, then re-plans every reminder for it. Spinning
+    /// the picker fires many changes; each one cancels the previous resync,
+    /// and each sync plans from the current setting, so the last time wins.
     func setReminderTime(hour: Int, minute: Int) {
         let time = ReminderTime(hour: hour, minute: minute)
         guard time != reminderTime else { return }
@@ -242,7 +243,7 @@ final class SettingsViewModel {
         resyncTask = Task { [weak self] in
             guard let self else { return }
             do {
-                try await reminderResync.resyncAll()
+                try await reminderSync.syncNow()
             } catch {
                 onError?("Couldn't Update Reminders", error.localizedDescription)
             }
