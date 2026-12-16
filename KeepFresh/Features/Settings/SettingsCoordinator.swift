@@ -108,6 +108,10 @@ final class SettingsCoordinator: NSObject {
             UIApplication.shared.open(url)
         case .notifications:
             handleNotificationsRow()
+        case .history:
+            navigationController.pushViewController(
+                HistoryViewController(viewModel: HistoryViewModel(repository: eventRepository)), animated: true
+            )
         case .defaultReminder, .defaultUnit, .appearance, .expiringSoon:
             showOptionList(for: row)
         case .version, .deleteAllItems, .reminderTime:

@@ -92,10 +92,10 @@ final class SettingsViewModelTests: XCTestCase {
         Item(name: name, category: "Dairy", expiryDate: Date().addingTimeInterval(10 * 86_400), reminderDaysBefore: 1)
     }
 
-    func test_dataSection_hasDeleteAll() {
+    func test_dataSection_hasHistoryAndDeleteAll() {
         let data = makeViewModel().sections.first { $0.id == .data }
-        XCTAssertEqual(data?.rows.map(\.id), [.deleteAllItems])
-        XCTAssertEqual(data?.rows.first?.kind, .destructive)
+        XCTAssertEqual(data?.rows.map(\.id), [.history, .deleteAllItems])
+        XCTAssertEqual(data?.rows.map(\.kind), [.navigation, .destructive])
     }
 
     func test_deleteAllItems_removesItemsAndReminders() async throws {

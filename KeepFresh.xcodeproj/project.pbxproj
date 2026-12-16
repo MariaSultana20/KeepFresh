@@ -109,6 +109,9 @@
 		2E18CE5AC1263CF48BCCC900 /* ConsumptionAmountViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C706C97964A5F3189D5708E /* ConsumptionAmountViewModel.swift */; };
 		C64BA7F96DD713219958B4DA /* ConsumptionAmountViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D99A39D7B27CEFA1A5DC751C /* ConsumptionAmountViewModelTests.swift */; };
 		EED6FFB09645E7169961B97F /* ConsumptionAmountViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74A3588D58DABF600D0E2A4B /* ConsumptionAmountViewController.swift */; };
+		DB84913FC82C5893A581A43D /* HistoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB968019B190CBFE03AC35F6 /* HistoryViewModel.swift */; };
+		453FC343B10ADB3D09016560 /* HistoryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58EBC533953B94F367646105 /* HistoryViewController.swift */; };
+		A3CAFEFD52E4C06C2C53FF24 /* HistoryViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB53478D5CFB0C5D53E0FBE5 /* HistoryViewModelTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -230,6 +233,9 @@
 		9C706C97964A5F3189D5708E /* ConsumptionAmountViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsumptionAmountViewModel.swift; sourceTree = "<group>"; };
 		D99A39D7B27CEFA1A5DC751C /* ConsumptionAmountViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsumptionAmountViewModelTests.swift; sourceTree = "<group>"; };
 		74A3588D58DABF600D0E2A4B /* ConsumptionAmountViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsumptionAmountViewController.swift; sourceTree = "<group>"; };
+		DB968019B190CBFE03AC35F6 /* HistoryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryViewModel.swift; sourceTree = "<group>"; };
+		58EBC533953B94F367646105 /* HistoryViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryViewController.swift; sourceTree = "<group>"; };
+		FB53478D5CFB0C5D53E0FBE5 /* HistoryViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryViewModelTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -424,6 +430,7 @@
 				E9C83DC366CB5C47F77C38C6 /* Notifications */,
 				943F32770CE7FE5CC6180F5A /* Profile */,
 				22314333509455A94E1F47B5 /* Settings */,
+				CC61D7D577C0026D9C8344FE /* History */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -491,6 +498,7 @@
 				26F4D1B6E86E3DF34593D007 /* ItemEventRepositoryTests.swift */,
 				C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */,
 				D99A39D7B27CEFA1A5DC751C /* ConsumptionAmountViewModelTests.swift */,
+				FB53478D5CFB0C5D53E0FBE5 /* HistoryViewModelTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -525,6 +533,15 @@
 				1A898C523727A3349D9C812D /* SettingsOptionListViewController.swift */,
 			);
 			path = Settings;
+			sourceTree = "<group>";
+		};
+		CC61D7D577C0026D9C8344FE /* History */ = {
+			isa = PBXGroup;
+			children = (
+				DB968019B190CBFE03AC35F6 /* HistoryViewModel.swift */,
+				58EBC533953B94F367646105 /* HistoryViewController.swift */,
+			);
+			path = History;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -651,6 +668,7 @@
 				94FC704F9D30F5E24EE66651 /* ItemEventRepositoryTests.swift in Sources */,
 				0BD88AE1BC48942B66305E34 /* ItemConsumptionServiceTests.swift in Sources */,
 				C64BA7F96DD713219958B4DA /* ConsumptionAmountViewModelTests.swift in Sources */,
+				A3CAFEFD52E4C06C2C53FF24 /* HistoryViewModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -735,6 +753,8 @@
 				777DB9B7D169104270CBCC51 /* ItemConsumptionActions.swift in Sources */,
 				2E18CE5AC1263CF48BCCC900 /* ConsumptionAmountViewModel.swift in Sources */,
 				EED6FFB09645E7169961B97F /* ConsumptionAmountViewController.swift in Sources */,
+				DB84913FC82C5893A581A43D /* HistoryViewModel.swift in Sources */,
+				453FC343B10ADB3D09016560 /* HistoryViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

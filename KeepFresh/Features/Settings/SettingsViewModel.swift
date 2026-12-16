@@ -15,7 +15,7 @@ final class SettingsViewModel {
         case notifications, reminderTime
         case defaultReminder, defaultUnit
         case appearance, expiringSoon
-        case deleteAllItems
+        case history, deleteAllItems
         case version, privacyPolicy, contactSupport, rateApp
     }
 
@@ -157,7 +157,9 @@ final class SettingsViewModel {
         let deleteAll = isDeletingAllItems
             ? Row(id: .deleteAllItems, title: "Deleting Items…", kind: .busy)
             : Row(id: .deleteAllItems, title: "Delete All Items", kind: .destructive)
-        return Section(id: .data, header: "Data", rows: [deleteAll])
+        return Section(id: .data, header: "Data", rows: [
+            Row(id: .history, title: "History", kind: .navigation), deleteAll,
+        ])
     }
 
     private var aboutSection: Section {
@@ -365,7 +367,7 @@ final class SettingsViewModel {
 
     static let deleteAllConfirmationTitle = "Delete All Items?"
     static let deleteAllConfirmationMessage =
-        "This removes every item, its photo and reminders. Your account stays."
+        "This removes every item, its photo and reminders. Your history and account stay."
     static let nothingToDeleteMessage = "No items to delete."
 
     private(set) var isDeletingAllItems = false {
