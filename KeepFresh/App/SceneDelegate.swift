@@ -177,7 +177,7 @@ enum ScreenshotRouter {
         let notificationsNav = UINavigationController(rootViewController: notificationsVC)
         notificationsNav.tabBarItem = UITabBarItem(title: "Notifications", image: UIImage(systemName: "bell.fill"), tag: 3)
 
-        let profile = UINavigationController(rootViewController: ProfileViewController(user: user))
+        let profile = UINavigationController(rootViewController: AccountViewController(user: user))
         profile.tabBarItem = UITabBarItem(title: "Profile", image: UIImage(systemName: "person.crop.circle.fill"), tag: 4)
 
         let tabBarController = UITabBarController()

@@ -78,7 +78,7 @@
 		E892D68DC1CAB40A8B726F57 /* ExpiryStatusCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */; };
 		ECC48AAF919A49F6A5BC2B97 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB74F726D6064EFBB9878B48 /* SceneDelegate.swift */; };
 		F1050563E13192877C4DB9BE /* SwiftDataItemRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D3556BB6F903DDACA030E73 /* SwiftDataItemRepository.swift */; };
-		FA26D970AD9DCDEFA8CFADE7 /* ProfileViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 116DC91E9DEDDC2C84111526 /* ProfileViewController.swift */; };
+		FA26D970AD9DCDEFA8CFADE7 /* AccountViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 116DC91E9DEDDC2C84111526 /* AccountViewController.swift */; };
 		FBCC07AAF04C10DBF5572566 /* ItemDetailsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A27CAA9BC88A07F68247961 /* ItemDetailsViewController.swift */; };
 		B47E4B91E27444A8AAF49EE3 /* ItemPhotoUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2605D4CFCA3F48B1A6A2F3E8 /* ItemPhotoUpdater.swift */; };
 		FCEC865D698F4854AEF5B9BD /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 842D130D3DCC4480B0CC23FC /* EmptyStateView.swift */; };
@@ -122,7 +122,7 @@
 		090EE6DF333E4426844252BA /* HomeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeViewController.swift; sourceTree = "<group>"; };
 		094C9E00179E423A9946BFC9 /* InsetLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsetLabel.swift; sourceTree = "<group>"; };
 		0B7B54895654FAF96F809493 /* ItemEditorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorViewController.swift; sourceTree = "<group>"; };
-		116DC91E9DEDDC2C84111526 /* ProfileViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViewController.swift; sourceTree = "<group>"; };
+		116DC91E9DEDDC2C84111526 /* AccountViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountViewController.swift; sourceTree = "<group>"; };
 		121C87B13062BDF700737657 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		12337AF530C97C9900A5C9FF /* ProductImageServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductImageServiceProtocol.swift; sourceTree = "<group>"; };
 		B503F05F404ED7EAEC443E02 /* BundledProductImageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledProductImageService.swift; sourceTree = "<group>"; };
@@ -376,7 +376,7 @@
 			isa = PBXGroup;
 			children = (
 				EBD19CCBE3D7213DCF9B8890 /* ProfileCoordinator.swift */,
-				116DC91E9DEDDC2C84111526 /* ProfileViewController.swift */,
+				116DC91E9DEDDC2C84111526 /* AccountViewController.swift */,
 				C816B9ECC8CD34FB49849E3C /* EditProfileViewController.swift */,
 				D488916DC3008F1AEEBCE6DB /* EditProfileViewModel.swift */,
 				4BBA30F04824B913854DF125 /* ProfileViewModel.swift */,
@@ -618,7 +618,7 @@
 				8EB51D0C154E63DAE424D310 /* NotificationsCoordinator.swift in Sources */,
 				34F2D15162C282D9A7A64BE7 /* NotificationsViewController.swift in Sources */,
 				DE3945ED7253310F2F0BD09E /* ProfileCoordinator.swift in Sources */,
-				FA26D970AD9DCDEFA8CFADE7 /* ProfileViewController.swift in Sources */,
+				FA26D970AD9DCDEFA8CFADE7 /* AccountViewController.swift in Sources */,
 				913C7E6ADB0751E73A747A0B /* EditProfileViewController.swift in Sources */,
 				A13DAB8D819028C7654182E1 /* EditProfileViewModel.swift in Sources */,
 				B3CAEC707933D564E98EE66B /* ProfileViewModel.swift in Sources */,

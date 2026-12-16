@@ -7,7 +7,7 @@ import XCTest
 /// corresponding view controllers:
 ///   - Sign In screen (SignInViewController.setupAccessibilityIdentifiers)
 ///   - Item rows (ItemRowView.init)
-///   - Profile screen (ProfileViewController)
+///   - Profile screen (AccountViewController)
 ///
 /// Tests run against the app as-is; they use a real app launch and do NOT
 /// inject mocks. For the sign-in tests to pass you need a test Firebase

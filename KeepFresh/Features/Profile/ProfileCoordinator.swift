@@ -21,7 +21,7 @@ final class ProfileCoordinator {
     /// already-presented Profile screen in place, the same way
     /// AppCoordinator holds a weak `tabBarController` to present over it
     /// from more than one call site.
-    private weak var profileViewController: ProfileViewController?
+    private weak var accountViewController: AccountViewController?
 
     init(
         navigationController: UINavigationController,
@@ -46,20 +46,20 @@ final class ProfileCoordinator {
             itemRepository: itemRepository,
             notificationService: notificationService
         )
-        let profileViewController = ProfileViewController(
+        let accountViewController = AccountViewController(
             viewModel: ProfileViewModel(user: user, accountDeletionService: accountDeletionService)
         )
-        profileViewController.onSignOutTapped = { [weak self] in
+        accountViewController.onSignOutTapped = { [weak self] in
             self?.onSignOut?()
         }
-        profileViewController.onEditProfileTapped = { [weak self] in
+        accountViewController.onEditProfileTapped = { [weak self] in
             self?.showEditProfile()
         }
-        profileViewController.onAccountDeleted = { [weak self] in
+        accountViewController.onAccountDeleted = { [weak self] in
             self?.onAccountDeleted?()
         }
-        self.profileViewController = profileViewController
-        navigationController.setViewControllers([profileViewController], animated: false)
+        self.accountViewController = accountViewController
+        navigationController.setViewControllers([accountViewController], animated: false)
     }
 
     /// Edit Profile is a sheet with Cancel/Save, like the Item Editor: a
@@ -69,7 +69,7 @@ final class ProfileCoordinator {
         viewModel.onSaved = { [weak self] updatedUser in
             guard let self else { return }
             user = updatedUser
-            profileViewController?.update(user: updatedUser)
+            accountViewController?.update(user: updatedUser)
             onUserUpdated?(updatedUser)
             navigationController.dismiss(animated: true)
         }
