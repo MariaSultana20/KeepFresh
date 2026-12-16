@@ -94,5 +94,6 @@ private struct FailingItemRepository: ItemRepository {
     func fetchAll() async throws -> [Item] { throw Failure() }
     func item(id: UUID) async throws -> Item? { nil }
     func save(_ item: Item) async throws {}
+    func deleteAll() async throws {}
     func delete(id: UUID) async throws {}
 }

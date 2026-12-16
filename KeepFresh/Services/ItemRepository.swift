@@ -30,4 +30,8 @@ protocol ItemRepository {
     /// No-ops if the id doesn't exist rather than throwing — deleting
     /// something that's already gone is not an error condition for a caller.
     func delete(id: UUID) async throws
+
+    /// Removes every item (photos live inside items, so they go too).
+    /// Used by account deletion; no-ops when there's nothing saved.
+    func deleteAll() async throws
 }

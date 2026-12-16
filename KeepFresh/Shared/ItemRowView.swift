@@ -147,7 +147,7 @@ final class ItemRowView: UIControl {
         // Soft-tinted fill with the status color as the text — the modern
         // iOS badge look, lighter than a solid white-on-color pill.
         statusLabel.backgroundColor = status.softColor
-        statusLabel.textColor = status.color
+        statusLabel.textColor = status.textColor
         statusLabel.accessibilityLabel = status.label
 
         accessibilityLabel = "\(item.name), \(item.category), \(status.label)"

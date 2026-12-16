@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./GoogleService-Info.plist)",
+      "Edit(./GoogleService-Info.plist)"
+    ]
+  }
+}

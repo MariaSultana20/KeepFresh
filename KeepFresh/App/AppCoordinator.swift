@@ -153,10 +153,19 @@ final class AppCoordinator: NSObject {
 
         let profileNavigationController = UINavigationController()
         let profileCoordinator = ProfileCoordinator(
-            navigationController: profileNavigationController, user: user, authService: authService
+            navigationController: profileNavigationController,
+            user: user,
+            authService: authService,
+            itemRepository: itemRepository,
+            notificationService: notificationService
         )
         profileCoordinator.onSignOut = { [weak self] in
             self?.signOut()
+        }
+        profileCoordinator.onAccountDeleted = { [weak self] in
+            // The provider already ended the session; go straight to
+            // sign-in without another signOut() round trip.
+            self?.showAuthFlow()
         }
         profileCoordinator.onUserUpdated = { [weak self] updatedUser in
             self?.homeCoordinator?.update(user: updatedUser)

@@ -7,14 +7,25 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		4F891F85010A3E72828059BA /* AdaptiveSegmentedControlTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A46C4F62DD4EF896C1D330 /* AdaptiveSegmentedControlTests.swift */; };
+		20D7F0498B954996A11E9732 /* ItemPhotoProcessorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F2F34C1CFEB4188ADA1027A /* ItemPhotoProcessorTests.swift */; };
+		BBE5EEB6D46E4AA58718F442 /* ItemPhotoUpdaterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 973D2B222B054CEC9B58180A /* ItemPhotoUpdaterTests.swift */; };
+		32F0DED1D6B0BD4A8B556A2B /* AdaptiveSegmentedControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF05ADE3E54CD4DFFB7AE87D /* AdaptiveSegmentedControl.swift */; };
+		52A1F607879D4B2E9EE3C9D0 /* ItemPhotoPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87A17523B40246F7ACFA6E7D /* ItemPhotoPicker.swift */; };
+		ABB72AF0235CCBC28221DE4C /* UISegmentedControl+DynamicType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */; };
 		3336B2E55803CC77B4127A50 /* CategoryPickerViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F6BABCA71DB496F7531F59E /* CategoryPickerViewModelTests.swift */; };
+		CD1760967D649DA0C82F146A /* ProfileViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99E41976E0FBFCB6F91A8424 /* ProfileViewModelTests.swift */; };
+		8B283DF8CFE3D4FAE60C6048 /* AccountDeletionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FC568F86575D4867C33885B /* AccountDeletionServiceTests.swift */; };
+		5BF2D1F4690573E21E04C123 /* EditProfileViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DA5EBD9391D8858F3E26A52 /* EditProfileViewModelTests.swift */; };
 		01C56FA6F5E920799E8E158A /* CategoryPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D7311593B7C217F86A15D1 /* CategoryPickerViewController.swift */; };
+		3D91FCD5C2074856967B6064 /* ItemPhotoWellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34BDCBCD539144D0961B888F /* ItemPhotoWellView.swift */; };
 		81FC13ACA8EBB8CE74596716 /* CategoryPickerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C281E3D15DC5C54D69C12124 /* CategoryPickerViewModel.swift */; };
 		121C87A6306284AA00737657 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 121C87A5306284AA00737657 /* FirebaseAuth */; };
 		121C87AD306288C500737657 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 121C87AC306288C500737657 /* GoogleSignIn */; };
 		121C87B23062BDF700737657 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 121C87B13062BDF700737657 /* GoogleService-Info.plist */; };
 		12337AF630C97C9900A5C9FF /* ProductImageServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12337AF530C97C9900A5C9FF /* ProductImageServiceProtocol.swift */; };
 		BA55037CF40FF8A68EAED557 /* BundledProductImageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B503F05F404ED7EAEC443E02 /* BundledProductImageService.swift */; };
+		A2C60569554242BD8B042DD0 /* ItemPhotoProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08E3675BF4E345B482BB796B /* ItemPhotoProcessor.swift */; };
 		12337AFA30C97CB500A5C9FF /* InMemoryProductImageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */; };
 		0D28BD4C817A279B4753A17F /* CategoryIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B65500185E65856E812FACC6 /* CategoryIconTests.swift */; };
 		F6D4F5381D7D9FCC517F501B /* ProductCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8B7546EC3B22CB3ACCC2CC6 /* ProductCatalogTests.swift */; };
@@ -27,6 +38,7 @@
 		228DD335CF79686AD03AA0B5 /* ItemRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A814A9869DD3651840C25F4A /* ItemRepository.swift */; };
 		23F0CD32EB82427E9DFBBBD4 /* InMemoryItemRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = B16A520F15E5DBE2328BFCCC /* InMemoryItemRepository.swift */; };
 		299AADF46E4541B9B4D7D5F8 /* MockAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5F5890015404E0BAEF47DB3 /* MockAuthService.swift */; };
+		B2CCAEA90B8039CF85E49D0D /* AccountDeletionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 814DFA54DDD50F84704F9240 /* AccountDeletionService.swift */; };
 		2C6DEFA157684B409CE60369 /* HomeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 090EE6DF333E4426844252BA /* HomeViewController.swift */; };
 		34F2D15162C282D9A7A64BE7 /* NotificationsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8664D504B02CABA9A367F0C /* NotificationsViewController.swift */; };
 		38CA07A19CA7B826E1FAB286 /* ItemRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6489E53875A6D8AACB55D653 /* ItemRowView.swift */; };
@@ -51,6 +63,7 @@
 		99E1E77667864CFABC1370E7 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFD014AA423E47E5BFB6EC83 /* AppTheme.swift */; };
 		9A369412E1FD400A71957234 /* ItemsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75537A02BCE6037D9E166CA1 /* ItemsCoordinator.swift */; };
 		A13DAB8D819028C7654182E1 /* EditProfileViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D488916DC3008F1AEEBCE6DB /* EditProfileViewModel.swift */; };
+		B3CAEC707933D564E98EE66B /* ProfileViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BBA30F04824B913854DF125 /* ProfileViewModel.swift */; };
 		A6655CBAE33E480AB995040E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EF8C7AE17D4C4B1B8EAFA33B /* Assets.xcassets */; };
 		A7FCA5CBAFE5284215AC7E93 /* EmailValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 455FD6E6C78DC002BA2F61B0 /* EmailValidator.swift */; };
 		A857883F843B44ECB8F1B2B3 /* PasswordField.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2597C9AB1164C01BB5ACFA8 /* PasswordField.swift */; };
@@ -67,6 +80,7 @@
 		F1050563E13192877C4DB9BE /* SwiftDataItemRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D3556BB6F903DDACA030E73 /* SwiftDataItemRepository.swift */; };
 		FA26D970AD9DCDEFA8CFADE7 /* ProfileViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 116DC91E9DEDDC2C84111526 /* ProfileViewController.swift */; };
 		FBCC07AAF04C10DBF5572566 /* ItemDetailsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A27CAA9BC88A07F68247961 /* ItemDetailsViewController.swift */; };
+		B47E4B91E27444A8AAF49EE3 /* ItemPhotoUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2605D4CFCA3F48B1A6A2F3E8 /* ItemPhotoUpdater.swift */; };
 		FCEC865D698F4854AEF5B9BD /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 842D130D3DCC4480B0CC23FC /* EmptyStateView.swift */; };
 /* End PBXBuildFile section */
 
@@ -81,8 +95,18 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A6A46C4F62DD4EF896C1D330 /* AdaptiveSegmentedControlTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveSegmentedControlTests.swift; sourceTree = "<group>"; };
+		1F2F34C1CFEB4188ADA1027A /* ItemPhotoProcessorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoProcessorTests.swift; sourceTree = "<group>"; };
+		973D2B222B054CEC9B58180A /* ItemPhotoUpdaterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoUpdaterTests.swift; sourceTree = "<group>"; };
+		EF05ADE3E54CD4DFFB7AE87D /* AdaptiveSegmentedControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveSegmentedControl.swift; sourceTree = "<group>"; };
+		87A17523B40246F7ACFA6E7D /* ItemPhotoPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoPicker.swift; sourceTree = "<group>"; };
+		63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UISegmentedControl+DynamicType.swift"; sourceTree = "<group>"; };
 		5F6BABCA71DB496F7531F59E /* CategoryPickerViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPickerViewModelTests.swift; sourceTree = "<group>"; };
+		99E41976E0FBFCB6F91A8424 /* ProfileViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViewModelTests.swift; sourceTree = "<group>"; };
+		2FC568F86575D4867C33885B /* AccountDeletionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletionServiceTests.swift; sourceTree = "<group>"; };
+		6DA5EBD9391D8858F3E26A52 /* EditProfileViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditProfileViewModelTests.swift; sourceTree = "<group>"; };
 		70D7311593B7C217F86A15D1 /* CategoryPickerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPickerViewController.swift; sourceTree = "<group>"; };
+		34BDCBCD539144D0961B888F /* ItemPhotoWellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoWellView.swift; sourceTree = "<group>"; };
 		C281E3D15DC5C54D69C12124 /* CategoryPickerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPickerViewModel.swift; sourceTree = "<group>"; };
 		012E3FF351934CABBC51492F /* CategoryIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryIcon.swift; sourceTree = "<group>"; };
 		7F3CEE7DCD9B709BBBA60DEC /* ProductCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductCatalog.swift; sourceTree = "<group>"; };
@@ -97,6 +121,7 @@
 		121C87B13062BDF700737657 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		12337AF530C97C9900A5C9FF /* ProductImageServiceProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductImageServiceProtocol.swift; sourceTree = "<group>"; };
 		B503F05F404ED7EAEC443E02 /* BundledProductImageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledProductImageService.swift; sourceTree = "<group>"; };
+		08E3675BF4E345B482BB796B /* ItemPhotoProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoProcessor.swift; sourceTree = "<group>"; };
 		12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryProductImageService.swift; sourceTree = "<group>"; };
 		B65500185E65856E812FACC6 /* CategoryIconTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryIconTests.swift; sourceTree = "<group>"; };
 		F8B7546EC3B22CB3ACCC2CC6 /* ProductCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductCatalogTests.swift; sourceTree = "<group>"; };
@@ -112,6 +137,7 @@
 		5A18CC21BA1E40F09AD531E0 /* AuthCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthCoordinator.swift; sourceTree = "<group>"; };
 		6489E53875A6D8AACB55D653 /* ItemRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemRowView.swift; sourceTree = "<group>"; };
 		6A27CAA9BC88A07F68247961 /* ItemDetailsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemDetailsViewController.swift; sourceTree = "<group>"; };
+		2605D4CFCA3F48B1A6A2F3E8 /* ItemPhotoUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoUpdater.swift; sourceTree = "<group>"; };
 		7327FF941AB6855F92F850EF /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		75537A02BCE6037D9E166CA1 /* ItemsCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemsCoordinator.swift; sourceTree = "<group>"; };
 		78F25A015F4E31E5CB99A14D /* FirebaseAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseAuthService.swift; sourceTree = "<group>"; };
@@ -133,9 +159,11 @@
 		BB74F726D6064EFBB9878B48 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		C2597C9AB1164C01BB5ACFA8 /* PasswordField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordField.swift; sourceTree = "<group>"; };
 		C5F5890015404E0BAEF47DB3 /* MockAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAuthService.swift; sourceTree = "<group>"; };
+		814DFA54DDD50F84704F9240 /* AccountDeletionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletionService.swift; sourceTree = "<group>"; };
 		C816B9ECC8CD34FB49849E3C /* EditProfileViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditProfileViewController.swift; sourceTree = "<group>"; };
 		CF0F73691E7D98BA0494B294 /* Item.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Item.swift; sourceTree = "<group>"; };
 		D488916DC3008F1AEEBCE6DB /* EditProfileViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditProfileViewModel.swift; sourceTree = "<group>"; };
+		4BBA30F04824B913854DF125 /* ProfileViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViewModel.swift; sourceTree = "<group>"; };
 		D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryStatusCalculatorTests.swift; sourceTree = "<group>"; };
 		D9966BD0CBA93ED53005A36E /* ItemEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorViewModel.swift; sourceTree = "<group>"; };
 		DD5A914A7E32453797D4E005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -231,6 +259,9 @@
 		2DA9A77725CD4B1C96949D2E /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				EF05ADE3E54CD4DFFB7AE87D /* AdaptiveSegmentedControl.swift */,
+				87A17523B40246F7ACFA6E7D /* ItemPhotoPicker.swift */,
+				63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */,
 				A4A6769939244CB28C22ECC4 /* PrimaryButton.swift */,
 				FC280B0FB82546558307D21F /* SocialSignInButton.swift */,
 				842D130D3DCC4480B0CC23FC /* EmptyStateView.swift */,
@@ -285,6 +316,7 @@
 			children = (
 				94D5C9186A26450CB2C8A812 /* AuthServiceProtocol.swift */,
 				C5F5890015404E0BAEF47DB3 /* MockAuthService.swift */,
+				814DFA54DDD50F84704F9240 /* AccountDeletionService.swift */,
 				78F25A015F4E31E5CB99A14D /* FirebaseAuthService.swift */,
 				455FD6E6C78DC002BA2F61B0 /* EmailValidator.swift */,
 				A814A9869DD3651840C25F4A /* ItemRepository.swift */,
@@ -294,6 +326,7 @@
 				B16A520F15E5DBE2328BFCCC /* InMemoryItemRepository.swift */,
 				12337AF530C97C9900A5C9FF /* ProductImageServiceProtocol.swift */,
 				B503F05F404ED7EAEC443E02 /* BundledProductImageService.swift */,
+				08E3675BF4E345B482BB796B /* ItemPhotoProcessor.swift */,
 				12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */,
 			);
 			path = Services;
@@ -304,6 +337,7 @@
 			children = (
 				D9966BD0CBA93ED53005A36E /* ItemEditorViewModel.swift */,
 				70D7311593B7C217F86A15D1 /* CategoryPickerViewController.swift */,
+				34BDCBCD539144D0961B888F /* ItemPhotoWellView.swift */,
 				C281E3D15DC5C54D69C12124 /* CategoryPickerViewModel.swift */,
 				0B7B54895654FAF96F809493 /* ItemEditorViewController.swift */,
 			);
@@ -332,6 +366,7 @@
 				116DC91E9DEDDC2C84111526 /* ProfileViewController.swift */,
 				C816B9ECC8CD34FB49849E3C /* EditProfileViewController.swift */,
 				D488916DC3008F1AEEBCE6DB /* EditProfileViewModel.swift */,
+				4BBA30F04824B913854DF125 /* ProfileViewModel.swift */,
 			);
 			path = Profile;
 			sourceTree = "<group>";
@@ -358,6 +393,7 @@
 			isa = PBXGroup;
 			children = (
 				6A27CAA9BC88A07F68247961 /* ItemDetailsViewController.swift */,
+				2605D4CFCA3F48B1A6A2F3E8 /* ItemPhotoUpdater.swift */,
 			);
 			path = ItemDetails;
 			sourceTree = "<group>";
@@ -365,11 +401,17 @@
 		A9D42858850D2B8782247386 /* KeepFreshTests */ = {
 			isa = PBXGroup;
 			children = (
+				A6A46C4F62DD4EF896C1D330 /* AdaptiveSegmentedControlTests.swift */,
+				1F2F34C1CFEB4188ADA1027A /* ItemPhotoProcessorTests.swift */,
+				973D2B222B054CEC9B58180A /* ItemPhotoUpdaterTests.swift */,
 				811571F99695DD56C317A6D8 /* KeepFreshTests.swift */,
 				D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */,
 				06BB48A20A71EF5131EB547A /* ItemRepositoryTests.swift */,
 				AAAFBE87B0C731F279A7FCC3 /* ItemEditorViewModelTests.swift */,
 				5F6BABCA71DB496F7531F59E /* CategoryPickerViewModelTests.swift */,
+				99E41976E0FBFCB6F91A8424 /* ProfileViewModelTests.swift */,
+				2FC568F86575D4867C33885B /* AccountDeletionServiceTests.swift */,
+				6DA5EBD9391D8858F3E26A52 /* EditProfileViewModelTests.swift */,
 				B65500185E65856E812FACC6 /* CategoryIconTests.swift */,
 				F8B7546EC3B22CB3ACCC2CC6 /* ProductCatalogTests.swift */,
 			);
@@ -504,9 +546,15 @@
 				0D28BD4C817A279B4753A17F /* CategoryIconTests.swift in Sources */,
 				F6D4F5381D7D9FCC517F501B /* ProductCatalogTests.swift in Sources */,
 				E892D68DC1CAB40A8B726F57 /* ExpiryStatusCalculatorTests.swift in Sources */,
+				4F891F85010A3E72828059BA /* AdaptiveSegmentedControlTests.swift in Sources */,
+				20D7F0498B954996A11E9732 /* ItemPhotoProcessorTests.swift in Sources */,
+				BBE5EEB6D46E4AA58718F442 /* ItemPhotoUpdaterTests.swift in Sources */,
 				811A9E4A25ECA4B5CAAD2391 /* ItemRepositoryTests.swift in Sources */,
 				81EDE2D9CAFD83C1C86E9363 /* ItemEditorViewModelTests.swift in Sources */,
 				3336B2E55803CC77B4127A50 /* CategoryPickerViewModelTests.swift in Sources */,
+				CD1760967D649DA0C82F146A /* ProfileViewModelTests.swift in Sources */,
+				8B283DF8CFE3D4FAE60C6048 /* AccountDeletionServiceTests.swift in Sources */,
+				5BF2D1F4690573E21E04C123 /* EditProfileViewModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -527,6 +575,7 @@
 				2C6DEFA157684B409CE60369 /* HomeViewController.swift in Sources */,
 				7F24488430AC4C19AF5397EB /* AuthServiceProtocol.swift in Sources */,
 				299AADF46E4541B9B4D7D5F8 /* MockAuthService.swift in Sources */,
+				B2CCAEA90B8039CF85E49D0D /* AccountDeletionService.swift in Sources */,
 				67775B5067F141E6B1D820E5 /* PrimaryButton.swift in Sources */,
 				57081D366AC14A2E9E6ABF6A /* SocialSignInButton.swift in Sources */,
 				FCEC865D698F4854AEF5B9BD /* EmptyStateView.swift in Sources */,
@@ -548,20 +597,27 @@
 				540227294D566390583EA838 /* ItemsViewController.swift in Sources */,
 				CE578E6A18D7596ABBA9C19E /* AddItemCoordinator.swift in Sources */,
 				BA55037CF40FF8A68EAED557 /* BundledProductImageService.swift in Sources */,
+				A2C60569554242BD8B042DD0 /* ItemPhotoProcessor.swift in Sources */,
 				8EB51D0C154E63DAE424D310 /* NotificationsCoordinator.swift in Sources */,
 				34F2D15162C282D9A7A64BE7 /* NotificationsViewController.swift in Sources */,
 				DE3945ED7253310F2F0BD09E /* ProfileCoordinator.swift in Sources */,
 				FA26D970AD9DCDEFA8CFADE7 /* ProfileViewController.swift in Sources */,
 				913C7E6ADB0751E73A747A0B /* EditProfileViewController.swift in Sources */,
 				A13DAB8D819028C7654182E1 /* EditProfileViewModel.swift in Sources */,
+				B3CAEC707933D564E98EE66B /* ProfileViewModel.swift in Sources */,
 				C4EC921508B4F45B9EDCCF72 /* ItemEditorViewModel.swift in Sources */,
 				01C56FA6F5E920799E8E158A /* CategoryPickerViewController.swift in Sources */,
+				3D91FCD5C2074856967B6064 /* ItemPhotoWellView.swift in Sources */,
 				81FC13ACA8EBB8CE74596716 /* CategoryPickerViewModel.swift in Sources */,
 				489DED0E9B430BCD8DDB2C79 /* ItemEditorViewController.swift in Sources */,
 				38CA07A19CA7B826E1FAB286 /* ItemRowView.swift in Sources */,
 				D723AEB1B89EE1080AE72A67 /* KeyboardAvoidingScrollHelper.swift in Sources */,
+				32F0DED1D6B0BD4A8B556A2B /* AdaptiveSegmentedControl.swift in Sources */,
+				52A1F607879D4B2E9EE3C9D0 /* ItemPhotoPicker.swift in Sources */,
+				ABB72AF0235CCBC28221DE4C /* UISegmentedControl+DynamicType.swift in Sources */,
 				3C4465495B2A490B9E66D4F0 /* InsetLabel.swift in Sources */,
 				FBCC07AAF04C10DBF5572566 /* ItemDetailsViewController.swift in Sources */,
+				B47E4B91E27444A8AAF49EE3 /* ItemPhotoUpdater.swift in Sources */,
 				5734C79969F0F46D08DD739A /* FirebaseAuthService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

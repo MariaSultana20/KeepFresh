@@ -37,6 +37,8 @@ final class AddItemCoordinator {
 
     private weak var navigationController: UINavigationController?
     private weak var editorViewController: ItemEditorViewController?
+    /// Camera/library presenter; kept here because it's the picker's delegate.
+    private let photoPicker = ItemPhotoPicker()
 
     init(
         presentingViewController: UIViewController,
@@ -69,6 +71,12 @@ final class AddItemCoordinator {
         let navigationController = UINavigationController(rootViewController: editorViewController)
         viewModel.onChooseCategory = { [weak self] current, focusSearch in
             self?.showCategoryPicker(current: current, focusSearch: focusSearch)
+        }
+        viewModel.onChoosePhoto = { [weak self, weak viewModel] source in
+            guard let self, let navigationController = self.navigationController else { return }
+            photoPicker.present(source, from: navigationController) { data in
+                viewModel?.setUserPhoto(data)
+            }
         }
         self.navigationController = navigationController
         self.editorViewController = editorViewController

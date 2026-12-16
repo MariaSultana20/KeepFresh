@@ -1,0 +1,48 @@
+# KeepFresh — Status & Next Tasks (as of 2026-12-11)
+
+Current branch: `ui/full-refresh`, 13 commits ahead of `main` (`c97edba`), not yet merged. Latest: `b5c6627` center empty states · `53a1992` Item Details restyle · `f9bedf8` `Item.formattedQuantity` · `277262f` selection-mode VoiceOver · `1b18b0f` batch delete.
+
+## Built
+- Five-tab shell (`AppCoordinator`), `AppTheme` tokens, Dark Mode via dynamic colors, app icon (`scripts/generate-icon.sh` from SVG).
+- Real auth (`FirebaseAuthService`): Apple (nonce+SHA256), Google, email/password; session restored asynchronously via `restoreSession()` using an auth state listener (don't read `currentUser` synchronously at launch — it races Keychain restore). Sign Out confirms via action sheet and surfaces failures.
+- `Item` (incl. optional `imageData`, `formattedQuantity`), `ExpiryStatus(Calculator)`, `CategoryIcon`; `ItemRepository` (SwiftData + in-memory).
+- Item Editor (add/edit, shared ViewModel, tested): Custom reminder lead time; reminder presets constrained to the purchase–expiry window.
+- Product photos: `ProductImageServiceProtocol` (Open Food Facts, best-effort, never blocks save) attaches a photo on save; rows and details show it with a category-symbol fallback.
+- Local notifications (schedule/replace/cancel on save/delete); Notifications tab lists currently scheduled reminders.
+- Profile (branch `feat/profile-redesign`): inset-grouped list with an initials header, Name/Email rows, Sign Out, and Delete Account (deletes the Firebase account first, then local items/photos/reminders; `requiresRecentLogin` → "sign in again" alert). Edit Profile is a Cancel/Save sheet; the name change propagates to the Home greeting.
+- Fetch failures in Home/Items/Notifications surface as alerts (no silent `try?`).
+- Dynamic Type via `UIFontMetrics` + accessibility identifiers on Sign In/Profile/item rows.
+- `-screenshotMode` launch flag + `scripts/capture-screenshots.sh` for seeded light/dark screenshots (README media).
+- Privacy manifest (`KeepFresh/PrivacyInfo.xcprivacy`) and `ITSAppUsesNonExemptEncryption = NO`.
+
+### UI refresh (`ui/full-refresh`, 2026-12-10)
+- **Design tokens** (`AppTheme`): soft status tints (`softTint`, `*Soft`, stronger in Dark Mode), `Spacing` scale (xs…xxl), corner radii + hairline, `applyCardStyle(to:)`, scaled `largeTitle`/`statLabel` fonts.
+- **Shared components**: `ItemRowView` — soft-tinted status badge that grows with Dynamic Type, 40pt icon chip, card style. `EmptyStateView` — tinted icon circle, optional message, real capsule CTA; hugs its content, callers center it. `PrimaryButton` gains `.secondary` style; buttons dim while pressed.
+- **Home**: scrollable (no clipping at large text), first-load spinner, scaled summary cards read as one VoiceOver element, "See all" jumps to Items.
+- **Items list**: rebuilt on `UICollectionView` list + diffable data source (animated changes, reconfigure on edit). Status segments pinned above the list; first-load spinner; empty/no-results views centered as the collection background; filter icon fills when a filter is active.
+  - Swipe-to-delete: repository delete first, then cancel reminders only on success; haptic feedback.
+  - Multi-select: long-press enters selection mode (system checkmarks, Cancel / Select All, "N Selected"); bottom-toolbar Delete with "Delete N Items" confirmation, reusing the single-delete path per item. VoiceOver hint/`.selected` trait adapt in selection mode.
+- **Item Details**: icon chip or edge-to-edge photo in a card well, soft status badge, stacked actions (primary Edit over secondary tinted-red Delete).
+- Also: `.gitignore` rule for `scripts/.pixabay-key` restored on this branch.
+
+## Verify first in Xcode
+1. Clean build + Cmd+U passes. Known: two `notificationIdentifiers` assertions in `ItemEditorViewModelTests` were already failing before `6030311`.
+2. UI refresh pass on device/simulator: Items swipe-delete and multi-select delete (reminders cancelled only for deleted items), Home at largest accessibility text size, Light + Dark Mode on every restyled screen.
+3. Sign in (each provider) → fully quit → relaunch lands on Home with no flash of Sign In; Sign Out confirms; relaunch lands on Sign In.
+4. `git status` clean of `GoogleService-Info.plist` and `scripts/.pixabay-key`.
+
+## Backlog (suggested order; one commit each)
+1. Merge `ui/full-refresh` into `main` once verified; refresh README screenshots (`scripts/capture-screenshots.sh`) for the new look.
+2. Wire up the project file in Xcode: add `PrivacyInfo.xcprivacy` to the app target and create the `KeepFreshUITests` target (neither is in `project.pbxproj` yet).
+3. Account deletion — built on `feat/profile-redesign`. Still to do: verify with a throwaway Firebase account (incl. the stale-session path), and Sign in with Apple token revocation (`Auth.auth().revokeToken(withAuthorizationCode:)`), which Apple expects for SIWA accounts.
+4. Remaining UI refresh screens: Item Editor, Notifications, Sign In/Create Account onto the new tokens (Profile/Edit Profile done on `feat/profile-redesign`).
+5. Category-string normalization (trim, case-fold) in editor/repository + tests.
+6. Persisted notification history (read/unread, mark all read, clear) — only if confirmed for v1 (see `docs/DECISIONS.md` → Still open).
+7. Share the `KeepFresh` scheme; App Store metadata, TestFlight prep.
+8. (Optional) Firestore/Storage sync behind `ItemRepository`.
+
+## Known tech notes
+- `MockAuthService` is kept for previews/tests only; composition root (`SceneDelegate`) uses `FirebaseAuthService`. `SceneDelegate` also hosts the screenshot-mode router.
+- Firebase and GoogleSignIn are SPM dependencies added via Xcode; `Info.plist` has the Google `REVERSED_CLIENT_ID` URL scheme; `scene(_:openURLContexts:)` forwards the redirect.
+- Branch `feat/bundled-item-images` exists alongside `main` (image-fetch script work using a Pixabay key).
+- Longer history lives in the claude.ai "KeepFresh" project docs (not available in Xcode); everything needed to continue is in this repo.

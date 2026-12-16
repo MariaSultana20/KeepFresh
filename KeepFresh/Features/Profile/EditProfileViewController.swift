@@ -1,37 +1,58 @@
 import Combine
 import UIKit
 
-/// Editable display name, per the hand-drawn flow's Profile -> Edit
-/// Profile -> Save -> Profile loop. Pushed (not modal), matching the
-/// flow diagram's push/pop notation and how Settings-style profile editing
-/// conventionally behaves on iOS — Cancel/Save still live as explicit nav
-/// bar buttons rather than relying on the back button, matching this
-/// codebase's own Item Editor pattern for "leave without saving" clarity.
-/// Avatar editing and email (read-only, belongs to the provider account
-/// per implementation-plan.md §4) are out of scope for this pass.
+/// Edits the display name. Presented as a sheet (Cancel / Save in the nav
+/// bar), the iOS pattern for a short, focused task that ends — same as the
+/// Item Editor. Once the name changes, swipe-to-dismiss is blocked and a
+/// swipe instead asks whether to discard, so a stray gesture can't lose an
+/// edit. Email is read-only: it belongs to the sign-in provider.
 final class EditProfileViewController: UIViewController {
+
+    /// Asks the coordinator to dismiss without saving.
+    var onCancel: (() -> Void)?
 
     private let viewModel: EditProfileViewModel
     private var cancellables = Set<AnyCancellable>()
     private let feedbackGenerator = UINotificationFeedbackGenerator()
 
-    private let nameField: UITextField = {
+    private let tableView = UITableView(frame: .zero, style: .insetGrouped)
+    private var validationMessage: String?
+
+    private lazy var nameField: UITextField = {
         let field = UITextField()
-        field.placeholder = "Display Name"
+        field.placeholder = "Your name"
+        field.font = AppTheme.Font.body()
+        field.adjustsFontForContentSizeCategory = true
+        field.textColor = AppTheme.Color.textPrimary
+        field.textContentType = .name
         field.autocapitalizationType = .words
-        field.borderStyle = .roundedRect
-        field.backgroundColor = AppTheme.Color.inputBackground
-        field.layer.cornerRadius = AppTheme.Metrics.buttonCornerRadius
+        field.autocorrectionType = .no
+        field.clearButtonMode = .whileEditing
+        field.returnKeyType = .done
+        field.enablesReturnKeyAutomatically = true
+        field.accessibilityLabel = "Name"
+        field.accessibilityIdentifier = "edit-profile-name-field"
+        field.text = viewModel.initialDisplayName
+        field.addTarget(self, action: #selector(nameChanged), for: .editingChanged)
+        field.delegate = self
         return field
     }()
 
-    private let nameErrorLabel: UILabel = {
-        let label = UILabel()
-        label.textColor = AppTheme.Color.expired
-        label.font = AppTheme.Font.caption()
-        label.numberOfLines = 0
-        label.isHidden = true
-        return label
+    private lazy var nameCell: UITableViewCell = {
+        let cell = UITableViewCell()
+        cell.selectionStyle = .none
+        nameField.translatesAutoresizingMaskIntoConstraints = false
+        cell.contentView.addSubview(nameField)
+        let guide = cell.contentView.layoutMarginsGuide
+        NSLayoutConstraint.activate([
+            nameField.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
+            nameField.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
+            nameField.topAnchor.constraint(equalTo: guide.topAnchor),
+            nameField.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
+            // Whole row stays a comfortable tap target; grows with the font.
+            nameField.heightAnchor.constraint(greaterThanOrEqualToConstant: 36),
+        ])
+        return cell
     }()
 
     private lazy var saveBarButtonItem = UIBarButtonItem(
@@ -54,39 +75,35 @@ final class EditProfileViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Edit Profile"
-        view.backgroundColor = AppTheme.Color.background
+        view.backgroundColor = AppTheme.Color.groupedBackground
         navigationItem.leftBarButtonItem = UIBarButtonItem(
             barButtonSystemItem: .cancel, target: self, action: #selector(cancelTapped)
         )
         navigationItem.rightBarButtonItem = saveBarButtonItem
+        saveBarButtonItem.accessibilityIdentifier = "edit-profile-save-button"
 
-        nameField.text = viewModel.initialDisplayName
-        nameField.addTarget(self, action: #selector(nameChanged), for: .editingChanged)
-        nameField.delegate = self
-
-        layout()
+        configureTableView()
         bindViewModel()
         updateSaveButtonEnabled()
     }
 
-    private func layout() {
-        let nameLabel = UILabel()
-        nameLabel.text = "Name"
-        nameLabel.font = AppTheme.Font.caption()
-        nameLabel.textColor = AppTheme.Color.textSecondary
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        navigationController?.presentationController?.delegate = self
+        nameField.becomeFirstResponder()
+    }
 
-        nameField.heightAnchor.constraint(equalToConstant: AppTheme.Metrics.buttonHeight).isActive = true
-
-        let stack = UIStackView(arrangedSubviews: [nameLabel, nameField, nameErrorLabel])
-        stack.axis = .vertical
-        stack.spacing = 4
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(stack)
-
+    private func configureTableView() {
+        tableView.dataSource = self
+        tableView.backgroundColor = AppTheme.Color.groupedBackground
+        tableView.keyboardDismissMode = .interactive
+        tableView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(tableView)
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 24),
-            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
-            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
+            tableView.topAnchor.constraint(equalTo: view.topAnchor),
+            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
     }
 
@@ -98,7 +115,7 @@ final class EditProfileViewController: UIViewController {
                 navigationItem.rightBarButtonItem = isLoading ? loadingBarButtonItem : saveBarButtonItem
                 navigationItem.leftBarButtonItem?.isEnabled = !isLoading
                 nameField.isEnabled = !isLoading
-                if !isLoading { updateSaveButtonEnabled() }
+                if isLoading { isModalInPresentation = true } else { updateSaveButtonEnabled() }
             }
             .store(in: &cancellables)
 
@@ -119,35 +136,94 @@ final class EditProfileViewController: UIViewController {
     }
 
     @objc private func nameChanged() {
+        if validationMessage != nil {
+            validationMessage = nil
+            reloadFooter()
+        }
         updateSaveButtonEnabled()
     }
 
     private func updateSaveButtonEnabled() {
-        saveBarButtonItem.isEnabled = viewModel.validate(displayName: nameField.text ?? "") == nil
+        let name = nameField.text ?? ""
+        saveBarButtonItem.isEnabled = viewModel.canSave(displayName: name)
+        // Unsaved edits: a swipe down asks before discarding them.
+        isModalInPresentation = viewModel.hasChanges(displayName: name) || viewModel.isLoading
+    }
+
+    private func reloadFooter() {
+        UIView.performWithoutAnimation {
+            tableView.reloadSections(IndexSet(integer: 0), with: .none)
+        }
+        // Reloading the section re-adds the cell; keep the field focused.
+        if !nameField.isFirstResponder { nameField.becomeFirstResponder() }
     }
 
     @objc private func cancelTapped() {
-        navigationController?.popViewController(animated: true)
+        view.endEditing(true)
+        onCancel?()
     }
 
     @objc private func saveTapped() {
-        view.endEditing(true)
         let name = nameField.text ?? ""
         if let error = viewModel.validate(displayName: name) {
-            nameErrorLabel.text = error
-            nameErrorLabel.isHidden = false
+            validationMessage = error
+            reloadFooter()
             feedbackGenerator.notificationOccurred(.error)
             return
         }
-        nameErrorLabel.isHidden = true
+        view.endEditing(true)
+        guard viewModel.hasChanges(displayName: name) else {
+            // Return on an unchanged name just closes, nothing to save.
+            onCancel?()
+            return
+        }
         feedbackGenerator.prepare()
         viewModel.save(displayName: name)
     }
 }
 
+// MARK: - UITableViewDataSource
+
+extension EditProfileViewController: UITableViewDataSource {
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { 1 }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        nameCell
+    }
+
+    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        "Name"
+    }
+
+    func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        validationMessage ?? "Shown on your Home screen."
+    }
+}
+
+// MARK: - UITextFieldDelegate
+
 extension EditProfileViewController: UITextFieldDelegate {
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-        textField.resignFirstResponder()
-        return true
+        saveTapped()
+        return false
+    }
+}
+
+// MARK: - UIAdaptivePresentationControllerDelegate
+
+extension EditProfileViewController: UIAdaptivePresentationControllerDelegate {
+    /// Swipe-down with unsaved edits: offer Discard / Keep Editing, the
+    /// same choice Mail and Notes give.
+    func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
+        guard !viewModel.isLoading else { return }
+        let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "Discard Changes", style: .destructive) { [weak self] _ in
+            self?.view.endEditing(true)
+            self?.onCancel?()
+        })
+        sheet.addAction(UIAlertAction(title: "Keep Editing", style: .cancel))
+        sheet.popoverPresentationController?.barButtonItem = navigationItem.leftBarButtonItem
+        present(sheet, animated: true)
     }
 }

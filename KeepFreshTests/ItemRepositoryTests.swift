@@ -1,3 +1,4 @@
+import SwiftData
 import XCTest
 @testable import KeepFresh
 
@@ -87,6 +88,32 @@ final class ItemRepositoryTests: XCTestCase {
         // documented contract.
     }
 
+    func test_deleteAll_removesEveryItem() async throws {
+        let repository = InMemoryItemRepository(seedItems: [makeItem(daysFromNow: 1), makeItem(daysFromNow: 5)])
+        try await repository.deleteAll()
+        let items = try await repository.fetchAll()
+        XCTAssertTrue(items.isEmpty)
+    }
+
+    /// Runs the real SwiftData path against an in-memory store, since
+    /// `delete(model:)` is a batch delete the fake can't vouch for.
+    @MainActor
+    func test_swiftData_deleteAll_removesEveryItem() async throws {
+        let container = try ModelContainer(
+            for: ItemEntity.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let repository = SwiftDataItemRepository(modelContext: container.mainContext)
+        try await repository.save(makeItem(name: "Milk", daysFromNow: 1))
+        try await repository.save(makeItem(name: "Eggs", daysFromNow: 4))
+
+        try await repository.deleteAll()
+
+        let items = try await repository.fetchAll()
+        XCTAssertTrue(items.isEmpty)
+        try await repository.deleteAll() // nothing left: still fine
+    }
+
     func test_seedItems_areAvailableImmediately() async throws {
         let seed = makeItem(name: "Butter", daysFromNow: 5)
         let repository = InMemoryItemRepository(seedItems: [seed])
@@ -107,5 +134,21 @@ final class ItemRepositoryTests: XCTestCase {
 
         XCTAssertEqual(ItemEntity(item: item).asItem().imageData, photo)
         XCTAssertNil(ItemEntity(item: makeItem(daysFromNow: 3)).asItem().imageData)
+    }
+
+    func test_itemEntity_roundTrip_preservesUserPhotoFlag() throws {
+        var item = makeItem(daysFromNow: 3)
+        item.imageData = Data([0xFF, 0xD8, 0xFF])
+        item.hasUserPhoto = true
+
+        XCTAssertTrue(ItemEntity(item: item).asItem().hasUserPhoto)
+        XCTAssertFalse(ItemEntity(item: makeItem(daysFromNow: 3)).asItem().hasUserPhoto)
+    }
+
+    func test_itemEntity_savedBeforeUserPhotoFlag_readsAsAutomaticPhoto() throws {
+        let entity = ItemEntity(item: makeItem(daysFromNow: 3))
+        entity.hasUserPhoto = nil // a row written before the field existed
+
+        XCTAssertFalse(entity.asItem().hasUserPhoto)
     }
 }

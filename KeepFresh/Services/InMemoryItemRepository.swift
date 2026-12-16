@@ -29,4 +29,8 @@ actor InMemoryItemRepository: ItemRepository {
     func delete(id: UUID) async throws {
         itemsByID.removeValue(forKey: id)
     }
+
+    func deleteAll() async throws {
+        itemsByID.removeAll()
+    }
 }

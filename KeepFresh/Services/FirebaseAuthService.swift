@@ -144,6 +144,18 @@ final class FirebaseAuthService: NSObject, AuthServiceProtocol {
         }
     }
 
+    func deleteAccount() async throws {
+        guard let currentUser = Auth.auth().currentUser else {
+            throw AuthError.unknown("You're not signed in. Sign in again, then delete your account.")
+        }
+        do {
+            // Deleting the Firebase user also ends its session locally.
+            try await currentUser.delete()
+        } catch {
+            throw Self.mapError(error)
+        }
+    }
+
     // Reading Auth.auth().currentUser synchronously right after launch
     // races Firebase's own async load of the cached session from
     // Keychain and can return nil even though one exists.
@@ -217,6 +229,8 @@ final class FirebaseAuthService: NSObject, AuthServiceProtocol {
                 return .weakPassword
             case .networkError:
                 return .network
+            case .requiresRecentLogin:
+                return .requiresRecentLogin
             default:
                 return .unknown(nsError.localizedDescription)
             }

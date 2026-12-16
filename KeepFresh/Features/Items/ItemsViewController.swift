@@ -27,6 +27,16 @@ final class ItemsViewController: UIViewController {
             case .good: return "Good"
             }
         }
+
+        /// The status this filter narrows to; nil for "All".
+        var status: ExpiryStatus? {
+            switch self {
+            case .all: return nil
+            case .expired: return .expired
+            case .expiringSoon: return .expiringSoon
+            case .good: return .good
+            }
+        }
     }
 
     /// Sort order offered by the nav-bar filter menu — "Expiry Date
@@ -80,12 +90,33 @@ final class ItemsViewController: UIViewController {
         return controller
     }()
 
-    private lazy var statusFilterControl: UISegmentedControl = {
-        let control = UISegmentedControl(items: StatusFilter.allCases.map(\.title))
+    /// Segments sized to their titles; swaps to a "Status: …" menu button
+    /// once the titles no longer fit (large text, narrow phones).
+    private lazy var statusFilterControl: AdaptiveSegmentedControl = {
+        let control = AdaptiveSegmentedControl(titles: StatusFilter.allCases.map(\.title), menuLabel: "Status")
         control.selectedSegmentIndex = StatusFilter.all.rawValue
+        // Grows with the user's text size (stock titles stay at 13pt), capped
+        // so the bar keeps its shape; past the cap the menu takes over.
+        control.segmentedControl.scalesTitleFont(textStyle: .footnote, pointSize: 13, maximumPointSize: 28)
+        control.menuImages = StatusFilter.allCases.map { filter -> UIImage? in
+            guard let status = filter.status else { return nil }
+            return UIImage(systemName: "circle.fill")?.withTintColor(status.color, renderingMode: .alwaysOriginal)
+        }
         control.addTarget(self, action: #selector(statusFilterChanged), for: .valueChanged)
+        Self.applyStatusColors(for: .all, to: control.segmentedControl)
         return control
     }()
+
+    /// Tints the selected segment with its status's badge colors (soft fill,
+    /// status-colored text), matching the row badges below. "All" keeps
+    /// the stock look. A stock segmented control can only color the
+    /// *selected* segment, so unselected titles stay neutral.
+    private static func applyStatusColors(for filter: StatusFilter, to control: UISegmentedControl) {
+        control.selectedSegmentTintColor = filter.status?.softColor
+        var attributes = control.titleTextAttributes(for: .selected) ?? [:]
+        attributes[.foregroundColor] = filter.status?.textColor ?? AppTheme.Color.textPrimary
+        control.setTitleTextAttributes(attributes, for: .selected)
+    }
 
     /// Container so the status filter can collapse (via `isHidden` in the
     /// root stack) when there are no items at all.
@@ -425,6 +456,7 @@ final class ItemsViewController: UIViewController {
 
     @objc private func statusFilterChanged() {
         selectedStatusFilter = StatusFilter(rawValue: statusFilterControl.selectedSegmentIndex) ?? .all
+        Self.applyStatusColors(for: selectedStatusFilter, to: statusFilterControl.segmentedControl)
         render()
     }
 

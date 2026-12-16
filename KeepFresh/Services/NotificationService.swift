@@ -70,6 +70,10 @@ protocol NotificationServiceProtocol {
     /// to show "what's coming up" without keeping its own separate,
     /// persisted notification-history log. Ordering is the caller's job.
     func pendingReminders() async -> [ScheduledReminder]
+
+    /// Cancels every pending reminder and clears delivered ones, e.g. when
+    /// the account is deleted and no item is left to remind about.
+    func cancelAll()
 }
 
 /// `UNUserNotificationCenter`-backed reminders — the real, shipping
@@ -131,6 +135,11 @@ final class LocalNotificationService: NotificationServiceProtocol {
         center.removePendingNotificationRequests(withIdentifiers: identifiers)
     }
 
+    func cancelAll() {
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
+    }
+
     func pendingReminders() async -> [ScheduledReminder] {
         await center.pendingNotificationRequests().compactMap { request in
             guard let itemIDString = request.content.userInfo["itemID"] as? String,
@@ -174,6 +183,10 @@ final class InMemoryNotificationService: NotificationServiceProtocol {
 
     func cancel(identifiers: [String]) {
         identifiers.forEach { scheduled.removeValue(forKey: $0) }
+    }
+
+    func cancelAll() {
+        scheduled.removeAll()
     }
 
     func pendingReminders() async -> [ScheduledReminder] {

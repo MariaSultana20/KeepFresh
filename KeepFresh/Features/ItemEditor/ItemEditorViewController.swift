@@ -11,9 +11,9 @@ import UIKit
 /// Fields: name, category (free text with a preset-category picker),
 /// quantity + unit, purchase date, expiry date (required; can't be in the
 /// past for a new item), an optional note, and the reminder lead time.
-/// No photo picker yet — see the accompanying review for why that's scoped
-/// out of this pass — and no long-press/detail screen wiring, since those
-/// belong to Items/Item Details (a separate, bigger commit).
+/// A photo well sits above the fields: the user can take or choose their
+/// own photo (the coordinator presents the camera/library), or keep the
+/// automatic catalog picture, which it previews live as Name changes.
 final class ItemEditorViewController: UIViewController {
 
     private static let reminderOptions = [0, 1, 3, 7, 14, 30]
@@ -70,6 +70,10 @@ final class ItemEditorViewController: UIViewController {
     // MARK: Views
 
     private let scrollView = UIScrollView()
+    private let photoWell = ItemPhotoWellView()
+    /// The in-flight automatic-picture lookup for the preview; replaced on
+    /// each Name change so a slow, stale result never wins.
+    private var photoPreviewTask: Task<Void, Never>?
     private let contentView = UIView()
 
     private let nameField: UITextField = {
@@ -145,25 +149,12 @@ final class ItemEditorViewController: UIViewController {
         // Short "1d"…"30d" segments give their spare width to "On day" and
         // "Custom", so seven segments fit a 375pt-wide iPhone.
         control.apportionsSegmentWidthsByContent = true
-        Self.applyReminderSegmentFonts(to: control)
-        control.registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (control: ReselectableSegmentedControl, _) in
-            Self.applyReminderSegmentFonts(to: control)
-        }
+        // 7 segments need a tighter font than body text: it scales with
+        // Dynamic Type but is capped at 12pt, past which the labels no
+        // longer fit.
+        control.scalesTitleFont(textStyle: .caption1, pointSize: 11, maximumPointSize: 12)
         return control
     }()
-
-    /// 7 segments need a tighter font than body text. It scales with Dynamic
-    /// Type but is capped at 12pt, past which the labels no longer fit.
-    /// Title attributes hold a fixed font, so they're re-applied whenever the
-    /// text size changes.
-    private static func applyReminderSegmentFonts(to control: UISegmentedControl) {
-        let metrics = UIFontMetrics(forTextStyle: .caption1)
-        let traits = control.traitCollection
-        let small = metrics.scaledFont(for: .systemFont(ofSize: 11, weight: .regular), maximumPointSize: 12, compatibleWith: traits)
-        let smallBold = metrics.scaledFont(for: .systemFont(ofSize: 11, weight: .semibold), maximumPointSize: 12, compatibleWith: traits)
-        control.setTitleTextAttributes([.font: small], for: .normal)
-        control.setTitleTextAttributes([.font: smallBold], for: .selected)
-    }
 
     private let noteField: UITextField = {
         let field = ItemEditorViewController.makeFormTextField(placeholder: "Note (optional)")
@@ -288,7 +279,18 @@ final class ItemEditorViewController: UIViewController {
         reminderStack.axis = .vertical
         reminderStack.spacing = AppTheme.Spacing.sm
 
+        let photoHeader = UIView()
+        photoWell.translatesAutoresizingMaskIntoConstraints = false
+        photoHeader.addSubview(photoWell)
+        NSLayoutConstraint.activate([
+            photoWell.topAnchor.constraint(equalTo: photoHeader.topAnchor),
+            photoWell.bottomAnchor.constraint(equalTo: photoHeader.bottomAnchor),
+            photoWell.centerXAnchor.constraint(equalTo: photoHeader.centerXAnchor),
+            photoWell.leadingAnchor.constraint(greaterThanOrEqualTo: photoHeader.leadingAnchor),
+        ])
+
         let contentStack = UIStackView(arrangedSubviews: [
+            photoHeader,
             makeSection(
                 header: "Item",
                 rows: [makeRow(nameField, fillsHeight: true), makeRow(categoryRow, fillsHeight: true, horizontalInset: 0)],
@@ -484,6 +486,7 @@ final class ItemEditorViewController: UIViewController {
         categoryRow.addTarget(self, action: #selector(categoryRowTapped), for: .touchUpInside)
         quantityStepper.addTarget(self, action: #selector(quantityStepperChanged), for: .valueChanged)
         quantityField.addTarget(self, action: #selector(syncStepperToQuantityText), for: .editingChanged)
+        nameField.addTarget(self, action: #selector(refreshPhotoWell), for: .editingChanged)
         reminderControl.addTarget(self, action: #selector(reminderSegmentChanged), for: .valueChanged)
         // Re-tapping the already-selected Custom segment reopens the editor —
         // stock .valueChanged doesn't fire when the selection doesn't change.
@@ -508,9 +511,14 @@ final class ItemEditorViewController: UIViewController {
                 self.navigationItem.leftBarButtonItem?.isEnabled = !isLoading
                 if !isLoading { self.updateSaveButtonEnabled() }
                 [self.nameField, self.quantityField, self.noteField].forEach { $0.isEnabled = !isLoading }
-                [self.categoryRow, self.unitButton, self.quantityStepper, self.purchaseDatePicker, self.expiryDatePicker, self.reminderControl]
+                [self.photoWell, self.categoryRow, self.unitButton, self.quantityStepper, self.purchaseDatePicker, self.expiryDatePicker, self.reminderControl]
                     .forEach { $0.isEnabled = !isLoading }
             }
+            .store(in: &cancellables)
+
+        viewModel.$userPhotoData
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refreshPhotoWell() }
             .store(in: &cancellables)
 
         viewModel.$errorMessage
@@ -592,6 +600,49 @@ final class ItemEditorViewController: UIViewController {
         categoryErrorLabel.isHidden = validation.categoryError == nil
         quantityErrorLabel.text = validation.quantityError
         quantityErrorLabel.isHidden = validation.quantityError == nil
+    }
+
+    // MARK: Photo
+
+    /// Shows the user's photo if there is one, else previews the automatic
+    /// picture for the name as typed (the same rule save uses), and
+    /// rebuilds the menu so Remove Photo only appears for a user photo.
+    @objc private func refreshPhotoWell() {
+        photoWell.menu = makePhotoMenu()
+        photoPreviewTask?.cancel()
+        if let userPhoto = viewModel.userPhotoData {
+            photoWell.setContent(.userPhoto(userPhoto))
+            return
+        }
+        let name = nameField.text ?? ""
+        photoPreviewTask = Task { [weak self] in
+            guard let self else { return }
+            let automatic = await viewModel.automaticPhotoData(forName: name)
+            guard !Task.isCancelled, viewModel.userPhotoData == nil else { return }
+            photoWell.setContent(automatic.map { .automatic($0) } ?? .empty)
+        }
+    }
+
+    private func makePhotoMenu() -> UIMenu {
+        var choose: [UIMenuElement] = []
+        if ItemPhotoPicker.isCameraAvailable {
+            choose.append(UIAction(title: "Take Photo", image: UIImage(systemName: "camera")) { [weak self] _ in
+                self?.view.endEditing(true)
+                self?.viewModel.choosePhoto(from: .camera)
+            })
+        }
+        choose.append(UIAction(title: "Choose from Library", image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in
+            self?.view.endEditing(true)
+            self?.viewModel.choosePhoto(from: .library)
+        })
+        guard viewModel.canRemovePhoto else { return UIMenu(children: choose) }
+        let remove = UIAction(title: "Remove Photo", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
+            self?.viewModel.removeUserPhoto()
+        }
+        return UIMenu(children: [
+            UIMenu(options: .displayInline, children: choose),
+            UIMenu(options: .displayInline, children: [remove]),
+        ])
     }
 
     // MARK: Quantity stepper

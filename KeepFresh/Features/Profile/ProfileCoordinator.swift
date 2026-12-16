@@ -1,8 +1,6 @@
 import UIKit
 
-/// Owns the Profile tab's navigation stack. Editable display name now
-/// exists (Edit Profile, pushed); photo editing, notification preferences,
-/// and account deletion are the rest of build plan commit 9.
+/// Owns the Profile tab's navigation stack and the Edit Profile sheet.
 @MainActor
 final class ProfileCoordinator {
 
@@ -10,9 +8,13 @@ final class ProfileCoordinator {
     /// HomeCoordinator.
     var onSignOut: (() -> Void)?
     var onUserUpdated: ((AuthUser) -> Void)?
+    /// The account is gone; AppCoordinator returns to sign-in.
+    var onAccountDeleted: (() -> Void)?
 
     private let navigationController: UINavigationController
     private let authService: AuthServiceProtocol
+    private let itemRepository: ItemRepository
+    private let notificationService: NotificationServiceProtocol
     private var user: AuthUser
 
     /// Held so a successful Edit Profile save can refresh the
@@ -21,27 +23,47 @@ final class ProfileCoordinator {
     /// from more than one call site.
     private weak var profileViewController: ProfileViewController?
 
-    init(navigationController: UINavigationController, user: AuthUser, authService: AuthServiceProtocol) {
+    init(
+        navigationController: UINavigationController,
+        user: AuthUser,
+        authService: AuthServiceProtocol,
+        itemRepository: ItemRepository,
+        notificationService: NotificationServiceProtocol
+    ) {
         self.navigationController = navigationController
         self.user = user
         self.authService = authService
+        self.itemRepository = itemRepository
+        self.notificationService = notificationService
     }
 
     func start() {
         navigationController.tabBarItem = UITabBarItem(
             title: "Profile", image: UIImage(systemName: "person.crop.circle.fill"), tag: 4
         )
-        let profileViewController = ProfileViewController(user: user)
+        let accountDeletionService = AccountDeletionService(
+            authService: authService,
+            itemRepository: itemRepository,
+            notificationService: notificationService
+        )
+        let profileViewController = ProfileViewController(
+            viewModel: ProfileViewModel(user: user, accountDeletionService: accountDeletionService)
+        )
         profileViewController.onSignOutTapped = { [weak self] in
             self?.onSignOut?()
         }
         profileViewController.onEditProfileTapped = { [weak self] in
             self?.showEditProfile()
         }
+        profileViewController.onAccountDeleted = { [weak self] in
+            self?.onAccountDeleted?()
+        }
         self.profileViewController = profileViewController
         navigationController.setViewControllers([profileViewController], animated: false)
     }
 
+    /// Edit Profile is a sheet with Cancel/Save, like the Item Editor: a
+    /// short task that ends, rather than a place to navigate to.
     private func showEditProfile() {
         let viewModel = EditProfileViewModel(authService: authService, user: user)
         viewModel.onSaved = { [weak self] updatedUser in
@@ -49,9 +71,14 @@ final class ProfileCoordinator {
             user = updatedUser
             profileViewController?.update(user: updatedUser)
             onUserUpdated?(updatedUser)
-            navigationController.popViewController(animated: true)
+            navigationController.dismiss(animated: true)
         }
         let editProfileViewController = EditProfileViewController(viewModel: viewModel)
-        navigationController.pushViewController(editProfileViewController, animated: true)
+        editProfileViewController.onCancel = { [weak self] in
+            self?.navigationController.dismiss(animated: true)
+        }
+        let sheet = UINavigationController(rootViewController: editProfileViewController)
+        sheet.modalPresentationStyle = .pageSheet
+        navigationController.present(sheet, animated: true)
     }
 }

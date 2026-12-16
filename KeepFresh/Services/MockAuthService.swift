@@ -11,6 +11,10 @@ final class MockAuthService: AuthServiceProtocol {
 
     private let simulatedLatencyNanoseconds: UInt64 = 400_000_000
 
+    /// Set to make `deleteAccount()` fail, e.g. `.requiresRecentLogin`.
+    var deleteAccountError: AuthError?
+    private(set) var deleteAccountCallCount = 0
+
     func signInWithApple() async throws -> AuthUser {
         try await Task.sleep(nanoseconds: simulatedLatencyNanoseconds)
         return AuthUser(id: "mock-apple-user", email: nil, displayName: "Apple User")
@@ -46,6 +50,11 @@ final class MockAuthService: AuthServiceProtocol {
     func updateDisplayName(_ displayName: String, for user: AuthUser) async throws -> AuthUser {
         try await Task.sleep(nanoseconds: simulatedLatencyNanoseconds)
         return AuthUser(id: user.id, email: user.email, displayName: displayName)
+    }
+
+    func deleteAccount() async throws {
+        deleteAccountCallCount += 1
+        if let deleteAccountError { throw deleteAccountError }
     }
 
     // Nothing here persists past the process lifetime — see the type's

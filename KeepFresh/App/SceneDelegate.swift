@@ -24,6 +24,15 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // the app with -screenshotMode to render one seeded screen in
         // isolation, bypassing Firebase sign-in and SwiftData entirely. This
         // branch is dead code in normal use — nothing else sets that flag.
+        if ScreenshotSupport.isActive, ScreenshotSupport.requestedScreen == "demo" {
+            // Full interactive app (real coordinators and navigation) on
+            // in-memory fakes, signed in as a demo persona — used to record
+            // walkthrough videos.
+            let coordinator = DemoSupport.makeCoordinator(window: window)
+            appCoordinator = coordinator
+            coordinator.start()
+            return
+        }
         if ScreenshotSupport.isActive {
             window.rootViewController = ScreenshotRouter.makeRoot()
             window.makeKeyAndVisible()
@@ -215,6 +224,93 @@ enum ScreenshotRouter {
     private static func daysFromNow(_ days: Int) -> Date {
         Calendar.current.date(byAdding: .day, value: days, to: Date()) ?? Date()
     }
+}
+
+/// Seeded, signed-in demo of the full app for recording walkthrough videos
+/// (`-screenshotMode -screenshotScreen demo`). Inert in normal use.
+@MainActor
+enum DemoSupport {
+
+    static let user = AuthUser(id: "demo-aisha", email: "aisha.rahman@example.com", displayName: "Aisha")
+
+    static func makeCoordinator(window: UIWindow) -> AppCoordinator {
+        let seed = seedItems()
+        let notifications = InMemoryNotificationService()
+        notifications.preload(seed)
+        return AppCoordinator(
+            window: window,
+            itemRepository: InMemoryItemRepository(seedItems: seed),
+            authService: DemoAuthService(user: user),
+            notificationService: notifications,
+            productImageService: BundledProductImageService()
+        )
+    }
+
+    /// A Muslim household's kitchen: halal meat, iftar staples, and South
+    /// Asian / Middle Eastern pantry items, spread across every status.
+    private static func seedItems() -> [Item] {
+        let catalog = BundledProductImageService.loadBundledCatalog()
+        return [
+            Item(name: "Plain Yogurt (Dahi)", category: "Dairy", quantity: 1, unit: .piece,
+                 purchaseDate: daysFromNow(-9), expiryDate: daysFromNow(-1), reminderDaysBefore: 1),
+            Item(name: "Halal Chicken Breast", category: "Meat & Seafood", quantity: 1, unit: .kilogram,
+                 purchaseDate: daysFromNow(-1), expiryDate: daysFromNow(1),
+                 note: "From the halal butcher. Marinate for chicken biryani.", reminderDaysBefore: 1),
+            Item(name: "Hummus", category: "Pantry", quantity: 1, unit: .piece,
+                 purchaseDate: daysFromNow(-3), expiryDate: daysFromNow(2), reminderDaysBefore: 1),
+            Item(name: "Fresh Milk", category: "Dairy", quantity: 2, unit: .liter,
+                 purchaseDate: daysFromNow(-1), expiryDate: daysFromNow(3),
+                 note: "For chai after Fajr.", reminderDaysBefore: 1),
+            Item(name: "Naan Bread", category: "Bakery", quantity: 4, unit: .piece,
+                 purchaseDate: daysFromNow(0), expiryDate: daysFromNow(4), reminderDaysBefore: 1),
+            Item(name: "Halal Lamb Chops", category: "Meat & Seafood", quantity: 800, unit: .gram,
+                 purchaseDate: daysFromNow(-1), expiryDate: daysFromNow(5),
+                 note: "Jumu'ah family dinner.", reminderDaysBefore: 2),
+            Item(name: "Mango Juice", category: "Beverages", quantity: 1, unit: .liter,
+                 purchaseDate: daysFromNow(-2), expiryDate: daysFromNow(14), reminderDaysBefore: 3),
+            Item(name: "Samosas", category: "Frozen", quantity: 24, unit: .piece,
+                 purchaseDate: daysFromNow(-5), expiryDate: daysFromNow(40),
+                 note: "Stocking up for iftar.", reminderDaysBefore: 7),
+            Item(name: "Medjool Dates", category: "Pantry", quantity: 1, unit: .kilogram,
+                 purchaseDate: daysFromNow(-4), expiryDate: daysFromNow(60),
+                 note: "To open the fast in Ramadan.", reminderDaysBefore: 14),
+            Item(name: "Frozen Paratha", category: "Frozen", quantity: 2, unit: .pack,
+                 purchaseDate: daysFromNow(-6), expiryDate: daysFromNow(75), reminderDaysBefore: 7),
+            Item(name: "Basmati Rice", category: "Pantry", quantity: 5, unit: .kilogram,
+                 purchaseDate: daysFromNow(-20), expiryDate: daysFromNow(210), reminderDaysBefore: 30),
+            Item(name: "Red Lentils (Masoor Dal)", category: "Pantry", quantity: 2, unit: .kilogram,
+                 purchaseDate: daysFromNow(-15), expiryDate: daysFromNow(240), reminderDaysBefore: 30),
+            Item(name: "Honey", category: "Pantry", quantity: 1, unit: .piece,
+                 purchaseDate: daysFromNow(-30), expiryDate: daysFromNow(365), reminderDaysBefore: 30),
+        ].map { item in
+            var item = item
+            item.imageData = catalog.match(item.name)?.image.flatMap { UIImage(named: $0)?.pngData() }
+            return item
+        }
+    }
+
+    private static func daysFromNow(_ days: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: days, to: Date()) ?? Date()
+    }
+}
+
+/// Demo-only auth: always "signed in" as the demo persona.
+private final class DemoAuthService: AuthServiceProtocol {
+    private var user: AuthUser
+    init(user: AuthUser) { self.user = user }
+
+    func signInWithApple() async throws -> AuthUser { user }
+    func signInWithGoogle() async throws -> AuthUser { user }
+    func signIn(email: String, password: String) async throws -> AuthUser { user }
+    func signUp(email: String, password: String) async throws -> AuthUser { user }
+    func sendPasswordReset(email: String) async throws {}
+    func signOut() async throws {}
+    func updateDisplayName(_ displayName: String, for user: AuthUser) async throws -> AuthUser {
+        self.user = AuthUser(id: user.id, email: user.email, displayName: displayName)
+        return self.user
+    }
+    func deleteAccount() async throws {}
+    func restoreSession() async -> AuthUser? { user }
 }
 
 /// Screenshot-mode-only host that presents the Add Item sheet through its

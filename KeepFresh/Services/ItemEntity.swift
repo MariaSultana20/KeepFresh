@@ -30,6 +30,10 @@ final class ItemEntity {
     /// Optional, so adding it is a lightweight (automatic) migration — no
     /// `SchemaMigrationPlan` is needed for existing on-disk stores.
     @Attribute(.externalStorage) var imageData: Data?
+    /// Whether `imageData` is the user's own photo (see `Item.hasUserPhoto`).
+    /// Optional so adding it is a lightweight migration: rows saved before
+    /// it existed read back as nil, i.e. an automatic picture.
+    var hasUserPhoto: Bool?
     var createdAt: Date
     var updatedAt: Date
 
@@ -45,6 +49,7 @@ final class ItemEntity {
         reminderDaysBefore = item.reminderDaysBefore
         notificationIdentifiers = item.notificationIdentifiers
         imageData = item.imageData
+        hasUserPhoto = item.hasUserPhoto
         createdAt = item.createdAt
         updatedAt = item.updatedAt
     }
@@ -63,6 +68,7 @@ final class ItemEntity {
         reminderDaysBefore = item.reminderDaysBefore
         notificationIdentifiers = item.notificationIdentifiers
         imageData = item.imageData
+        hasUserPhoto = item.hasUserPhoto
         updatedAt = item.updatedAt
     }
 
@@ -79,6 +85,7 @@ final class ItemEntity {
             reminderDaysBefore: reminderDaysBefore,
             notificationIdentifiers: notificationIdentifiers,
             imageData: imageData,
+            hasUserPhoto: hasUserPhoto ?? false,
             createdAt: createdAt,
             updatedAt: updatedAt
         )

@@ -292,8 +292,8 @@ private final class SummaryCard: UIView {
         var color: UIColor {
             switch self {
             case .allItems: return AppTheme.Color.textPrimary
-            case .expired: return AppTheme.Color.expired
-            case .expiringSoon: return AppTheme.Color.expiringSoon
+            case .expired: return ExpiryStatus.expired.textColor
+            case .expiringSoon: return ExpiryStatus.expiringSoon.textColor
             }
         }
     }
