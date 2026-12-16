@@ -1,24 +1,16 @@
 import SwiftUI
 import UIKit
 
-/// Home, wired to real data: a greeting header, a stock health card (a
-/// stacked status bar whose legend opens Items filtered to that status),
-/// and an "Expiring Soon" section showing
-/// up to the five soonest-expiring active items — per the design spec, both
-/// read from the same `ItemRepository` and refresh every time this screen
-/// becomes visible (`viewWillAppear`), which is what picks up an item saved
-/// from the Add Item modal, or an edit/delete made from Item Details after
-/// popping back, without any extra plumbing between the two.
-///
-/// Search/filtering and the "See all" action on this section are still
-/// ahead (build plan commit 6's remaining scope) — but a row tap now
-/// pushes through to Item Details, same as Items' own list.
+/// Home: a greeting, a stock health card (a stacked status bar whose
+/// legend opens Items filtered to that status), a week strip of the next
+/// seven days, and Up Next — expired items pinned as one "Review" row, then
+/// the next items to expire grouped by day (or one day's items, when a day
+/// is picked in the strip). Everything reloads when the screen appears,
+/// when items change, and when the day changes.
 final class HomeViewController: UIViewController {
 
     var onAddItemTapped: (() -> Void)?
     var onItemSelected: ((Item) -> Void)?
-    /// Bubbled up so the "See all" header action can switch to the Items tab.
-    var onSeeAllTapped: (() -> Void)?
     /// Opens the Items tab narrowed to a status or dates.
     var onShowItems: ((ItemsFilter) -> Void)?
 
@@ -30,6 +22,10 @@ final class HomeViewController: UIViewController {
     /// not on every `viewWillAppear` refresh (which would flash on each
     /// return to the tab).
     private var hasLoadedOnce = false
+    /// The last fetch, so picking a day re-renders without refetching.
+    private var items: [Item] = []
+    /// The day picked in the week strip; cleared when Home reappears.
+    private var selectedDay: Date?
 
     private let scrollView: UIScrollView = {
         let scrollView = UIScrollView()
@@ -56,63 +52,62 @@ final class HomeViewController: UIViewController {
         return label
     }()
 
-    private lazy var seeAllButton: UIButton = {
-        var config = UIButton.Configuration.plain()
-        config.title = "See all"
-        config.baseForegroundColor = AppTheme.Color.primary
-        config.contentInsets = .zero
-        let button = UIButton(configuration: config)
-        button.titleLabel?.adjustsFontForContentSizeCategory = true
-        button.addTarget(self, action: #selector(seeAllTapped), for: .touchUpInside)
-        button.setContentHuggingPriority(.required, for: .horizontal)
-        button.isHidden = true
-        return button
-    }()
-
     /// Stacked expired / expiring soon / good bar; hidden with no items.
     private lazy var stockHealthCard = HostedSwiftUIView(makeStockHealthCard(StockHealth()))
 
-    /// Holds either the "Expiring Soon" empty state or up to five
-    /// `ItemRowView`s, swapped out on every `refresh()`.
-    private let expiringSoonStack: UIStackView = {
+    private lazy var weekHeader: UIStackView = {
+        let title = UILabel()
+        title.text = "This Week"
+        title.font = AppTheme.Font.headline()
+        title.textColor = AppTheme.Color.textPrimary
+        title.adjustsFontForContentSizeCategory = true
+        title.numberOfLines = 0
+        title.accessibilityTraits = .header
+        let header = UIStackView(arrangedSubviews: [title])
+        header.spacing = AppTheme.Spacing.sm
+        return header
+    }()
+
+    private lazy var weekStrip = HostedSwiftUIView(makeWeekStrip(days: [], selectedDay: nil))
+
+    /// The pinned Review row, day captions and item rows, rebuilt on every
+    /// render.
+    private let upNextStack: UIStackView = {
         let stack = UIStackView()
         stack.axis = .vertical
         stack.spacing = 10
         return stack
     }()
 
-    private let emptyStateView: EmptyStateView = {
-        EmptyStateView(
-            symbolName: "checkmark.seal",
-            title: "Nothing expiring soon",
-            actionTitle: "Add an item"
-        )
-    }()
+    /// Shown in place of everything below the greeting when there are no
+    /// items at all.
+    private let noItemsView = EmptyStateView(
+        symbolName: "shippingbox",
+        title: "No items yet",
+        message: "Add a product to start tracking when it expires.",
+        actionTitle: "Add an item"
+    )
 
-    /// Holds the empty state so it can be centred in the space below the
-    /// summary cards. Unlike a full-screen background, this is a section
-    /// placeholder, so it centres within its own (stretched) bounds.
+    /// Holds `noItemsView` so it can be centred in the space below the
+    /// greeting.
     private lazy var emptyStateContainer: UIView = {
         let container = UIView()
-        emptyStateView.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(emptyStateView)
+        noItemsView.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(noItemsView)
         NSLayoutConstraint.activate([
-            // Fill the width (the container is already inside the screen
-            // margins) and centre vertically in the stretched container.
-            emptyStateView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            emptyStateView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            emptyStateView.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            emptyStateView.topAnchor.constraint(greaterThanOrEqualTo: container.topAnchor),
-            emptyStateView.bottomAnchor.constraint(lessThanOrEqualTo: container.bottomAnchor),
+            noItemsView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            noItemsView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            noItemsView.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            noItemsView.topAnchor.constraint(greaterThanOrEqualTo: container.topAnchor),
+            noItemsView.bottomAnchor.constraint(lessThanOrEqualTo: container.bottomAnchor),
         ])
         return container
     }()
 
-    /// Stretches `emptyStateContainer` down to the bottom of the visible scroll
-    /// area so the empty state centres in the space below the cards. Active only
-    /// while the empty state is shown. Not required, so that at very large
-    /// Dynamic Type — where the cards alone fill the screen — it yields to the
-    /// natural content height instead of conflicting.
+    /// Stretches `emptyStateContainer` down to the bottom of the visible
+    /// scroll area so the empty state centres below the greeting. Not
+    /// required, so at very large Dynamic Type it yields to the natural
+    /// content height instead of conflicting.
     private lazy var emptyStateBottomConstraint: NSLayoutConstraint = {
         let constraint = emptyStateContainer.bottomAnchor.constraint(
             equalTo: scrollView.frameLayoutGuide.bottomAnchor, constant: -AppTheme.Spacing.xxl
@@ -150,6 +145,19 @@ final class HomeViewController: UIViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(itemsDidChange), name: .itemsDidChange, object: nil
         )
+        // "Today" moves at midnight and with time zone or clock changes.
+        for name in [UIApplication.significantTimeChangeNotification, .NSCalendarDayChanged] {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(dayDidChange), name: name, object: nil
+            )
+        }
+    }
+
+    @objc private func dayDidChange() {
+        Task { @MainActor in
+            guard viewIfLoaded?.window != nil else { return }
+            await refresh()
+        }
     }
 
     @objc private func itemsDidChange() {
@@ -159,42 +167,25 @@ final class HomeViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        selectedDay = nil
         Task { await refresh() }
     }
 
     private func layout() {
-        emptyStateView.onActionTapped = { [weak self] in self?.onAddItemTapped?() }
-        expiringSoonStack.addArrangedSubview(emptyStateContainer)
-
-        let sectionTitle: UILabel = {
-            let label = UILabel()
-            label.text = "Expiring Soon"
-            label.font = AppTheme.Font.headline()
-            label.textColor = AppTheme.Color.textPrimary
-            label.adjustsFontForContentSizeCategory = true
-            return label
-        }()
-        let sectionHeader = UIStackView(arrangedSubviews: [sectionTitle, seeAllButton])
-        sectionHeader.spacing = AppTheme.Spacing.sm
-        updateSectionHeaderAxis(sectionHeader)
-        // At accessibility sizes "Expiring Soon" fills the row and squeezes
-        // "See all" into a one-letter-wide column, so stack them instead.
-        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
-            (self: HomeViewController, _: UITraitCollection) in
-            self.updateSectionHeaderAxis(sectionHeader)
-        }
+        noItemsView.onActionTapped = { [weak self] in self?.onAddItemTapped?() }
 
         stockHealthCard.attach(to: self)
-        let contentStack = UIStackView(arrangedSubviews: [greetingLabel, stockHealthCard.view, sectionHeader, expiringSoonStack])
+        weekStrip.attach(to: self)
+        let contentStack = UIStackView(arrangedSubviews: [
+            greetingLabel, stockHealthCard.view, weekHeader, weekStrip.view, upNextStack, emptyStateContainer,
+        ])
         contentStack.axis = .vertical
         contentStack.spacing = AppTheme.Spacing.xl
         contentStack.setCustomSpacing(AppTheme.Spacing.xxl, after: stockHealthCard.view)
-        contentStack.setCustomSpacing(AppTheme.Spacing.md, after: sectionHeader)
+        contentStack.setCustomSpacing(AppTheme.Spacing.md, after: weekHeader)
         contentStack.translatesAutoresizingMaskIntoConstraints = false
 
-        // Scrollable so the greeting, cards, and up to five rows never clip —
-        // the previous fixed layout had no scroll container, so large Dynamic
-        // Type or a full list ran off the bottom of the screen.
+        // Scrollable so nothing clips at large Dynamic Type.
         view.addSubview(scrollView)
         scrollView.addSubview(contentStack)
         view.addSubview(loadingIndicator)
@@ -217,6 +208,7 @@ final class HomeViewController: UIViewController {
             loadingIndicator.centerYAnchor.constraint(equalTo: view.centerYAnchor),
         ])
         stockHealthCard.didAttach(to: self)
+        weekStrip.didAttach(to: self)
     }
 
     @MainActor
@@ -226,9 +218,8 @@ final class HomeViewController: UIViewController {
             scrollView.isHidden = true
         }
         do {
-            let items = try await itemRepository.fetchAll()
-            updateStockHealth(with: items)
-            updateExpiringSoonSection(with: items)
+            items = try await itemRepository.fetchAll()
+            render()
         } catch {
             presentFetchError(error)
         }
@@ -247,11 +238,19 @@ final class HomeViewController: UIViewController {
         present(alert, animated: true)
     }
 
-    private func updateStockHealth(with items: [Item]) {
+    private func render() {
         let stats = HomeStatsCalculator(policy: expiryPolicy())
+        let hasItems = !items.isEmpty
         stockHealthCard.update(makeStockHealthCard(stats.stockHealth(items)))
-        // The empty state below covers a screen with no items.
-        stockHealthCard.view.isHidden = items.isEmpty
+        let upNext = HomeUpNext(items: items, selectedDay: selectedDay, stats: stats)
+        weekStrip.update(makeWeekStrip(days: upNext.strip, selectedDay: upNext.selectedDay))
+
+        for view in [stockHealthCard.view, weekHeader, weekStrip.view, upNextStack] {
+            view.isHidden = !hasItems
+        }
+        emptyStateContainer.isHidden = hasItems
+        emptyStateBottomConstraint.isActive = !hasItems
+        renderUpNext(upNext)
     }
 
     private func makeStockHealthCard(_ health: StockHealth) -> StockHealthCard {
@@ -260,39 +259,106 @@ final class HomeViewController: UIViewController {
         }
     }
 
-    private func updateExpiringSoonSection(with items: [Item]) {
-        // Drop the stretch-to-bottom constraint before clearing so removing the
-        // container doesn't leave a dangling active constraint.
-        emptyStateBottomConstraint.isActive = false
-        expiringSoonStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        // "See all" only makes sense once there's a list to see.
-        seeAllButton.isHidden = items.isEmpty
-        if items.isEmpty {
-            expiringSoonStack.addArrangedSubview(emptyStateContainer)
-            // Fill the space below the cards so the empty state sits centred in
-            // it rather than hugging the section header.
-            emptyStateBottomConstraint.isActive = true
-        } else {
-            // itemRepository.fetchAll() is already sorted by expiry date
-            // ascending, so the first five are the soonest-expiring.
-            let policy = expiryPolicy()
-            for item in items.prefix(5) {
-                let row = ItemRowView(item: item, policy: policy)
-                row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
-                if consumptionActions != nil {
-                    row.addInteraction(UIContextMenuInteraction(delegate: self))
-                    row.accessibilityCustomActions = [
-                        UIAccessibilityCustomAction(name: "Mark as Used") { [weak self] _ in
-                            self?.consume(item, kind: .used); return true
-                        },
-                        UIAccessibilityCustomAction(name: "Mark as Thrown Away") { [weak self] _ in
-                            self?.consume(item, kind: .discarded); return true
-                        },
-                    ]
-                }
-                expiringSoonStack.addArrangedSubview(row)
+    private func makeWeekStrip(days: [WeekStripDay], selectedDay: Date?) -> WeekStrip {
+        WeekStrip(days: days, selectedDay: selectedDay) { [weak self] day in
+            self?.toggleSelectedDay(day)
+        }
+    }
+
+    private func toggleSelectedDay(_ day: Date) {
+        selectedDay = selectedDay == day ? nil : day
+        render()
+        UIAccessibility.post(notification: .layoutChanged, argument: upNextStack)
+    }
+
+    private func renderUpNext(_ upNext: HomeUpNext) {
+        upNextStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+
+        if upNext.expiredCount > 0 {
+            let row = ReviewExpiredRow(count: upNext.expiredCount)
+            row.addTarget(self, action: #selector(reviewExpiredTapped), for: .touchUpInside)
+            upNextStack.addArrangedSubview(row)
+            upNextStack.setCustomSpacing(AppTheme.Spacing.lg, after: row)
+        }
+
+        if upNext.isEmpty {
+            let empty: EmptyStateView
+            if let day = upNext.selectedDay {
+                let title = HomeUpNext.dayTitle(
+                    for: day, today: Calendar.current.startOfDay(for: Date()), calendar: .current, locale: .current
+                )
+                empty = EmptyStateView(symbolName: "calendar", title: "Nothing expiring \(Self.onPhrase(title))")
+            } else {
+                empty = EmptyStateView(
+                    symbolName: "checkmark.seal", title: "Nothing expiring soon", actionTitle: "Add an item"
+                )
+                empty.onActionTapped = { [weak self] in self?.onAddItemTapped?() }
+            }
+            upNextStack.addArrangedSubview(empty)
+            return
+        }
+
+        let policy = expiryPolicy()
+        for group in upNext.groups {
+            let caption = UILabel()
+            caption.text = group.title
+            caption.font = AppTheme.Font.caption()
+            caption.textColor = AppTheme.Color.textSecondary
+            caption.adjustsFontForContentSizeCategory = true
+            caption.numberOfLines = 0
+            caption.accessibilityTraits = .header
+            upNextStack.addArrangedSubview(caption)
+            upNextStack.setCustomSpacing(AppTheme.Spacing.xs, after: caption)
+            for item in group.items {
+                upNextStack.addArrangedSubview(makeRow(for: item, policy: policy))
+            }
+            if let last = upNextStack.arrangedSubviews.last {
+                upNextStack.setCustomSpacing(AppTheme.Spacing.lg, after: last)
             }
         }
+
+        if upNext.hiddenCount > 0 {
+            var config = UIButton.Configuration.plain()
+            config.title = "See \(upNext.hiddenCount) more this week"
+            config.baseForegroundColor = AppTheme.Color.primary
+            config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0)
+            config.titleLineBreakMode = .byWordWrapping
+            let button = UIButton(configuration: config)
+            button.titleLabel?.adjustsFontForContentSizeCategory = true
+            button.contentHorizontalAlignment = .leading
+            button.accessibilityHint = "Opens Items for the next 7 days"
+            button.addAction(UIAction { [weak self] _ in self?.onShowItems?(.nextWeek) }, for: .touchUpInside)
+            upNextStack.addArrangedSubview(button)
+        }
+    }
+
+    /// "Today" → "today"; "Fri, Dec 18" → "on Fri, Dec 18".
+    private static func onPhrase(_ dayTitle: String) -> String {
+        switch dayTitle {
+        case "Today", "Tomorrow": return dayTitle.lowercased()
+        default: return "on \(dayTitle)"
+        }
+    }
+
+    private func makeRow(for item: Item, policy: ExpiryPolicy) -> ItemRowView {
+        let row = ItemRowView(item: item, policy: policy)
+        row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
+        if consumptionActions != nil {
+            row.addInteraction(UIContextMenuInteraction(delegate: self))
+            row.accessibilityCustomActions = [
+                UIAccessibilityCustomAction(name: "Mark as Used") { [weak self] _ in
+                    self?.consume(item, kind: .used); return true
+                },
+                UIAccessibilityCustomAction(name: "Mark as Thrown Away") { [weak self] _ in
+                    self?.consume(item, kind: .discarded); return true
+                },
+            ]
+        }
+        return row
+    }
+
+    @objc private func reviewExpiredTapped() {
+        onShowItems?(.status(.expired))
     }
 
     /// Acts on the whole item, like the Items swipes; Details asks how much.
@@ -319,16 +385,6 @@ final class HomeViewController: UIViewController {
         onItemSelected?(sender.item)
     }
 
-    private func updateSectionHeaderAxis(_ header: UIStackView) {
-        let isAccessibilitySize = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        header.axis = isAccessibilitySize ? .vertical : .horizontal
-        header.alignment = isAccessibilitySize ? .leading : .firstBaseline
-    }
-
-    @objc private func seeAllTapped() {
-        onSeeAllTapped?()
-    }
-
     /// Called by `HomeCoordinator` after a successful Edit Profile save so
     /// the greeting updates immediately without requiring a re-launch.
     func update(user: AuthUser) {
@@ -339,6 +395,79 @@ final class HomeViewController: UIViewController {
     private func greetingText(for user: AuthUser) -> String {
         let name = user.displayName ?? user.email ?? "there"
         return "Hi, \(name) 👋"
+    }
+}
+
+/// The pinned "2 expired items · Review" row above Up Next.
+private final class ReviewExpiredRow: UIControl {
+
+    init(count: Int) {
+        super.init(frame: .zero)
+        let text = count == 1 ? "1 expired item" : "\(count) expired items"
+        backgroundColor = AppTheme.Color.expiredSoft
+        layer.cornerRadius = AppTheme.Metrics.chipCornerRadius + 2
+        layer.cornerCurve = .continuous
+
+        let icon = UIImageView(image: UIImage(systemName: "exclamationmark.circle.fill"))
+        icon.tintColor = AppTheme.Color.expired
+        icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
+        icon.setContentHuggingPriority(.required, for: .horizontal)
+
+        let label = UILabel()
+        label.text = text
+        label.font = AppTheme.Font.body()
+        label.textColor = AppTheme.Color.textPrimary
+        label.adjustsFontForContentSizeCategory = true
+        label.numberOfLines = 0
+
+        let review = UILabel()
+        review.text = "Review"
+        review.font = AppTheme.Font.body()
+        review.textColor = AppTheme.Color.expired
+        review.adjustsFontForContentSizeCategory = true
+        review.setContentHuggingPriority(.required, for: .horizontal)
+        review.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        let chevron = UIImageView(image: UIImage(systemName: "chevron.right"))
+        chevron.tintColor = AppTheme.Color.expired
+        chevron.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .footnote, scale: .small)
+        chevron.setContentHuggingPriority(.required, for: .horizontal)
+
+        let stack = UIStackView(arrangedSubviews: [icon, label, review, chevron])
+        stack.spacing = AppTheme.Spacing.sm
+        stack.alignment = .center
+        stack.isUserInteractionEnabled = false
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: AppTheme.Spacing.md),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -AppTheme.Spacing.md),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: AppTheme.Spacing.lg),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -AppTheme.Spacing.lg),
+            heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+        ])
+
+        // At accessibility sizes "Review" squeezes the count into a sliver;
+        // the chevron and the hint already say the row opens something.
+        let updateReview = { (row: ReviewExpiredRow) in
+            review.isHidden = row.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        }
+        updateReview(self)
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (row: ReviewExpiredRow, _: UITraitCollection) in
+            updateReview(row)
+        }
+
+        isAccessibilityElement = true
+        accessibilityLabel = text
+        accessibilityHint = "Shows expired items"
+        accessibilityTraits = .button
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override var isHighlighted: Bool {
+        didSet { alpha = isHighlighted ? 0.6 : 1 }
     }
 }
 

@@ -8,9 +8,6 @@ final class HomeCoordinator {
     /// presentation — mirrors `ProfileCoordinator.onSignOut`.
     var onAddItemTapped: (() -> Void)?
 
-    /// Bubbled up to AppCoordinator, which owns the tab bar and switches to
-    /// the Items tab — Home's "See all" shortcut into the full list.
-    var onSeeAllItemsTapped: (() -> Void)?
     /// Bubbled up so AppCoordinator can switch to Items with a filter.
     var onShowItems: ((ItemsFilter) -> Void)?
 
@@ -50,7 +47,6 @@ final class HomeCoordinator {
         )
         homeViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }
         homeViewController.onItemSelected = { [weak self] item in self?.showItemDetails(for: item) }
-        homeViewController.onSeeAllTapped = { [weak self] in self?.onSeeAllItemsTapped?() }
         homeViewController.onShowItems = { [weak self] filter in self?.onShowItems?(filter) }
         self.homeViewController = homeViewController
         navigationController.setViewControllers([homeViewController], animated: false)

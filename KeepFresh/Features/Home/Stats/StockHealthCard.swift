@@ -8,14 +8,16 @@ struct StockHealthCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Your Items")
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                Text(StatFormat.count(health.total, "item"))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    title
+                    Spacer(minLength: 8)
+                    total
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    title
+                    total
+                }
             }
 
             StockHealthBar(health: health)
@@ -30,17 +32,31 @@ struct StockHealthCard: View {
         .statCardBackground()
     }
 
+    private var title: some View {
+        Text("Your Items")
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var total: some View {
+        Text(StatFormat.count(health.total, "item"))
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+    }
+
     @ViewBuilder
     private var legendEntries: some View {
         ForEach(ExpiryStatus.allCases, id: \.self) { status in
             Button { onSelectStatus(status) } label: {
-                HStack(spacing: 6) {
-                    Circle().fill(Color.status(status)).frame(width: 8, height: 8)
-                    Text("\(health.count(for: status)) \(status.label)")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.primary)
-                        .fixedSize()
-                }
+                // The dot is part of the text so it sits on the first line
+                // when the label wraps at large sizes.
+                (Text(Image(systemName: "circle.fill"))
+                    .font(.system(size: 9)) // decorative: stays small
+                    .foregroundStyle(Color.status(status))
+                 + Text(" \(health.count(for: status)) \(status.label)")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.primary))
+                    .multilineTextAlignment(.leading)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
