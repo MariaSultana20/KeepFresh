@@ -11,12 +11,13 @@ final class SettingsViewModelTests: XCTestCase {
         config: AppConfig = AppConfig(),
         store: SettingsStore? = nil,
         repository: ItemRepository = InMemoryItemRepository(),
-        notifications: NotificationServiceProtocol? = nil
+        notifications: NotificationServiceProtocol? = nil,
+        permission: NotificationPermissionProvider = FakeNotificationPermissionProvider()
     ) -> SettingsViewModel {
         SettingsViewModel(
             user: user, settingsStore: store ?? InMemorySettingsStore(),
             itemRepository: repository, notificationService: notifications ?? InMemoryNotificationService(),
-            config: config, infoDictionary: info
+            permissionProvider: permission, config: config, infoDictionary: info
         )
     }
 
@@ -58,6 +59,7 @@ final class SettingsViewModelTests: XCTestCase {
         let viewModel = SettingsViewModel(
             user: user, settingsStore: InMemorySettingsStore(),
             itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(),
+            permissionProvider: FakeNotificationPermissionProvider(),
             infoDictionary: ["CFBundleShortVersionString": "2.0"]
         )
         XCTAssertEqual(viewModel.versionText, "2.0")
@@ -186,5 +188,43 @@ final class SettingsViewModelTests: XCTestCase {
 
         XCTAssertEqual(notifications.rescheduleCallCount, 0)
         XCTAssertFalse(viewModel.isResyncingReminders)
+    }
+
+    // MARK: Notification permission
+
+    private func notificationsRow(_ viewModel: SettingsViewModel) -> SettingsViewModel.Row? {
+        viewModel.sections.flatMap(\.rows).first { $0.id == .notifications }
+    }
+
+    func test_permission_showsStatusAfterRefresh() async {
+        let viewModel = makeViewModel(permission: FakeNotificationPermissionProvider(current: .on))
+        XCTAssertNil(notificationsRow(viewModel)?.value)
+
+        await viewModel.refreshPermission()
+
+        XCTAssertEqual(notificationsRow(viewModel)?.value, "On")
+        XCTAssertEqual(viewModel.notificationsAction, .openSystemSettings)
+    }
+
+    func test_permission_notSetUp_requestsOnTap() async {
+        let provider = FakeNotificationPermissionProvider(current: .notSetUp, grantsOnRequest: true)
+        let viewModel = makeViewModel(permission: provider)
+        await viewModel.refreshPermission()
+        XCTAssertEqual(notificationsRow(viewModel)?.value, "Not Set Up")
+        XCTAssertEqual(viewModel.notificationsAction, .requestPermission)
+
+        await viewModel.requestNotificationPermission()
+
+        XCTAssertEqual(provider.requestCount, 1)
+        XCTAssertEqual(notificationsRow(viewModel)?.value, "On")
+    }
+
+    func test_permission_off_explainsInFooter() async {
+        let viewModel = makeViewModel(permission: FakeNotificationPermissionProvider(current: .off))
+        await viewModel.refreshPermission()
+
+        let reminders = viewModel.sections.first { $0.id == .reminders }
+        XCTAssertEqual(notificationsRow(viewModel)?.value, "Off")
+        XCTAssertTrue(reminders?.footer?.contains("Notifications are off") == true)
     }
 }

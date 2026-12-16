@@ -18,6 +18,7 @@ final class SettingsCoordinator: NSObject {
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
     private let settingsStore: SettingsStore
+    private let permissionProvider: NotificationPermissionProvider
     private let config: AppConfig
     private var user: AuthUser
 
@@ -32,8 +33,10 @@ final class SettingsCoordinator: NSObject {
         itemRepository: ItemRepository,
         notificationService: NotificationServiceProtocol,
         settingsStore: SettingsStore,
+        permissionProvider: NotificationPermissionProvider = SystemNotificationPermissionProvider(),
         config: AppConfig = .current
     ) {
+        self.permissionProvider = permissionProvider
         self.navigationController = navigationController
         self.user = user
         self.authService = authService
@@ -53,7 +56,7 @@ final class SettingsCoordinator: NSObject {
 
         let viewModel = SettingsViewModel(
             user: user, settingsStore: settingsStore, itemRepository: itemRepository,
-            notificationService: notificationService, config: config
+            notificationService: notificationService, permissionProvider: permissionProvider, config: config
         )
         let settingsViewController = SettingsViewController(viewModel: viewModel)
         settingsViewController.onRowSelected = { [weak self] row, sourceView in
@@ -61,6 +64,17 @@ final class SettingsCoordinator: NSObject {
         }
         self.settingsViewController = settingsViewController
         navigationController.setViewControllers([settingsViewController], animated: false)
+    }
+
+    private func handleNotificationsRow() {
+        guard let viewModel = settingsViewController?.viewModel else { return }
+        switch viewModel.notificationsAction {
+        case .requestPermission:
+            Task { await viewModel.requestNotificationPermission() }
+        case .openSystemSettings:
+            guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
+            UIApplication.shared.open(url)
+        }
     }
 
     private func showOptionList(for row: SettingsViewModel.RowID) {
@@ -89,6 +103,8 @@ final class SettingsCoordinator: NSObject {
         case .rateApp:
             guard let url = config.writeReviewURL else { return }
             UIApplication.shared.open(url)
+        case .notifications:
+            handleNotificationsRow()
         case .defaultReminder, .defaultUnit:
             showOptionList(for: row)
         case .version, .deleteAllItems, .reminderTime:

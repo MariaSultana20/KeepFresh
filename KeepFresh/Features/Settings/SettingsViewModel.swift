@@ -12,7 +12,7 @@ final class SettingsViewModel {
 
     enum RowID: Hashable {
         case account
-        case reminderTime
+        case notifications, reminderTime
         case defaultReminder, defaultUnit
         case deleteAllItems
         case version, privacyPolicy, contactSupport, rateApp
@@ -59,6 +59,7 @@ final class SettingsViewModel {
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
     private let reminderResync: ReminderResyncService
+    private let permissionProvider: NotificationPermissionProvider
     private var resyncTask: Task<Void, Never>?
     private let config: AppConfig
     private let infoDictionary: [String: Any]
@@ -70,9 +71,11 @@ final class SettingsViewModel {
         itemRepository: ItemRepository,
         notificationService: NotificationServiceProtocol,
         reminderResync: ReminderResyncService? = nil,
+        permissionProvider: NotificationPermissionProvider,
         config: AppConfig = .current,
         infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]
     ) {
+        self.permissionProvider = permissionProvider
         self.reminderResync = reminderResync
             ?? ReminderResyncService(itemRepository: itemRepository, notificationService: notificationService)
         self.settingsStore = settingsStore
@@ -109,11 +112,15 @@ final class SettingsViewModel {
     }
 
     private var remindersSection: Section {
-        Section(
+        let footer = permissionStatus == .off
+            ? "Notifications are off, so you won't get reminders. Tap Notifications to turn them on in the Settings app."
+            : "Reminders arrive at this time on their reminder day."
+        return Section(
             id: .reminders,
             header: "Reminders",
-            footer: "Reminders arrive at this time on their reminder day.",
+            footer: footer,
             rows: [
+                Row(id: .notifications, title: "Notifications", value: permissionText, kind: .navigation),
                 Row(id: .reminderTime, title: "Reminder Time",
                     value: isResyncingReminders ? "Updating…" : nil, kind: .time),
             ]
@@ -161,6 +168,44 @@ final class SettingsViewModel {
         let version = infoDictionary["CFBundleShortVersionString"] as? String ?? "–"
         guard let build = infoDictionary["CFBundleVersion"] as? String, !build.isEmpty else { return version }
         return "\(version) (\(build))"
+    }
+
+    // MARK: Notification permission
+
+    /// Nil until the first `refreshPermission()` finishes.
+    private(set) var permissionStatus: NotificationPermissionStatus? {
+        didSet { if oldValue != permissionStatus { onStateChange?() } }
+    }
+
+    private var permissionText: String? {
+        switch permissionStatus {
+        case .on: "On"
+        case .off: "Off"
+        case .notSetUp: "Not Set Up"
+        case nil: nil
+        }
+    }
+
+    /// What tapping the Notifications row should do.
+    enum NotificationsAction: Equatable {
+        /// Show the system prompt (never asked before).
+        case requestPermission
+        /// Only the Settings app can change it.
+        case openSystemSettings
+    }
+
+    var notificationsAction: NotificationsAction {
+        permissionStatus == .notSetUp ? .requestPermission : .openSystemSettings
+    }
+
+    /// Re-reads the status, e.g. on appear and when returning from the
+    /// Settings app.
+    func refreshPermission() async {
+        permissionStatus = await permissionProvider.status()
+    }
+
+    func requestNotificationPermission() async {
+        permissionStatus = await permissionProvider.requestPermission()
     }
 
     // MARK: Reminder time

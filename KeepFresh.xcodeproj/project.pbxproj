@@ -95,6 +95,7 @@
 		B80E0B980A9E2028F3901FAA /* SettingsOptionListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A898C523727A3349D9C812D /* SettingsOptionListViewController.swift */; };
 		3DFB173A86F055B25F43B5AC /* ReminderResyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49D7BA873E3B65C63F25CA98 /* ReminderResyncService.swift */; };
 		3399F3697FD825493831665F /* ReminderResyncServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCD9FC86BC5BCEE95170C233 /* ReminderResyncServiceTests.swift */; };
+		8081F5B009564653D6EA1EDB /* NotificationPermissionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF0BB40BC52C6B3FDE10A0BC /* NotificationPermissionProvider.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -202,6 +203,7 @@
 		1A898C523727A3349D9C812D /* SettingsOptionListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsOptionListViewController.swift; sourceTree = "<group>"; };
 		49D7BA873E3B65C63F25CA98 /* ReminderResyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderResyncService.swift; sourceTree = "<group>"; };
 		FCD9FC86BC5BCEE95170C233 /* ReminderResyncServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderResyncServiceTests.swift; sourceTree = "<group>"; };
+		AF0BB40BC52C6B3FDE10A0BC /* NotificationPermissionProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPermissionProvider.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -359,6 +361,7 @@
 				12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */,
 				556F47E1F603C2B0313398C3 /* SettingsStore.swift */,
 				49D7BA873E3B65C63F25CA98 /* ReminderResyncService.swift */,
+				AF0BB40BC52C6B3FDE10A0BC /* NotificationPermissionProvider.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -679,6 +682,7 @@
 				F29C8C569BAD4A2C17A2F610 /* SettingsAccountCell.swift in Sources */,
 				B80E0B980A9E2028F3901FAA /* SettingsOptionListViewController.swift in Sources */,
 				3DFB173A86F055B25F43B5AC /* ReminderResyncService.swift in Sources */,
+				8081F5B009564653D6EA1EDB /* NotificationPermissionProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

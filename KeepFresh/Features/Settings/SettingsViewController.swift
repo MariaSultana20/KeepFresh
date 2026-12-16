@@ -33,6 +33,11 @@ final class SettingsViewController: UIViewController {
         viewModel.onStateChange = { [weak self] in self?.reload() }
         viewModel.onError = { [weak self] title, message in self?.presentAlert(title: title, message: message) }
         observeSettings()
+        // Coming back from the Settings app is the usual way permission changes.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(refreshPermission),
+            name: UIApplication.didBecomeActiveNotification, object: nil
+        )
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -40,6 +45,11 @@ final class SettingsViewController: UIViewController {
         if let selected = tableView.indexPathForSelectedRow {
             tableView.deselectRow(at: selected, animated: animated)
         }
+        refreshPermission()
+    }
+
+    @objc private func refreshPermission() {
+        Task { await viewModel.refreshPermission() }
     }
 
     private func configureTableView() {
@@ -265,7 +275,9 @@ extension SettingsViewController: UITableViewDelegate {
         let row = row(at: indexPath)
         // Rows that push keep their highlight until the pop (deselected in
         // viewWillAppear); everything else clears straight away.
-        if row.kind != .navigation && row.kind != .account {
+        // Notifications looks like a navigation row but asks for permission
+        // or leaves the app, so it doesn't stay highlighted either.
+        if (row.kind != .navigation && row.kind != .account) || row.id == .notifications {
             tableView.deselectRow(at: indexPath, animated: true)
         }
         let sourceView = tableView.cellForRow(at: indexPath) ?? tableView
