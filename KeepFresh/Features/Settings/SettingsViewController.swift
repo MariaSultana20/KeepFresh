@@ -121,6 +121,10 @@ final class SettingsViewController: UIViewController {
            picker.date != date {
             picker.setDate(date, animated: false)
         }
+        // An accessory view keeps the frame it's given. Measure the compact
+        // pill (`sizeToFit` measures against the current, wider bounds), or
+        // the picker reserves ~216pt and wraps "Reminder Time".
+        picker.frame.size = picker.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
         return picker
     }
 
