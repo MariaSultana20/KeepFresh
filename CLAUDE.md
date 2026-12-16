@@ -24,7 +24,7 @@ iOS expiry tracker: users log packaged products and get a local notification bef
 ```
 KeepFresh/
   App/        AppDelegate, SceneDelegate, AppCoordinator, AppTheme (design tokens)
-  Features/   Auth, Home, Items, AddItem, ItemEditor, ItemDetails, Notifications, Profile
+  Features/   Auth, Home, Items, AddItem, ItemEditor, ItemDetails, Notifications, Profile (Account screen), Settings
   Models/     Item, ExpiryStatus, ExpiryStatusCalculator, CategoryIcon
   Services/   *Protocol + production impl + in-memory/mock fake for each seam
   Shared/     Reusable views (PrimaryButton, ItemRowView, EmptyStateView, ...)
@@ -34,7 +34,7 @@ KeepFreshTests/
 
 ## Conventions (follow these)
 - Every cross-cutting service is a protocol injected via initializer — no singletons in feature code. Seams: `AuthServiceProtocol` (Firebase / Mock), `ItemRepository` (SwiftData / InMemory), `NotificationServiceProtocol` (Local / InMemory). New logic ships with a fake + unit tests.
-- Expiry status rules live **only** in `ExpiryStatusCalculator` (pure; takes `Date`, `Calendar`, `TimeZone`). Expired = before today; Expiring soon = today…+7 days; Good = >7 days. Never duplicate these in views.
+- Expiry status rules live **only** in `ExpiryStatusCalculator` (pure; takes `Date`, `Calendar`, `TimeZone`). Expired = before today; Expiring soon = today…+N days; Good = >N days, where N comes from the `ExpiryPolicy` passed in (default 7, user-set in Settings). Never duplicate these in views.
 - Colors/fonts/metrics come from `AppTheme` (dynamic system colors → Dark Mode works). No hardcoded hex.
 - Async work: `async throws`, UI types `@MainActor`, bridge UIKit actions with `Task`. Don't swallow errors with `try?` on user-visible paths — surface them.
 - Form screens reuse `KeyboardAvoidingScrollHelper`; don't copy keyboard-handling code.
