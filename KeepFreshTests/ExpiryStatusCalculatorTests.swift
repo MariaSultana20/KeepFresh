@@ -50,6 +50,19 @@ final class ExpiryStatusCalculatorTests: XCTestCase {
         XCTAssertEqual(status, .good)
     }
 
+    func test_customPolicy_movesTheBoundary() {
+        let reference = date(2026, 1, 10)
+        let threeDays = ExpiryPolicy(expiringSoonDays: 3)
+        XCTAssertEqual(
+            ExpiryStatusCalculator.status(for: date(2026, 1, 13), referenceDate: reference, policy: threeDays, calendar: calendar, timeZone: utc),
+            .expiringSoon
+        )
+        XCTAssertEqual(
+            ExpiryStatusCalculator.status(for: date(2026, 1, 14), referenceDate: reference, policy: threeDays, calendar: calendar, timeZone: utc),
+            .good
+        )
+    }
+
     /// A reference time late in the day must not "eat" a day — status is
     /// computed start-of-day to start-of-day, per the spec's "expiry dates
     /// are date-only values" rule.

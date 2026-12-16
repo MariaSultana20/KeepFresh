@@ -102,9 +102,12 @@ struct Item: Identifiable, Equatable, Codable {
     /// this just saves call sites from importing/naming it separately.
     func status(
         referenceDate: Date = Date(),
+        policy: ExpiryPolicy = .default,
         calendar: Calendar = .current,
         timeZone: TimeZone = .current
     ) -> ExpiryStatus {
-        ExpiryStatusCalculator.status(for: expiryDate, referenceDate: referenceDate, calendar: calendar, timeZone: timeZone)
+        ExpiryStatusCalculator.status(
+            for: expiryDate, referenceDate: referenceDate, policy: policy, calendar: calendar, timeZone: timeZone
+        )
     }
 }
