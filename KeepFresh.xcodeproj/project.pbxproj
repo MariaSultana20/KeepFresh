@@ -112,6 +112,8 @@
 		DB84913FC82C5893A581A43D /* HistoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB968019B190CBFE03AC35F6 /* HistoryViewModel.swift */; };
 		453FC343B10ADB3D09016560 /* HistoryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58EBC533953B94F367646105 /* HistoryViewController.swift */; };
 		A3CAFEFD52E4C06C2C53FF24 /* HistoryViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB53478D5CFB0C5D53E0FBE5 /* HistoryViewModelTests.swift */; };
+		00DBC2213C567F639D27AE74 /* HomeStatsCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DE21474001BC4027681B397 /* HomeStatsCalculator.swift */; };
+		F5082D046324EF7190DEFC4E /* HomeStatsCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0951FEEBED61ADEDBE8329AB /* HomeStatsCalculatorTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -236,6 +238,8 @@
 		DB968019B190CBFE03AC35F6 /* HistoryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryViewModel.swift; sourceTree = "<group>"; };
 		58EBC533953B94F367646105 /* HistoryViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryViewController.swift; sourceTree = "<group>"; };
 		FB53478D5CFB0C5D53E0FBE5 /* HistoryViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryViewModelTests.swift; sourceTree = "<group>"; };
+		3DE21474001BC4027681B397 /* HomeStatsCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeStatsCalculator.swift; sourceTree = "<group>"; };
+		0951FEEBED61ADEDBE8329AB /* HomeStatsCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeStatsCalculatorTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -271,6 +275,7 @@
 				8199182A0553985A75F84E83 /* ItemNameKey.swift */,
 				5D24B2802E7928E7D8B42FF8 /* ExpiryPolicy.swift */,
 				3073DCDDE1CB5DFB4FDD1F6C /* ItemEvent.swift */,
+				3DE21474001BC4027681B397 /* HomeStatsCalculator.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -499,6 +504,7 @@
 				C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */,
 				D99A39D7B27CEFA1A5DC751C /* ConsumptionAmountViewModelTests.swift */,
 				FB53478D5CFB0C5D53E0FBE5 /* HistoryViewModelTests.swift */,
+				0951FEEBED61ADEDBE8329AB /* HomeStatsCalculatorTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -669,6 +675,7 @@
 				0BD88AE1BC48942B66305E34 /* ItemConsumptionServiceTests.swift in Sources */,
 				C64BA7F96DD713219958B4DA /* ConsumptionAmountViewModelTests.swift in Sources */,
 				A3CAFEFD52E4C06C2C53FF24 /* HistoryViewModelTests.swift in Sources */,
+				F5082D046324EF7190DEFC4E /* HomeStatsCalculatorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -755,6 +762,7 @@
 				EED6FFB09645E7169961B97F /* ConsumptionAmountViewController.swift in Sources */,
 				DB84913FC82C5893A581A43D /* HistoryViewModel.swift in Sources */,
 				453FC343B10ADB3D09016560 /* HistoryViewController.swift in Sources */,
+				00DBC2213C567F639D27AE74 /* HomeStatsCalculator.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
