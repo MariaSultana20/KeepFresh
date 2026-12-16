@@ -48,6 +48,11 @@ final class ItemEditorViewModel {
     /// that photo is the user's own (`Item.hasUserPhoto`).
     @Published private(set) var userPhotoData: Data?
 
+    /// Everything already saved, loaded once in Add mode by
+    /// `loadExistingItems()` so the form can point out other batches of the
+    /// product being typed. Stays empty in Edit mode.
+    private(set) var existingItems: [Item] = []
+
     /// Set by the coordinator; called once `save` succeeds.
     var onSaved: ((Item) -> Void)?
     /// Set by the coordinator; called when the user taps Cancel. Routing
@@ -109,6 +114,37 @@ final class ItemEditorViewModel {
         self.productImageService = productImageService
         self.existingItem = existingItem
         self.userPhotoData = existingItem?.hasUserPhoto == true ? existingItem?.imageData : nil
+    }
+
+    // MARK: Existing batches
+
+    /// Loads the saved items the batch hint compares against. Add mode
+    /// only: an edited item is already one of the batches. A failed load
+    /// isn't shown as an error: the hint is extra help, the form still
+    /// saves, and Save reports any real storage problem.
+    func loadExistingItems() async {
+        guard !isEditing else { return }
+        do {
+            existingItems = try await itemRepository.fetchAll()
+        } catch {
+            existingItems = []
+        }
+    }
+
+    /// A one-line note shown under Name while adding an item the user
+    /// already has: "You have 2 Milk · next Dec 18", or "You already have
+    /// Milk · expires Dec 18" for one batch. Nil in Edit mode, for a blank
+    /// name, or when nothing matches. Matches by `ItemNameKey`, the same
+    /// rule the Items list groups by.
+    func batchHint(forName name: String, calendar: Calendar = .current, locale: Locale = .current) -> String? {
+        guard !isEditing else { return nil }
+        let batches = ItemGrouping.batches(named: name, in: existingItems)
+        guard let soonest = batches.first else { return nil }
+        let date = ItemsGroup.shortDate(soonest.expiryDate, calendar: calendar, locale: locale)
+        if batches.count == 1 {
+            return "You already have \(soonest.name) · expires \(date)"
+        }
+        return "You have \(batches.count) \(soonest.name) · next \(date)"
     }
 
     // MARK: Photo

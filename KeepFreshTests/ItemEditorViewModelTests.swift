@@ -522,4 +522,63 @@ final class ItemEditorViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.initialUnit, .liter)
         XCTAssertEqual(viewModel.initialReminderDaysBefore, 1)
     }
+
+    // MARK: Batch hint
+
+    private let utc: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    private func day(_ month: Int, _ day: Int) -> Date {
+        utc.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!
+    }
+
+    private func milk(expiring date: Date) -> Item {
+        Item(name: "Milk", category: "Dairy", quantity: 1, unit: .liter, expiryDate: date, reminderDaysBefore: 1)
+    }
+
+    private func loadedAddViewModel(with items: [Item]) async -> ItemEditorViewModel {
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(seedItems: items),
+            notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService()
+        )
+        await viewModel.loadExistingItems()
+        return viewModel
+    }
+
+    func test_batchHint_countsBatchesAndNamesTheSoonestDate() async {
+        let viewModel = await loadedAddViewModel(with: [milk(expiring: day(12, 20)), milk(expiring: day(12, 18))])
+        let hint = viewModel.batchHint(forName: "  milk ", calendar: utc, locale: Locale(identifier: "en_US"))
+        XCTAssertEqual(hint, "You have 2 Milk · next Dec 18")
+    }
+
+    func test_batchHint_forOneBatch_saysWhenItExpires() async {
+        let viewModel = await loadedAddViewModel(with: [milk(expiring: day(12, 20))])
+        let hint = viewModel.batchHint(forName: "Milk", calendar: utc, locale: Locale(identifier: "en_US"))
+        XCTAssertEqual(hint, "You already have Milk · expires Dec 20")
+    }
+
+    func test_batchHint_isNilForBlankOrUnknownNames() async {
+        let viewModel = await loadedAddViewModel(with: [milk(expiring: day(12, 20))])
+        XCTAssertNil(viewModel.batchHint(forName: ""))
+        XCTAssertNil(viewModel.batchHint(forName: "Bread"))
+        // Plurals are different products, as in the Items list.
+        XCTAssertNil(viewModel.batchHint(forName: "Milks"))
+    }
+
+    func test_batchHint_isNeverShownInEditMode() async {
+        let existing = milk(expiring: day(12, 20))
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(seedItems: [existing, milk(expiring: day(12, 22))]),
+            notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(),
+            existingItem: existing
+        )
+        await viewModel.loadExistingItems()
+        XCTAssertTrue(viewModel.existingItems.isEmpty)
+        XCTAssertNil(viewModel.batchHint(forName: "Milk"))
+    }
 }
