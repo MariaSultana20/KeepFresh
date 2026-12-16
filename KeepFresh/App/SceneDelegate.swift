@@ -40,10 +40,15 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
 
         let itemRepository = SwiftDataItemRepository(modelContext: appDelegate.modelContainer.mainContext)
+        let eventRepository = SwiftDataItemEventRepository(modelContext: appDelegate.modelContainer.mainContext)
+        let settingsStore = UserDefaultsSettingsStore()
         let coordinator = AppCoordinator(
             window: window,
             itemRepository: itemRepository,
-            authService: FirebaseAuthService()
+            eventRepository: eventRepository,
+            authService: FirebaseAuthService(),
+            notificationService: LocalNotificationService { [settingsStore] in settingsStore.settings.reminderTime },
+            settingsStore: settingsStore
         )
         appCoordinator = coordinator
         coordinator.start()
@@ -119,7 +124,7 @@ enum ScreenshotRouter {
         case "notifications":
             return tabBar(selectedIndex: 3, repository: repository, notifications: notifications)
 
-        case "profile":
+        case "settings", "profile":
             return tabBar(selectedIndex: 4, repository: repository, notifications: notifications)
 
         case "addItem":
@@ -147,7 +152,14 @@ enum ScreenshotRouter {
         case "itemDetails":
             let details = ItemDetailsViewController(
                 item: seed[1], itemRepository: repository, notificationService: notifications,
-                productImageService: productImages
+                productImageService: productImages,
+                consumptionActions: ItemConsumptionActions(
+                    service: ItemConsumptionService(
+                        itemRepository: repository, eventRepository: InMemoryItemEventRepository(),
+                        notificationService: notifications
+                    ),
+                    toastPresenter: ToastPresenter()
+                )
             )
             return wrappedInNavigation(details)
 
@@ -159,7 +171,7 @@ enum ScreenshotRouter {
     }
 
     /// Mirrors `AppCoordinator`'s signed-in shell (Home, Items, Add,
-    /// Notifications, Profile) so tabbed screens capture with authentic
+    /// Notifications, Settings) so tabbed screens capture with authentic
     /// chrome, then selects the requested tab.
     private static func tabBar(
         selectedIndex: Int, repository: ItemRepository, notifications: NotificationServiceProtocol
@@ -177,11 +189,16 @@ enum ScreenshotRouter {
         let notificationsNav = UINavigationController(rootViewController: notificationsVC)
         notificationsNav.tabBarItem = UITabBarItem(title: "Notifications", image: UIImage(systemName: "bell.fill"), tag: 3)
 
-        let profile = UINavigationController(rootViewController: ProfileViewController(user: user))
-        profile.tabBarItem = UITabBarItem(title: "Profile", image: UIImage(systemName: "person.crop.circle.fill"), tag: 4)
+        let settings = UINavigationController()
+        let settingsCoordinator = SettingsCoordinator(
+            navigationController: settings, user: user, authService: MockAuthService(),
+            itemRepository: repository, eventRepository: InMemoryItemEventRepository(),
+            notificationService: notifications, settingsStore: InMemorySettingsStore()
+        )
+        settingsCoordinator.start()
 
         let tabBarController = UITabBarController()
-        tabBarController.viewControllers = [home, items, addPlaceholder, notificationsNav, profile]
+        tabBarController.viewControllers = [home, items, addPlaceholder, notificationsNav, settings]
         tabBarController.tabBar.tintColor = AppTheme.Color.primary
         tabBarController.selectedIndex = selectedIndex
         return tabBarController
@@ -240,9 +257,11 @@ enum DemoSupport {
         return AppCoordinator(
             window: window,
             itemRepository: InMemoryItemRepository(seedItems: seed),
+            eventRepository: InMemoryItemEventRepository(seedEvents: seedEvents()),
             authService: DemoAuthService(user: user),
             notificationService: notifications,
-            productImageService: BundledProductImageService()
+            productImageService: BundledProductImageService(),
+            settingsStore: InMemorySettingsStore()
         )
     }
 
@@ -291,6 +310,44 @@ enum DemoSupport {
 
     private static func daysFromNow(_ days: Int) -> Date {
         Calendar.current.date(byAdding: .day, value: days, to: Date()) ?? Date()
+    }
+
+    /// About four months of Used / Thrown Away history so Home's Progress
+    /// card and Insights have something to show. Deterministic: the same
+    /// pattern repeats every 30 days, slightly better each month.
+    private static func seedEvents() -> [ItemEvent] {
+        // (name, category, days ago within the cycle, used?, days from expiry)
+        let pattern: [(String, String, Int, Bool, Int)] = [
+            ("Fresh Milk", "Dairy", 1, true, 2),
+            ("Naan Bread", "Bakery", 2, true, 0),
+            ("Halal Chicken Breast", "Meat & Seafood", 4, true, 1),
+            ("Bread", "Bakery", 5, false, -2),
+            ("Hummus", "Pantry", 7, true, 3),
+            ("Plain Yogurt (Dahi)", "Dairy", 9, false, -1),
+            ("Spinach", "Produce", 11, false, -4),
+            ("Mango Juice", "Beverages", 13, true, 6),
+            ("Fresh Milk", "Dairy", 15, true, 1),
+            ("Bread", "Bakery", 18, false, 0),
+            ("Halal Lamb Chops", "Meat & Seafood", 20, true, 2),
+            ("Coriander", "Produce", 23, false, -3),
+            ("Samosas", "Frozen", 26, true, 12),
+        ]
+        var events: [ItemEvent] = []
+        for cycle in 0..<4 {
+            for (index, entry) in pattern.enumerated() {
+                let (name, category, daysAgo, used, daysFromExpiry) = entry
+                // Older months throw away a little more.
+                let isUsed = used && !(cycle >= 2 && index % 4 == 0)
+                let event = ItemEvent(
+                    itemID: UUID(), itemName: name, category: category, quantity: 1, unit: .piece,
+                    kind: isUsed ? .used : .discarded, date: daysFromNow(-(daysAgo + cycle * 30)),
+                    statusAtEvent: daysFromExpiry < 0 ? .expired : (daysFromExpiry <= 3 ? .expiringSoon : .good),
+                    daysFromExpiry: daysFromExpiry
+                )
+                events.append(event)
+            }
+        }
+        return events.filter { $0.date <= Date() }.sorted { $0.date > $1.date }
     }
 }
 

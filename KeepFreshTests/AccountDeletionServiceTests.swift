@@ -32,6 +32,44 @@ final class AccountDeletionServiceTests: XCTestCase {
         XCTAssertTrue(notifications.scheduled.isEmpty)
     }
 
+    func test_deleteAccount_resetsSettings() async throws {
+        let store = InMemorySettingsStore()
+        store.update { $0.expiringSoonDays = 3; $0.appearance = .dark }
+        let service = AccountDeletionService(
+            authService: MockAuthService(), itemRepository: InMemoryItemRepository(seedItems: []),
+            notificationService: InMemoryNotificationService(), settingsStore: store
+        )
+        try await service.deleteAccount()
+        XCTAssertEqual(store.settings, AppSettings())
+    }
+
+    func test_deleteAccount_wipesHistory() async throws {
+        let event = ItemEvent(
+            item: Item(name: "Milk", category: "Dairy", expiryDate: Date()), amount: 1, kind: .used, date: Date()
+        )
+        let events = InMemoryItemEventRepository(seedEvents: [event])
+        let service = AccountDeletionService(
+            authService: MockAuthService(), itemRepository: InMemoryItemRepository(seedItems: []),
+            notificationService: InMemoryNotificationService(), eventRepository: events
+        )
+        try await service.deleteAccount()
+        let remaining = try await events.allEvents()
+        XCTAssertTrue(remaining.isEmpty)
+    }
+
+    func test_deleteAccount_whenProviderRefuses_keepsSettings() async {
+        let store = InMemorySettingsStore()
+        store.update { $0.expiringSoonDays = 3 }
+        let auth = MockAuthService()
+        auth.deleteAccountError = .requiresRecentLogin
+        let service = AccountDeletionService(
+            authService: auth, itemRepository: InMemoryItemRepository(seedItems: []),
+            notificationService: InMemoryNotificationService(), settingsStore: store
+        )
+        try? await service.deleteAccount()
+        XCTAssertEqual(store.settings.expiringSoonDays, 3)
+    }
+
     func test_deleteAccount_whenProviderRefuses_keepsLocalData() async throws {
         let item = makeItem()
         let auth = MockAuthService()

@@ -94,7 +94,11 @@ struct Item: Identifiable, Equatable, Codable {
     /// fractional values up to two places, locale-aware. One definition so
     /// the row and Item Details can't disagree on how a quantity reads.
     var formattedQuantity: String {
-        Item.quantityFormatter.string(from: NSNumber(value: quantity)) ?? String(quantity)
+        Item.formatQuantity(quantity)
+    }
+
+    static func formatQuantity(_ value: Double) -> String {
+        quantityFormatter.string(from: NSNumber(value: value)) ?? String(value)
     }
 
     /// Convenience wrapper around `ExpiryStatusCalculator` — the calculator
@@ -102,9 +106,12 @@ struct Item: Identifiable, Equatable, Codable {
     /// this just saves call sites from importing/naming it separately.
     func status(
         referenceDate: Date = Date(),
+        policy: ExpiryPolicy = .default,
         calendar: Calendar = .current,
         timeZone: TimeZone = .current
     ) -> ExpiryStatus {
-        ExpiryStatusCalculator.status(for: expiryDate, referenceDate: referenceDate, calendar: calendar, timeZone: timeZone)
+        ExpiryStatusCalculator.status(
+            for: expiryDate, referenceDate: referenceDate, policy: policy, calendar: calendar, timeZone: timeZone
+        )
     }
 }

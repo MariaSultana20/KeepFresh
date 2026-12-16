@@ -1,0 +1,425 @@
+import Foundation
+
+/// Presentation state for the Settings tab: which sections and rows exist,
+/// and the value text each row shows. UIKit-free so it can be unit-tested;
+/// `SettingsViewController` renders it and forwards taps.
+@MainActor
+final class SettingsViewModel {
+
+    enum SectionID: Hashable {
+        case account, reminders, items, display, data, about
+    }
+
+    enum RowID: Hashable {
+        case account
+        case notifications, reminderTime
+        case defaultReminder, defaultUnit
+        case appearance, expiringSoon
+        case history, deleteAllItems
+        case version, privacyPolicy, contactSupport, rateApp
+    }
+
+    enum RowKind: Equatable {
+        /// The account card at the top.
+        case account
+        /// Opens another screen (chevron).
+        case navigation
+        /// Leaves the screen: a web page, Mail, the App Store.
+        case link
+        /// Read-only value.
+        case info
+        /// Red text, asks for confirmation first.
+        case destructive
+        /// Work in progress: shows a spinner and can't be tapped.
+        case busy
+        /// An inline time picker (`SettingsViewModel.reminderTime`).
+        case time
+    }
+
+    struct Row: Equatable {
+        let id: RowID
+        let title: String
+        var value: String?
+        let kind: RowKind
+    }
+
+    struct Section: Equatable {
+        let id: SectionID
+        var header: String?
+        var footer: String?
+        var rows: [Row]
+    }
+
+    /// Called when in-progress state (not settings) changes, so the screen
+    /// re-renders, e.g. to show the Delete All spinner.
+    var onStateChange: (() -> Void)?
+    /// A background job failed; the message is ready to show in an alert.
+    var onError: ((_ title: String, _ message: String) -> Void)?
+
+    private let settingsStore: SettingsStore
+    private let itemRepository: ItemRepository
+    private let notificationService: NotificationServiceProtocol
+    private let reminderResync: ReminderResyncService
+    private let permissionProvider: NotificationPermissionProvider
+    private var resyncTask: Task<Void, Never>?
+    private let config: AppConfig
+    private let infoDictionary: [String: Any]
+    private var account: ProfileViewModel
+
+    init(
+        user: AuthUser,
+        settingsStore: SettingsStore,
+        itemRepository: ItemRepository,
+        notificationService: NotificationServiceProtocol,
+        reminderResync: ReminderResyncService? = nil,
+        permissionProvider: NotificationPermissionProvider,
+        config: AppConfig = .current,
+        infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]
+    ) {
+        self.permissionProvider = permissionProvider
+        self.reminderResync = reminderResync
+            ?? ReminderResyncService(itemRepository: itemRepository, notificationService: notificationService)
+        self.settingsStore = settingsStore
+        self.itemRepository = itemRepository
+        self.notificationService = notificationService
+        self.config = config
+        self.infoDictionary = infoDictionary
+        self.account = ProfileViewModel(user: user, infoDictionary: infoDictionary)
+    }
+
+    // MARK: Account card
+
+    func update(user: AuthUser) {
+        account.update(user: user)
+    }
+
+    var accountTitle: String { account.headerTitle }
+    var accountSubtitle: String? { account.headerSubtitle }
+    var accountInitials: String { account.initials }
+    var accountAccessibilityLabel: String {
+        [account.headerTitle, account.headerSubtitle, "Account"].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    // MARK: Sections
+
+    var sections: [Section] {
+        [
+            Section(id: .account, rows: [Row(id: .account, title: accountTitle, value: accountSubtitle, kind: .account)]),
+            remindersSection,
+            itemsSection,
+            displaySection,
+            dataSection,
+            aboutSection,
+        ]
+    }
+
+    private var remindersSection: Section {
+        let footer = permissionStatus == .off
+            ? "Notifications are off, so you won't get reminders. Tap Notifications to turn them on in the Settings app."
+            : "Reminders arrive at this time on their reminder day."
+        return Section(
+            id: .reminders,
+            header: "Reminders",
+            footer: footer,
+            rows: [
+                Row(id: .notifications, title: "Notifications", value: permissionText, kind: .navigation),
+                Row(id: .reminderTime, title: "Reminder Time",
+                    value: isResyncingReminders ? "Updating…" : nil, kind: .time),
+            ]
+        )
+    }
+
+    private var itemsSection: Section {
+        let settings = settingsStore.settings
+        return Section(
+            id: .items,
+            header: "New Items",
+            footer: "Used when you add an item. You can still change them per item.",
+            rows: [
+                Row(id: .defaultReminder, title: "Default Reminder",
+                    value: Self.reminderTitle(daysBefore: settings.defaultReminderDaysBefore), kind: .navigation),
+                Row(id: .defaultUnit, title: "Default Unit",
+                    value: Self.unitTitle(settings.defaultUnit), kind: .navigation),
+            ]
+        )
+    }
+
+    private var displaySection: Section {
+        Section(id: .display, header: "Display", rows: [
+            Row(id: .appearance, title: "Appearance",
+                value: Self.appearanceTitle(settingsStore.settings.appearance), kind: .navigation),
+            Row(id: .expiringSoon, title: "Expiring Soon",
+                value: Self.daysTitle(settingsStore.settings.expiringSoonDays), kind: .navigation),
+        ])
+    }
+
+    private var dataSection: Section {
+        let deleteAll = isDeletingAllItems
+            ? Row(id: .deleteAllItems, title: "Deleting Items…", kind: .busy)
+            : Row(id: .deleteAllItems, title: "Delete All Items", kind: .destructive)
+        return Section(id: .data, header: "Data", rows: [
+            Row(id: .history, title: "History", kind: .navigation), deleteAll,
+        ])
+    }
+
+    private var aboutSection: Section {
+        var rows = [Row(id: .version, title: "Version", value: versionText, kind: .info)]
+        if config.privacyPolicyURL != nil {
+            rows.append(Row(id: .privacyPolicy, title: "Privacy Policy", kind: .link))
+        }
+        if config.supportEmail != nil {
+            rows.append(Row(id: .contactSupport, title: "Contact Support", kind: .link))
+        }
+        if config.writeReviewURL != nil {
+            rows.append(Row(id: .rateApp, title: "Rate KeepFresh", kind: .link))
+        }
+        return Section(id: .about, header: "About", rows: rows)
+    }
+
+    /// "1.2 (34)"; just "1.2" when there's no build number.
+    var versionText: String {
+        let version = infoDictionary["CFBundleShortVersionString"] as? String ?? "–"
+        guard let build = infoDictionary["CFBundleVersion"] as? String, !build.isEmpty else { return version }
+        return "\(version) (\(build))"
+    }
+
+    // MARK: Notification permission
+
+    /// Nil until the first `refreshPermission()` finishes.
+    private(set) var permissionStatus: NotificationPermissionStatus? {
+        didSet { if oldValue != permissionStatus { onStateChange?() } }
+    }
+
+    private var permissionText: String? {
+        switch permissionStatus {
+        case .on: "On"
+        case .off: "Off"
+        case .notSetUp: "Not Set Up"
+        case nil: nil
+        }
+    }
+
+    /// What tapping the Notifications row should do.
+    enum NotificationsAction: Equatable {
+        /// Show the system prompt (never asked before).
+        case requestPermission
+        /// Only the Settings app can change it.
+        case openSystemSettings
+    }
+
+    var notificationsAction: NotificationsAction {
+        permissionStatus == .notSetUp ? .requestPermission : .openSystemSettings
+    }
+
+    /// Re-reads the status, e.g. on appear and when returning from the
+    /// Settings app.
+    func refreshPermission() async {
+        permissionStatus = await permissionProvider.status()
+    }
+
+    func requestNotificationPermission() async {
+        permissionStatus = await permissionProvider.requestPermission()
+    }
+
+    // MARK: Reminder time
+
+    var reminderTime: ReminderTime { settingsStore.settings.reminderTime }
+
+    private(set) var isResyncingReminders = false {
+        didSet { if oldValue != isResyncingReminders { onStateChange?() } }
+    }
+
+    /// Saves the new time, then moves every pending reminder to it. Spinning
+    /// the picker fires many changes; each one cancels the previous resync
+    /// so only the last time wins.
+    func setReminderTime(hour: Int, minute: Int) {
+        let time = ReminderTime(hour: hour, minute: minute)
+        guard time != reminderTime else { return }
+        settingsStore.update { $0.reminderTime = time }
+
+        resyncTask?.cancel()
+        isResyncingReminders = true
+        resyncTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await reminderResync.resyncAll()
+            } catch {
+                onError?("Couldn't Update Reminders", error.localizedDescription)
+            }
+            guard !Task.isCancelled else { return }
+            isResyncingReminders = false
+        }
+    }
+
+    /// Waits for the current resync, if any (tests).
+    func waitForReminderResync() async {
+        await resyncTask?.value
+    }
+
+    // MARK: Option lists
+
+    /// A "pick one" screen pushed from a navigation row.
+    struct OptionList: Equatable {
+        let title: String
+        let footer: String?
+        let options: [String]
+        let selectedIndex: Int?
+    }
+
+    /// The pick-one list behind `row`, or nil when the row doesn't open one.
+    func optionList(for row: RowID) -> OptionList? {
+        let settings = settingsStore.settings
+        switch row {
+        case .defaultReminder:
+            let options = AppSettings.defaultReminderOptions
+            return OptionList(
+                title: "Default Reminder",
+                footer: "When new items remind you, at your reminder time.",
+                options: options.map { Self.reminderTitle(daysBefore: $0) },
+                selectedIndex: options.firstIndex(of: settings.defaultReminderDaysBefore)
+            )
+        case .defaultUnit:
+            let units = Item.Unit.allCases
+            return OptionList(
+                title: "Default Unit",
+                footer: nil,
+                options: units.map(Self.unitTitle),
+                selectedIndex: units.firstIndex(of: settings.defaultUnit)
+            )
+        case .expiringSoon:
+            let options = AppSettings.expiringSoonOptions
+            return OptionList(
+                title: "Expiring Soon",
+                footer: "Items expiring within this many days show as Expiring Soon.",
+                options: options.map(Self.daysTitle),
+                selectedIndex: options.firstIndex(of: settings.expiringSoonDays)
+            )
+        case .appearance:
+            let options = AppSettings.Appearance.allCases
+            return OptionList(
+                title: "Appearance",
+                footer: "Automatic follows your iPhone's Light or Dark setting.",
+                options: options.map(Self.appearanceTitle),
+                selectedIndex: options.firstIndex(of: settings.appearance)
+            )
+        default:
+            return nil
+        }
+    }
+
+    /// Saves the option picked on `row`'s list. Out-of-range indexes are ignored.
+    func selectOption(at index: Int, for row: RowID) {
+        switch row {
+        case .defaultReminder:
+            let options = AppSettings.defaultReminderOptions
+            guard options.indices.contains(index) else { return }
+            settingsStore.update { $0.defaultReminderDaysBefore = options[index] }
+        case .defaultUnit:
+            let units = Item.Unit.allCases
+            guard units.indices.contains(index) else { return }
+            settingsStore.update { $0.defaultUnit = units[index] }
+        case .expiringSoon:
+            let options = AppSettings.expiringSoonOptions
+            guard options.indices.contains(index) else { return }
+            settingsStore.update { $0.expiringSoonDays = options[index] }
+        case .appearance:
+            let options = AppSettings.Appearance.allCases
+            guard options.indices.contains(index) else { return }
+            settingsStore.update { $0.appearance = options[index] }
+        default:
+            return
+        }
+    }
+
+    static func reminderTitle(daysBefore days: Int) -> String {
+        switch days {
+        case 0: "On the Day"
+        case 1: "1 Day Before"
+        default: "\(days) Days Before"
+        }
+    }
+
+    static func daysTitle(_ days: Int) -> String {
+        days == 1 ? "1 Day" : "\(days) Days"
+    }
+
+    static func appearanceTitle(_ appearance: AppSettings.Appearance) -> String {
+        switch appearance {
+        case .system: "Automatic"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+
+    static func unitTitle(_ unit: Item.Unit) -> String {
+        switch unit {
+        case .piece: "Pieces (pcs)"
+        case .gram: "Grams (g)"
+        case .kilogram: "Kilograms (kg)"
+        case .milliliter: "Milliliters (mL)"
+        case .liter: "Liters (L)"
+        case .pack: "Packs"
+        case .box: "Boxes"
+        }
+    }
+
+    // MARK: Delete All Items
+
+    static let deleteAllConfirmationTitle = "Delete All Items?"
+    static let deleteAllConfirmationMessage =
+        "This removes every item, its photo and reminders. Your history and account stay."
+    static let nothingToDeleteMessage = "No items to delete."
+
+    private(set) var isDeletingAllItems = false {
+        didSet { onStateChange?() }
+    }
+
+    /// Deletes every item, then its reminders. Returns how many items were
+    /// deleted (0 = there was nothing to delete, nothing was touched).
+    /// Reminders are only cancelled once the items are gone, so a failed
+    /// delete never leaves items without their reminders.
+    @discardableResult
+    func deleteAllItems() async throws -> Int {
+        guard !isDeletingAllItems else { return 0 }
+        isDeletingAllItems = true
+        defer { isDeletingAllItems = false }
+
+        let count = try await itemRepository.fetchAll().count
+        guard count > 0 else { return 0 }
+        try await itemRepository.deleteAll()
+        notificationService.cancelAll()
+        return count
+    }
+
+    // MARK: About links
+
+    var privacyPolicyURL: URL? { config.privacyPolicyURL }
+    var supportEmail: String? { config.supportEmail }
+    var writeReviewURL: URL? { config.writeReviewURL }
+
+    let supportEmailSubject = "KeepFresh Support"
+
+    /// Pre-filled below the user's message so support knows the setup.
+    func supportEmailBody(systemVersion: String) -> String {
+        "\n\n\n—\nKeepFresh \(versionText)\niOS \(systemVersion)"
+    }
+
+    /// `mailto:` fallback for when Mail isn't set up on the device.
+    func supportMailtoURL(systemVersion: String) -> URL? {
+        guard let supportEmail else { return nil }
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = supportEmail
+        components.queryItems = [
+            URLQueryItem(name: "subject", value: supportEmailSubject),
+            URLQueryItem(name: "body", value: supportEmailBody(systemVersion: systemVersion)),
+        ]
+        return components.url
+    }
+
+    // MARK: Observation
+
+    func settingsChanges() -> AsyncStream<AppSettings> {
+        settingsStore.changes()
+    }
+}

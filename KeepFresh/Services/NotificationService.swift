@@ -16,16 +16,18 @@ enum NotificationScheduling {
     }
 
     /// `reminderDaysBefore` days before the (date-only) expiry date, at
-    /// `hour`:00 local time — the spec's default reminder time (09:00).
+    /// `time` local time (the user's Reminder Time setting, 09:00 by default).
     /// Returns nil if the arithmetic can't produce a date at all (should
     /// only happen with a pathological calendar); callers still need to
     /// separately check the result isn't already in the past.
-    static func fireDate(for item: Item, calendar: Calendar = .current, hour: Int = 9) -> Date? {
+    static func fireDate(
+        for item: Item, calendar: Calendar = .current, time: ReminderTime = ReminderTime.default
+    ) -> Date? {
         let startOfExpiry = calendar.startOfDay(for: item.expiryDate)
         guard let reminderDay = calendar.date(byAdding: .day, value: -item.reminderDaysBefore, to: startOfExpiry) else {
             return nil
         }
-        return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: reminderDay)
+        return calendar.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: reminderDay)
     }
 
     private static let isoDateFormatter: DateFormatter = {
@@ -86,17 +88,23 @@ final class LocalNotificationService: NotificationServiceProtocol {
 
     private let center = UNUserNotificationCenter.current()
     private let calendar: Calendar
-    private let notificationHour: Int
+    /// Read on every schedule so a changed Reminder Time applies to the next
+    /// reminder without rebuilding the service.
+    private let reminderTime: @MainActor () -> ReminderTime
 
-    init(calendar: Calendar = .current, notificationHour: Int = 9) {
+    init(
+        calendar: Calendar = .current,
+        reminderTime: @escaping @MainActor () -> ReminderTime = { ReminderTime.default }
+    ) {
         self.calendar = calendar
-        self.notificationHour = notificationHour
+        self.reminderTime = reminderTime
     }
 
     func reschedule(for item: Item) async -> [String] {
         cancel(identifiers: item.notificationIdentifiers)
 
-        guard let fireDate = NotificationScheduling.fireDate(for: item, calendar: calendar, hour: notificationHour),
+        let time = await reminderTime()
+        guard let fireDate = NotificationScheduling.fireDate(for: item, calendar: calendar, time: time),
               fireDate > Date()
         else {
             return []
@@ -165,6 +173,8 @@ final class LocalNotificationService: NotificationServiceProtocol {
 final class InMemoryNotificationService: NotificationServiceProtocol {
     private(set) var scheduled: [String: ScheduledReminder] = [:]
     private(set) var rescheduleCallCount = 0
+    /// Stands in for the Reminder Time setting.
+    var reminderTime = ReminderTime.default
 
     var scheduledIdentifiers: Set<String> { Set(scheduled.keys) }
 
@@ -172,7 +182,7 @@ final class InMemoryNotificationService: NotificationServiceProtocol {
         rescheduleCallCount += 1
         cancel(identifiers: item.notificationIdentifiers)
 
-        guard let fireDate = NotificationScheduling.fireDate(for: item), fireDate > Date() else {
+        guard let fireDate = NotificationScheduling.fireDate(for: item, time: reminderTime), fireDate > Date() else {
             return []
         }
 

@@ -11,12 +11,18 @@ final class NotificationsCoordinator {
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
+    private let expiryPolicy: ExpiryPolicyProvider
+    private let consumptionActions: ItemConsumptionActions
 
     init(
         navigationController: UINavigationController,
         itemRepository: ItemRepository, notificationService: NotificationServiceProtocol,
-        productImageService: ProductImageServiceProtocol
+        productImageService: ProductImageServiceProtocol,
+        consumptionActions: ItemConsumptionActions,
+        expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
+        self.consumptionActions = consumptionActions
+        self.expiryPolicy = expiryPolicy
         self.navigationController = navigationController
         self.itemRepository = itemRepository
         self.notificationService = notificationService
@@ -37,7 +43,8 @@ final class NotificationsCoordinator {
     private func showItemDetails(for item: Item) {
         let detailsViewController = ItemDetailsViewController(
             item: item, itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService
+            productImageService: productImageService, consumptionActions: consumptionActions,
+            expiryPolicy: expiryPolicy
         )
         navigationController.pushViewController(detailsViewController, animated: true)
     }

@@ -5,7 +5,7 @@ import UIKit
 /// `window.rootViewController` directly.
 ///
 /// Signed in, the app shell is the five-tab `UITabBarController` from the
-/// design spec: Home, Items, Add Item, Notifications, Profile. Add Item has
+/// design spec: Home, Items, Add Item, Notifications, Settings. Add Item has
 /// no screen of its own — `UITabBarControllerDelegate` intercepts its
 /// selection below and presents `AddItemCoordinator` modally instead,
 /// returning to whichever tab was active before (App Store/Music's "+" tab
@@ -19,14 +19,16 @@ final class AppCoordinator: NSObject {
     private let window: UIWindow
     private let authService: AuthServiceProtocol
     private let itemRepository: ItemRepository
+    private let eventRepository: ItemEventRepository
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
+    private let settingsStore: SettingsStore
 
     private var authCoordinator: AuthCoordinator?
     private var homeCoordinator: HomeCoordinator?
     private var itemsCoordinator: ItemsCoordinator?
     private var notificationsCoordinator: NotificationsCoordinator?
-    private var profileCoordinator: ProfileCoordinator?
+    private var settingsCoordinator: SettingsCoordinator?
     /// Retained only while the Add Item modal is on screen — released via
     /// `onFinished` once it dismisses. Without this the coordinator
     /// deallocates before the user can ever tap Save (see
@@ -45,19 +47,47 @@ final class AppCoordinator: NSObject {
     /// selection never actually moves onto it.
     private let addItemTabPlaceholder = UIViewController()
 
+    /// Applies app-wide settings (appearance) as they change; lives as long
+    /// as the coordinator.
+    private var settingsObservation: Task<Void, Never>?
+
+    /// Shows Used / Thrown Away confirmations (with Undo) above the tab
+    /// bar, on the window, so they outlive the screen that triggered them.
+    private let toastPresenter = ToastPresenter()
+
+    private lazy var consumptionActions = ItemConsumptionActions(
+        service: ItemConsumptionService(
+            itemRepository: itemRepository, eventRepository: eventRepository,
+            notificationService: notificationService, expiryPolicy: expiryPolicy
+        ),
+        toastPresenter: toastPresenter
+    )
+
+    /// Every screen that shows a status reads the window from Settings
+    /// through this when it renders.
+    private var expiryPolicy: ExpiryPolicyProvider {
+        { [settingsStore] in settingsStore.settings.expiryPolicy }
+    }
+
     init(
         window: UIWindow,
         itemRepository: ItemRepository,
+        eventRepository: ItemEventRepository,
         authService: AuthServiceProtocol = FirebaseAuthService(),
         notificationService: NotificationServiceProtocol = LocalNotificationService(),
-        productImageService: ProductImageServiceProtocol = BundledProductImageService()
+        productImageService: ProductImageServiceProtocol = BundledProductImageService(),
+        settingsStore: SettingsStore
     ) {
         self.window = window
         self.itemRepository = itemRepository
+        self.eventRepository = eventRepository
         self.authService = authService
         self.notificationService = notificationService
         self.productImageService = productImageService
+        self.settingsStore = settingsStore
         super.init()
+        toastPresenter.hostView = window
+        toastPresenter.anchorView = { [weak self] in self?.tabBarController?.tabBar }
     }
 
     func start() {
@@ -68,6 +98,8 @@ final class AppCoordinator: NSObject {
         // the (normally near-instant, no network involved) gap while
         // that's in flight, so there's no flash of Sign In before
         // snapping to Home when a session does exist.
+        applyAppearance(settingsStore.settings.appearance)
+        observeSettings()
         window.rootViewController = launchPlaceholder()
         window.makeKeyAndVisible()
         Task {
@@ -77,6 +109,26 @@ final class AppCoordinator: NSObject {
                 showAuthFlow()
             }
         }
+    }
+
+    private func observeSettings() {
+        settingsObservation = Task { [weak self] in
+            guard let stream = self?.settingsStore.changes() else { return }
+            for await settings in stream {
+                self?.applyAppearance(settings.appearance)
+            }
+        }
+    }
+
+    /// Sets the whole window's light/dark style, sheets and alerts included.
+    private func applyAppearance(_ appearance: AppSettings.Appearance) {
+        let style: UIUserInterfaceStyle = switch appearance {
+        case .system: .unspecified
+        case .light: .light
+        case .dark: .dark
+        }
+        guard window.overrideUserInterfaceStyle != style else { return }
+        window.overrideUserInterfaceStyle = style
     }
 
     /// Shown only for the brief window `restoreSession()` takes to check
@@ -90,10 +142,11 @@ final class AppCoordinator: NSObject {
     }
 
     private func showAuthFlow() {
+        toastPresenter.dismissCurrent(animated: false)
         homeCoordinator = nil
         itemsCoordinator = nil
         notificationsCoordinator = nil
-        profileCoordinator = nil
+        settingsCoordinator = nil
         tabBarController = nil
 
         let navigationController = UINavigationController()
@@ -118,13 +171,16 @@ final class AppCoordinator: NSObject {
         let homeNavigationController = UINavigationController()
         let homeCoordinator = HomeCoordinator(
             navigationController: homeNavigationController, user: user,
-            itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService
+            itemRepository: itemRepository, eventRepository: eventRepository,
+            settingsStore: settingsStore, notificationService: notificationService,
+            productImageService: productImageService, consumptionActions: consumptionActions,
+            expiryPolicy: expiryPolicy
         )
         homeCoordinator.onAddItemTapped = { [weak self] in self?.presentAddItem() }
-        // Home's "See all" jumps to the Items tab (index 1 in the tab order
+        // Home's shortcuts jump to the Items tab (index 1 in the tab order
         // below). AppCoordinator owns the tab bar, so the switch lives here.
-        homeCoordinator.onSeeAllItemsTapped = { [weak self] in self?.tabBarController?.selectedIndex = 1 }
+        homeCoordinator.onShowItems = { [weak self] filter in self?.showItems(filter: filter) }
+        homeCoordinator.onChangeReminder = { [weak self] in self?.showDefaultReminderSetting() }
         homeCoordinator.start()
         self.homeCoordinator = homeCoordinator
 
@@ -132,7 +188,8 @@ final class AppCoordinator: NSObject {
         let itemsCoordinator = ItemsCoordinator(
             navigationController: itemsNavigationController,
             itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService
+            productImageService: productImageService, consumptionActions: consumptionActions,
+            expiryPolicy: expiryPolicy
         )
         itemsCoordinator.onAddItemTapped = { [weak self] in self?.presentAddItem() }
         itemsCoordinator.start()
@@ -146,32 +203,35 @@ final class AppCoordinator: NSObject {
         let notificationsCoordinator = NotificationsCoordinator(
             navigationController: notificationsNavigationController,
             itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService
+            productImageService: productImageService, consumptionActions: consumptionActions,
+            expiryPolicy: expiryPolicy
         )
         notificationsCoordinator.start()
         self.notificationsCoordinator = notificationsCoordinator
 
-        let profileNavigationController = UINavigationController()
-        let profileCoordinator = ProfileCoordinator(
-            navigationController: profileNavigationController,
+        let settingsNavigationController = UINavigationController()
+        let settingsCoordinator = SettingsCoordinator(
+            navigationController: settingsNavigationController,
             user: user,
             authService: authService,
             itemRepository: itemRepository,
-            notificationService: notificationService
+            eventRepository: eventRepository,
+            notificationService: notificationService,
+            settingsStore: settingsStore
         )
-        profileCoordinator.onSignOut = { [weak self] in
+        settingsCoordinator.onSignOut = { [weak self] in
             self?.signOut()
         }
-        profileCoordinator.onAccountDeleted = { [weak self] in
+        settingsCoordinator.onAccountDeleted = { [weak self] in
             // The provider already ended the session; go straight to
             // sign-in without another signOut() round trip.
             self?.showAuthFlow()
         }
-        profileCoordinator.onUserUpdated = { [weak self] updatedUser in
+        settingsCoordinator.onUserUpdated = { [weak self] updatedUser in
             self?.homeCoordinator?.update(user: updatedUser)
         }
-        profileCoordinator.start()
-        self.profileCoordinator = profileCoordinator
+        settingsCoordinator.start()
+        self.settingsCoordinator = settingsCoordinator
 
         let tabBarController = UITabBarController()
         tabBarController.viewControllers = [
@@ -179,7 +239,7 @@ final class AppCoordinator: NSObject {
             itemsNavigationController,
             addItemTabPlaceholder,
             notificationsNavigationController,
-            profileNavigationController,
+            settingsNavigationController,
         ]
         tabBarController.tabBar.tintColor = AppTheme.Color.primary
         tabBarController.delegate = self
@@ -192,12 +252,25 @@ final class AppCoordinator: NSObject {
     /// the Add Item tab intercept and by Home's/Items' own "Add an item"
     /// buttons so there's exactly one place that knows how that modal gets
     /// presented.
+    /// Switches to the Items tab narrowed to `filter` (from Home).
+    private func showItems(filter: ItemsFilter) {
+        tabBarController?.selectedIndex = 1
+        itemsCoordinator?.show(filter: filter)
+    }
+
+    /// Switches to the Settings tab on the Default Reminder list (from Insights).
+    private func showDefaultReminderSetting() {
+        tabBarController?.selectedIndex = 4
+        settingsCoordinator?.showDefaultReminder()
+    }
+
     private func presentAddItem() {
         guard let tabBarController else { return }
         let coordinator = AddItemCoordinator(
             presentingViewController: tabBarController,
             itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService
+            productImageService: productImageService,
+            settings: settingsStore.settings
         ) { [weak self] item in
             self?.showItemDetails(for: item)
         }
@@ -215,7 +288,8 @@ final class AppCoordinator: NSObject {
         guard let navigationController = tabBarController?.selectedViewController as? UINavigationController else { return }
         let detailsViewController = ItemDetailsViewController(
             item: item, itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService
+            productImageService: productImageService, consumptionActions: consumptionActions,
+            expiryPolicy: expiryPolicy
         )
         navigationController.pushViewController(detailsViewController, animated: true)
     }

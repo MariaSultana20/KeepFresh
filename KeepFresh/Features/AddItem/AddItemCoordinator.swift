@@ -39,6 +39,7 @@ final class AddItemCoordinator {
     private weak var editorViewController: ItemEditorViewController?
     /// Camera/library presenter; kept here because it's the picker's delegate.
     private let photoPicker = ItemPhotoPicker()
+    private let settings: AppSettings
 
     init(
         presentingViewController: UIViewController,
@@ -46,8 +47,10 @@ final class AddItemCoordinator {
         notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
         existingItem: Item? = nil,
+        settings: AppSettings = AppSettings(),
         onSaved: ((Item) -> Void)? = nil
     ) {
+        self.settings = settings
         self.presentingViewController = presentingViewController
         self.itemRepository = itemRepository
         self.notificationService = notificationService
@@ -59,7 +62,8 @@ final class AddItemCoordinator {
     func start() {
         let viewModel = ItemEditorViewModel(
             itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService, existingItem: existingItem
+            productImageService: productImageService, existingItem: existingItem,
+            settings: settings
         )
         viewModel.onSaved = { [weak self] item in
             self?.finish { self?.onSaved?(item) }

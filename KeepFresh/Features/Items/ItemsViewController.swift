@@ -6,9 +6,10 @@ import UIKit
 /// what picks up an item saved from the Add Item modal, or an edit/delete
 /// made from Item Details after popping back.
 ///
-/// A diffable data source drives the list so inserts/removals animate and a
-/// trailing swipe deletes a row in place (cancelling its reminders, mirroring
-/// Item Details' own delete). Search and a status filter sit above the list,
+/// A diffable data source drives the list so inserts/removals animate. A
+/// leading swipe marks a row Used; a trailing swipe offers Thrown Away and
+/// Delete (VoiceOver gets the same as custom actions). Long press stays
+/// reserved for selection mode, so there's no context menu here. Search and a status filter sit above the list,
 /// and a nav-bar filter menu adds category + sort order on top; its icon
 /// fills in when a category/sort filter is active. Each row pushes through to
 /// Item Details.
@@ -25,6 +26,14 @@ final class ItemsViewController: UIViewController {
             case .expired: return "Expired"
             case .expiringSoon: return "Expiring Soon"
             case .good: return "Good"
+            }
+        }
+
+        init(status: ExpiryStatus) {
+            switch status {
+            case .expired: self = .expired
+            case .expiringSoon: self = .expiringSoon
+            case .good: self = .good
             }
         }
 
@@ -60,6 +69,9 @@ final class ItemsViewController: UIViewController {
 
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
+    private let expiryPolicy: ExpiryPolicyProvider
+    /// Read once per render so every row and the status filter agree.
+    private var currentPolicy = ExpiryPolicy.default
     private let feedbackGenerator = UINotificationFeedbackGenerator()
     /// Short confirmation tap when long-press flips the list into selection
     /// mode — the one meaningful moment that warrants haptic feedback here.
@@ -75,6 +87,9 @@ final class ItemsViewController: UIViewController {
     /// (`Item.ID`). Holds the currently *visible* items.
     private var itemsByID: [Item.ID: Item] = [:]
     private var selectedStatusFilter: StatusFilter = .all
+    /// A day / next-7-days filter opened from Home, shown as a removable
+    /// chip under the status segments. Combines with the other filters.
+    private var dateFilter: ItemsFilter?
     /// nil means "All Categories" — options are derived from whatever
     /// categories are actually present in `allItems`, not a hardcoded preset.
     private var selectedCategory: String?
@@ -122,15 +137,43 @@ final class ItemsViewController: UIViewController {
     /// root stack) when there are no items at all.
     private lazy var filterContainer: UIView = {
         let container = UIView()
-        statusFilterControl.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(statusFilterControl)
+        let stack = UIStackView(arrangedSubviews: [statusFilterControl, dateFilterChip])
+        stack.axis = .vertical
+        stack.alignment = .leading
+        stack.spacing = AppTheme.Spacing.sm
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(stack)
         NSLayoutConstraint.activate([
-            statusFilterControl.topAnchor.constraint(equalTo: container.topAnchor, constant: AppTheme.Spacing.sm),
-            statusFilterControl.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -AppTheme.Spacing.sm),
-            statusFilterControl.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
-            statusFilterControl.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
+            statusFilterControl.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: AppTheme.Spacing.sm),
+            stack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -AppTheme.Spacing.sm),
+            stack.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
+            stack.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
         ])
         return container
+    }()
+
+    /// "Dec 18 ✕": tapping it removes the date filter.
+    private lazy var dateFilterChip: UIButton = {
+        var config = UIButton.Configuration.tinted()
+        config.baseForegroundColor = AppTheme.Color.primary
+        config.cornerStyle = .capsule
+        config.image = UIImage(systemName: "xmark.circle.fill")
+        config.imagePlacement = .trailing
+        config.imagePadding = AppTheme.Spacing.xs
+        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(textStyle: .footnote)
+        config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 10)
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = UIFont.preferredFont(forTextStyle: .subheadline)
+            return attributes
+        }
+        let button = UIButton(configuration: config)
+        button.isHidden = true
+        button.accessibilityHint = "Removes the filter"
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        button.addTarget(self, action: #selector(clearDateFilter), for: .touchUpInside)
+        return button
     }()
 
     /// Category filter + sort order as a nav-bar `UIMenu` rather than a
@@ -157,13 +200,25 @@ final class ItemsViewController: UIViewController {
 
     /// Destructive batch action shown in the nav bar while selecting. Tinted
     /// with the system destructive red and disabled until at least one row is
-    /// selected.
+    /// selected. An icon, not a title, so it fits beside Mark Used and Cancel
+    /// without the bar folding Cancel into an overflow menu.
     private lazy var deleteBarButton: UIBarButtonItem = {
         let item = UIBarButtonItem(
-            title: "Delete", style: .plain, target: self, action: #selector(deleteSelectedItems)
+            image: UIImage(systemName: "trash"), style: .plain, target: self, action: #selector(deleteSelectedItems)
         )
         item.tintColor = .systemRed
         item.accessibilityLabel = "Delete selected items"
+        return item
+    }()
+
+    /// Batch Used, beside Delete while selecting. Disabled until something
+    /// is selected. An icon for the same reason as Delete.
+    private lazy var markUsedBarButton: UIBarButtonItem = {
+        let item = UIBarButtonItem(
+            image: UIImage(systemName: "checkmark.circle"), style: .plain,
+            target: self, action: #selector(markSelectedItemsUsed)
+        )
+        item.accessibilityLabel = "Mark selected items as used"
         return item
     }()
 
@@ -193,11 +248,21 @@ final class ItemsViewController: UIViewController {
     private lazy var noResultsBackground = noResultsView.makeCenteredContainer()
 
     private var collectionView: UICollectionView!
+    /// Used / Thrown Away from a row. Nil hides those actions (screenshot
+    /// harness).
+    private let consumptionActions: ItemConsumptionActions?
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item.ID>!
 
-    init(itemRepository: ItemRepository, notificationService: NotificationServiceProtocol) {
+    init(
+        itemRepository: ItemRepository,
+        notificationService: NotificationServiceProtocol,
+        consumptionActions: ItemConsumptionActions? = nil,
+        expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
+    ) {
+        self.consumptionActions = consumptionActions
         self.itemRepository = itemRepository
         self.notificationService = notificationService
+        self.expiryPolicy = expiryPolicy
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -216,6 +281,59 @@ final class ItemsViewController: UIViewController {
         configureDataSource()
         layout()
         emptyStateView.onActionTapped = { [weak self] in self?.onAddItemTapped?() }
+        if let pendingFilter { apply(filter: pendingFilter) }
+        // Undo from the toast restores items while this list may be on screen.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(itemsDidChange), name: .itemsDidChange, object: nil
+        )
+    }
+
+    /// Opens the list narrowed to `filter` (from Home). A status filter
+    /// selects its segment; a date filter shows a chip. Search and the
+    /// category filter are cleared so the list shows what was tapped.
+    func apply(filter: ItemsFilter) {
+        pendingFilter = filter
+        guard isViewLoaded else { return }
+        pendingFilter = nil
+        if collectionView.isEditing { exitSelectionMode() }
+        searchController.isActive = false
+        searchController.searchBar.text = nil
+        selectedCategory = nil
+        switch filter {
+        case .status(let status):
+            dateFilter = nil
+            setStatusFilter(StatusFilter(status: status))
+        case .day, .nextDays:
+            dateFilter = filter
+            setStatusFilter(.all)
+        }
+        updateDateFilterChip()
+        render()
+    }
+
+    private var pendingFilter: ItemsFilter?
+
+    private func setStatusFilter(_ filter: StatusFilter) {
+        selectedStatusFilter = filter
+        statusFilterControl.selectedSegmentIndex = filter.rawValue
+        Self.applyStatusColors(for: filter, to: statusFilterControl.segmentedControl)
+    }
+
+    private func updateDateFilterChip() {
+        dateFilterChip.isHidden = dateFilter == nil
+        dateFilterChip.configuration?.title = dateFilter?.chipTitle()
+        dateFilterChip.accessibilityLabel = dateFilter?.chipAccessibilityLabel()
+    }
+
+    @objc private func clearDateFilter() {
+        dateFilter = nil
+        updateDateFilterChip()
+        render()
+    }
+
+    @objc private func itemsDidChange() {
+        guard viewIfLoaded?.window != nil else { return }
+        Task { await refresh() }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -243,13 +361,35 @@ final class ItemsViewController: UIViewController {
         // the list's full-width separators and grouped background are off.
         config.showsSeparators = false
         config.backgroundColor = .clear
+        // Leading: Used (the common outcome, full swipe allowed). Trailing:
+        // Thrown Away, then Delete at the edge. Swipes always act on the
+        // whole item; Details asks how much.
+        config.leadingSwipeActionsConfigurationProvider = { [weak self] indexPath in
+            guard let self, self.consumptionActions != nil,
+                  let id = self.dataSource.itemIdentifier(for: indexPath) else { return nil }
+            let used = UIContextualAction(style: .normal, title: "Used") { [weak self] _, _, completion in
+                self?.consumeItem(id: id, kind: .used, completion: completion)
+            }
+            used.image = UIImage(systemName: "checkmark.circle")
+            used.backgroundColor = AppTheme.Color.primary
+            return UISwipeActionsConfiguration(actions: [used])
+        }
         config.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
             guard let self, let id = self.dataSource.itemIdentifier(for: indexPath) else { return nil }
             let delete = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, completion in
                 self?.deleteItem(id: id, completion: completion)
             }
             delete.image = UIImage(systemName: "trash")
-            return UISwipeActionsConfiguration(actions: [delete])
+            guard self.consumptionActions != nil else { return UISwipeActionsConfiguration(actions: [delete]) }
+            let thrownAway = UIContextualAction(style: .normal, title: "Thrown Away") { [weak self] _, _, completion in
+                self?.consumeItem(id: id, kind: .discarded, completion: completion)
+            }
+            thrownAway.image = UIImage(systemName: "trash.slash")
+            thrownAway.backgroundColor = AppTheme.Color.expiringSoon
+            // Delete is a mistake-fixer, so a full swipe shouldn't trigger it.
+            let configuration = UISwipeActionsConfiguration(actions: [delete, thrownAway])
+            configuration.performsFirstActionWithFullSwipe = false
+            return configuration
         }
         let layout = UICollectionViewCompositionalLayout.list(using: config)
 
@@ -269,7 +409,10 @@ final class ItemsViewController: UIViewController {
     private func configureDataSource() {
         let registration = UICollectionView.CellRegistration<ItemListCell, Item.ID> { [weak self] cell, _, id in
             guard let item = self?.itemsByID[id] else { return }
-            cell.configure(with: item)
+            cell.configure(
+                with: item, policy: self?.currentPolicy ?? .default,
+                customActions: self?.accessibilityActions(for: item.id) ?? []
+            )
             // The leading selection circle that slides in while the list is
             // editing; it alone signals selection, so the cell keeps its clear
             // background rather than the list's grey selection fill.
@@ -318,6 +461,7 @@ final class ItemsViewController: UIViewController {
     /// and filters — called on refresh, on every search-text change, when a
     /// filter changes, and after a swipe delete.
     private func render() {
+        currentPolicy = expiryPolicy()
         updateFilterMenu()
         updateFilterIndicator()
 
@@ -367,6 +511,43 @@ final class ItemsViewController: UIViewController {
         }
     }
 
+    /// VoiceOver's equivalent of the swipe actions.
+    private func accessibilityActions(for id: Item.ID) -> [UIAccessibilityCustomAction] {
+        var actions: [UIAccessibilityCustomAction] = []
+        if consumptionActions != nil {
+            actions.append(UIAccessibilityCustomAction(name: "Mark as Used") { [weak self] _ in
+                self?.consumeItem(id: id, kind: .used) { _ in }
+                return true
+            })
+            actions.append(UIAccessibilityCustomAction(name: "Mark as Thrown Away") { [weak self] _ in
+                self?.consumeItem(id: id, kind: .discarded) { _ in }
+                return true
+            })
+        }
+        actions.append(UIAccessibilityCustomAction(name: "Delete") { [weak self] _ in
+            self?.deleteItem(id: id) { _ in }
+            return true
+        })
+        return actions
+    }
+
+    private func consumeItem(id: Item.ID, kind: ItemEvent.Kind, completion: @escaping (Bool) -> Void) {
+        guard let consumptionActions, let item = itemsByID[id] else { completion(false); return }
+        Task { @MainActor in
+            do {
+                try await consumptionActions.consume(item, kind: kind)
+                feedbackGenerator.notificationOccurred(.success)
+                allItems.removeAll { $0.id == id }
+                completion(true)
+                render()
+            } catch {
+                feedbackGenerator.notificationOccurred(.error)
+                completion(false)
+                presentError(title: kind == .used ? "Couldn't Mark as Used" : "Couldn't Mark as Thrown Away", error)
+            }
+        }
+    }
+
     private func presentError(title: String, _ error: Error) {
         let alert = UIAlertController(title: title, message: error.localizedDescription, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
@@ -378,7 +559,7 @@ final class ItemsViewController: UIViewController {
     private func filteredItems() -> [Item] {
         let query = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let matching = allItems.filter { item in
-            matchesStatusFilter(item) && matchesSearch(item, query: query) && matchesCategory(item)
+            matchesStatusFilter(item) && matchesDateFilter(item) && matchesSearch(item, query: query) && matchesCategory(item)
         }
         return sorted(matching)
     }
@@ -438,12 +619,16 @@ final class ItemsViewController: UIViewController {
         filterBarButtonItem.image = UIImage(systemName: symbol)
     }
 
+    private func matchesDateFilter(_ item: Item) -> Bool {
+        dateFilter?.matches(item, policy: currentPolicy) ?? true
+    }
+
     private func matchesStatusFilter(_ item: Item) -> Bool {
         switch selectedStatusFilter {
         case .all: return true
-        case .expired: return item.status() == .expired
-        case .expiringSoon: return item.status() == .expiringSoon
-        case .good: return item.status() == .good
+        case .expired: return item.status(policy: currentPolicy) == .expired
+        case .expiringSoon: return item.status(policy: currentPolicy) == .expiringSoon
+        case .good: return item.status(policy: currentPolicy) == .good
         }
     }
 
@@ -487,7 +672,9 @@ final class ItemsViewController: UIViewController {
         // so the selection actions stay up top where they're always tappable.
         // Cancel keeps the trailing edge (its conventional spot); Delete sits
         // just inside it.
-        navigationItem.rightBarButtonItems = [cancelButton, deleteBarButton]
+        navigationItem.rightBarButtonItems = consumptionActions == nil
+            ? [cancelButton, deleteBarButton]
+            : [cancelButton, deleteBarButton, markUsedBarButton]
         collectionView.selectItem(at: indexPath, animated: false, scrollPosition: [])
         updateSelectionUI()
     }
@@ -502,7 +689,7 @@ final class ItemsViewController: UIViewController {
         navigationItem.rightBarButtonItems = nil
         navigationItem.rightBarButtonItem = filterBarButtonItem
         navigationItem.searchController = searchController
-        title = "Items"
+        navigationItem.title = "Items"
         // Restores the status-filter segments' visibility for the item count.
         render()
     }
@@ -527,9 +714,12 @@ final class ItemsViewController: UIViewController {
     private func updateSelectionUI() {
         let selectedCount = collectionView.indexPathsForSelectedItems?.count ?? 0
         let total = dataSource.snapshot().numberOfItems
-        title = selectedCount == 0 ? "Select Items" : "\(selectedCount) Selected"
+        // `navigationItem.title`, not `title`: setting a view controller's
+        // `title` also renames its tab ("1 Selected" under the Items icon).
+        navigationItem.title = selectedCount == 0 ? "Select Items" : "\(selectedCount) Selected"
         selectAllButton.title = (selectedCount == total && total > 0) ? "Deselect All" : "Select All"
         deleteBarButton.isEnabled = selectedCount > 0
+        markUsedBarButton.isEnabled = selectedCount > 0
     }
 
     private func selectedItems() -> [Item] {
@@ -554,6 +744,39 @@ final class ItemsViewController: UIViewController {
         // Anchors the sheet on iPad; harmless on iPhone (the only target).
         sheet.popoverPresentationController?.barButtonItem = deleteBarButton
         present(sheet, animated: true)
+    }
+
+    /// Confirms first, like batch Delete: a batch is easy to trigger by
+    /// accident. One toast with Undo covers the whole batch.
+    @objc private func markSelectedItemsUsed() {
+        let items = selectedItems()
+        guard !items.isEmpty else { return }
+        let title = items.count == 1 ? "Mark Item as Used?" : "Mark \(items.count) Items as Used?"
+        let sheet = UIAlertController(title: title, message: nil, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "Mark as Used", style: .default) { [weak self] _ in
+            self?.performBatchUsed(items)
+        })
+        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        sheet.popoverPresentationController?.barButtonItem = markUsedBarButton
+        present(sheet, animated: true)
+    }
+
+    /// All or nothing: the service puts back any item it already changed if
+    /// one fails, so the list stays as it was and selection mode stays on.
+    private func performBatchUsed(_ items: [Item]) {
+        guard let consumptionActions else { return }
+        Task { @MainActor in
+            do {
+                try await consumptionActions.consume(items, kind: .used)
+                feedbackGenerator.notificationOccurred(.success)
+                let ids = Set(items.map(\.id))
+                allItems.removeAll { ids.contains($0.id) }
+                exitSelectionMode()
+            } catch {
+                feedbackGenerator.notificationOccurred(.error)
+                presentError(title: "Couldn't Mark as Used", error)
+            }
+        }
     }
 
     /// Deletes each selected item through the same path the swipe-to-delete
@@ -615,12 +838,13 @@ private final class ItemListCell: UICollectionViewListCell {
 
     private var row: ItemRowView?
 
-    func configure(with item: Item) {
+    func configure(with item: Item, policy: ExpiryPolicy, customActions: [UIAccessibilityCustomAction]) {
         row?.removeFromSuperview()
         // Keep the card's own look: no list selection fill or separators, just
         // the leading multiselect accessory the list draws while editing.
         backgroundConfiguration = .clear()
-        let row = ItemRowView(item: item)
+        let row = ItemRowView(item: item, policy: policy)
+        row.accessibilityCustomActions = customActions
         // The collection view owns selection (didSelectItemAt); the row is
         // display-only here.
         row.isUserInteractionEnabled = false

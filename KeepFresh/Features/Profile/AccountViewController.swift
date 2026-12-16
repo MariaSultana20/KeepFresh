@@ -1,13 +1,13 @@
 import UIKit
 
-/// Profile: an inset-grouped list in the style of Settings — a centred
+/// Account: an inset-grouped list in the style of Settings — a centred
 /// header (initials avatar, name, email), an Account section whose Name
 /// row opens Edit Profile, Sign Out on its own row, and Delete Account at
 /// the bottom (required in-app by App Store rule 5.1.1(v)). A list instead of
 /// a free-floating stack means it scrolls at large text sizes, rows follow
 /// Dynamic Type, and the screen reads as an iOS account page rather than
 /// a web one.
-final class ProfileViewController: UIViewController {
+final class AccountViewController: UIViewController {
 
     var onSignOutTapped: (() -> Void)?
     var onEditProfileTapped: (() -> Void)?
@@ -49,7 +49,7 @@ final class ProfileViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Profile"
+        title = "Account"
         view.backgroundColor = AppTheme.Color.groupedBackground
         configureTableView()
         headerView.configure(with: viewModel)
@@ -157,7 +157,7 @@ final class ProfileViewController: UIViewController {
 
 // MARK: - UITableViewDataSource
 
-extension ProfileViewController: UITableViewDataSource {
+extension AccountViewController: UITableViewDataSource {
 
     func numberOfSections(in tableView: UITableView) -> Int {
         Section.allCases.count
@@ -244,7 +244,7 @@ extension ProfileViewController: UITableViewDataSource {
 
 // MARK: - UITableViewDelegate
 
-extension ProfileViewController: UITableViewDelegate {
+extension AccountViewController: UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
         Section(rawValue: section) == .account ? headerView : nil

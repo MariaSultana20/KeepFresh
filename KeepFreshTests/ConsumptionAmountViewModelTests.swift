@@ -1,0 +1,86 @@
+import XCTest
+@testable import KeepFresh
+
+@MainActor
+final class ConsumptionAmountViewModelTests: XCTestCase {
+
+    private let us = Locale(identifier: "en_US")
+
+    private func item(_ quantity: Double, _ unit: Item.Unit) -> Item {
+        Item(name: "Thing", category: "Pantry", quantity: quantity, unit: unit, expiryDate: Date())
+    }
+
+    func test_needsAmount() {
+        XCTAssertFalse(ConsumptionAmountViewModel.needsAmount(for: item(1, .piece)))
+        XCTAssertFalse(ConsumptionAmountViewModel.needsAmount(for: item(1, .box)))
+        XCTAssertTrue(ConsumptionAmountViewModel.needsAmount(for: item(6, .piece)))
+        XCTAssertTrue(ConsumptionAmountViewModel.needsAmount(for: item(1, .liter)))
+        XCTAssertTrue(ConsumptionAmountViewModel.needsAmount(for: item(500, .gram)))
+    }
+
+    func test_countUnits_useStepperStartingAtOne() {
+        let viewModel = ConsumptionAmountViewModel(item: item(6, .piece), kind: .used, locale: us)
+        XCTAssertEqual(viewModel.input, .stepper)
+        XCTAssertEqual(viewModel.title, "How many did you use?")
+        XCTAssertEqual(viewModel.validAmount, 1)
+        XCTAssertEqual(viewModel.amountDisplayText, "1 pcs")
+        XCTAssertEqual(viewModel.totalText, "of 6 pcs")
+        XCTAssertEqual(viewModel.shortcuts.map(\.title), ["All"])
+        XCTAssertFalse(viewModel.isAll)
+    }
+
+    func test_stepper_isClampedToQuantity() {
+        let viewModel = ConsumptionAmountViewModel(item: item(3, .pack), kind: .discarded, locale: us)
+        viewModel.setStepperValue(10)
+        XCTAssertEqual(viewModel.validAmount, 3)
+        XCTAssertTrue(viewModel.isAll)
+        viewModel.setStepperValue(0)
+        XCTAssertEqual(viewModel.validAmount, 1)
+        XCTAssertEqual(viewModel.title, "How many did you throw away?")
+    }
+
+    func test_measureUnits_useNumberFieldWithShortcuts() {
+        let viewModel = ConsumptionAmountViewModel(item: item(2, .liter), kind: .used, locale: us)
+        XCTAssertEqual(viewModel.input, .number)
+        XCTAssertEqual(viewModel.title, "How much did you use?")
+        XCTAssertEqual(viewModel.shortcuts.map(\.title), ["¼", "½", "All"])
+
+        viewModel.select(viewModel.shortcuts[1])
+        XCTAssertEqual(viewModel.validAmount, 1)
+        XCTAssertEqual(viewModel.amountText, "1")
+
+        viewModel.select(viewModel.shortcuts[0])
+        XCTAssertEqual(viewModel.amountText, "0.5")
+    }
+
+    func test_numberField_validation() {
+        let viewModel = ConsumptionAmountViewModel(item: item(500, .gram), kind: .used, locale: us)
+
+        viewModel.setAmountText("")
+        XCTAssertNil(viewModel.validAmount)
+        XCTAssertEqual(viewModel.validationMessage, "Enter an amount.")
+
+        viewModel.setAmountText("0")
+        XCTAssertEqual(viewModel.validationMessage, "Enter an amount greater than zero.")
+
+        viewModel.setAmountText("600")
+        XCTAssertEqual(viewModel.validationMessage, "You have 500 g.")
+
+        viewModel.setAmountText("125.5")
+        XCTAssertEqual(viewModel.validAmount, 125.5)
+        XCTAssertNil(viewModel.validationMessage)
+    }
+
+    func test_numberField_parsesLocaleDecimalSeparator() {
+        let german = Locale(identifier: "de_DE")
+        let viewModel = ConsumptionAmountViewModel(item: item(2, .kilogram), kind: .used, locale: german)
+        viewModel.setAmountText("0,25")
+        XCTAssertEqual(viewModel.validAmount, 0.25)
+    }
+
+    func test_lessThanOneUnit_startsAtAll() {
+        let viewModel = ConsumptionAmountViewModel(item: item(0.5, .liter), kind: .used, locale: us)
+        XCTAssertEqual(viewModel.validAmount, 0.5)
+        XCTAssertTrue(viewModel.isAll)
+    }
+}

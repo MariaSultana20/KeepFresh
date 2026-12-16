@@ -8,22 +8,20 @@ import Foundation
 /// duplicate these rules in individual views" rule.
 enum ExpiryStatusCalculator {
 
-    /// Items with this many days or fewer until expiry (inclusive) count as
-    /// "expiring soon" — the spec's fixed 7-day threshold. (Whether this
-    /// becomes user-configurable is still an open decision — see
-    /// implementation-plan.md §11.)
-    static let expiringSoonThresholdDays = 7
-
+    /// Expired = before today; Expiring Soon = today through
+    /// `policy.expiringSoonDays` days ahead (7 unless the user changes it);
+    /// Good = later than that.
     static func status(
         for expiryDate: Date,
         referenceDate: Date = Date(),
+        policy: ExpiryPolicy = .default,
         calendar: Calendar = .current,
         timeZone: TimeZone = .current
     ) -> ExpiryStatus {
         switch daysUntilExpiry(from: expiryDate, referenceDate: referenceDate, calendar: calendar, timeZone: timeZone) {
         case ..<0:
             return .expired
-        case 0...expiringSoonThresholdDays:
+        case 0...max(policy.expiringSoonDays, 0):
             return .expiringSoon
         default:
             return .good
