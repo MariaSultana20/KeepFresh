@@ -77,6 +77,29 @@ final class ReminderPlannerTests: XCTestCase {
         XCTAssertEqual(after.map(\.id), [NotificationScheduling.identifier(for: milk, calendar: calendar())])
     }
 
+    func test_cap_keepsTheSoonest60_plusUpTo4Snoozes() {
+        let now = date(1, 1, 10)
+        // 70 items, one reminder a day from Jan 2 on.
+        let regular = (0..<70).map { offset in
+            item("Item \(offset)", expiring: date(1, 3).addingTimeInterval(Double(offset) * 86_400), daysBefore: 1)
+        }
+        // 6 snoozed items, all far out so only the snooze matters.
+        let snoozed = (0..<6).map { offset -> Item in
+            var snoozedItem = item("Snoozed \(offset)", expiring: date(6, 1), daysBefore: 1)
+            snoozedItem.reminderSnoozedUntil = date(1, 2, 9).addingTimeInterval(Double(offset) * 60)
+            return snoozedItem
+        }
+
+        let planned = plan(regular + snoozed, now: now)
+
+        XCTAssertEqual(planned.count, 64, "iOS keeps at most 64 pending")
+        XCTAssertEqual(planned.filter(\.isSnooze).count, 4)
+        let kept = planned.filter { !$0.isSnooze }
+        XCTAssertEqual(kept.count, 60)
+        XCTAssertEqual(kept.last?.itemIDs, [regular[59].id], "the soonest 60 are kept, the rest wait")
+        XCTAssertEqual(planned.map(\.fireDate), planned.map(\.fireDate).sorted())
+    }
+
     func test_sortedSoonestFirst() {
         let later = item("Later", expiring: date(12, 30))
         let sooner = item("Sooner", expiring: date(12, 25))

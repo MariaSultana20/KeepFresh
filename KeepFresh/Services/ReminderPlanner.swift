@@ -16,6 +16,11 @@ struct PlannedReminder: Equatable {
     let categoryID: String
     let threadID: String
 
+    static let snoozePrefix = "snooze."
+
+    /// A one-off "Remind Tomorrow" reminder rather than a regular one.
+    var isSnooze: Bool { id.hasPrefix(Self.snoozePrefix) }
+
     /// Fingerprint of everything the user would see. Stored with the
     /// scheduled request so a later sync can tell whether it changed. Built
     /// from plain values (not `Hasher`, which is seeded per launch).
@@ -48,17 +53,28 @@ enum ReminderCategory {
 ///   reminder day has gone by gets no reminder, as before).
 /// - Sorted soonest first.
 struct ReminderPlanner {
+    /// iOS keeps at most 64 pending notifications per app and silently
+    /// drops the rest. The plan keeps the soonest regular reminders plus a
+    /// few slots for "Remind Tomorrow" snoozes; later ones are added by
+    /// the next sync as earlier ones fire.
+    static let maxRegularReminders = 60
+    static let maxSnoozedReminders = 4
+
     var calendar: Calendar = .current
 
     func plan(items: [Item], settings: AppSettings, now: Date) -> [PlannedReminder] {
-        items.compactMap { reminder(for: $0, settings: settings, now: now) }
+        let all = items.compactMap { reminder(for: $0, settings: settings, now: now) }
             .sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
+        let snoozed = all.filter(\.isSnooze).prefix(Self.maxSnoozedReminders)
+        let regular = all.filter { !$0.isSnooze }.prefix(Self.maxRegularReminders)
+        return (snoozed + regular).sorted { ($0.fireDate, $0.id) < ($1.fireDate, $1.id) }
     }
 
     private func reminder(for item: Item, settings: AppSettings, now: Date) -> PlannedReminder? {
         if let snoozedUntil = item.reminderSnoozedUntil, snoozedUntil > now {
             return itemReminder(
-                item, id: "snooze.\(item.id.uuidString).\(dayString(snoozedUntil))", fireDate: snoozedUntil
+                item, id: "\(PlannedReminder.snoozePrefix)\(item.id.uuidString).\(dayString(snoozedUntil))",
+                fireDate: snoozedUntil
             )
         }
         guard let fireDate = NotificationScheduling.fireDate(for: item, calendar: calendar, time: settings.reminderTime),

@@ -117,7 +117,8 @@ final class SettingsViewModel {
     private var remindersSection: Section {
         let footer = permissionStatus == .off
             ? "Notifications are off, so you won't get reminders. Tap Notifications to turn them on in the Settings app."
-            : "Reminders arrive at this time on their reminder day."
+            : "Reminders arrive at this time on their reminder day. "
+                + "Only the next \(ReminderPlanner.maxRegularReminders) reminders are scheduled; more are added as days pass."
         return Section(
             id: .reminders,
             header: "Reminders",
