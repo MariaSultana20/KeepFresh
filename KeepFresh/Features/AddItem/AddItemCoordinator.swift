@@ -10,7 +10,8 @@ import UIKit
 /// Presents the real `ItemEditorViewController` in Add mode. Also reusable
 /// for Edit — pass the item to edit as `existingItem` (Item Details does
 /// this for its own Edit action) and, if the caller needs the saved item
-/// back rather than just a dismissal, an `onSaved` closure.
+/// back rather than just a dismissal, an `onSaved` closure. Pass a
+/// `prefill` to open Add with a known product filled in (Buy Again).
 @MainActor
 final class AddItemCoordinator {
 
@@ -19,6 +20,7 @@ final class AddItemCoordinator {
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     private let existingItem: Item?
+    private let prefill: ItemPrefill?
     /// Called after a successful save, once the modal has finished
     /// dismissing. Item Details passes this so it can update its own
     /// displayed fields without a separate re-fetch; AppCoordinator passes
@@ -47,6 +49,7 @@ final class AddItemCoordinator {
         notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
         existingItem: Item? = nil,
+        prefill: ItemPrefill? = nil,
         settings: AppSettings = AppSettings(),
         onSaved: ((Item) -> Void)? = nil
     ) {
@@ -56,6 +59,7 @@ final class AddItemCoordinator {
         self.notificationService = notificationService
         self.productImageService = productImageService
         self.existingItem = existingItem
+        self.prefill = prefill
         self.onSaved = onSaved
     }
 
@@ -63,13 +67,17 @@ final class AddItemCoordinator {
         let viewModel = ItemEditorViewModel(
             itemRepository: itemRepository, notificationService: notificationService,
             productImageService: productImageService, existingItem: existingItem,
-            settings: settings
+            prefill: prefill, settings: settings
         )
         viewModel.onSaved = { [weak self] item in
             self?.finish { self?.onSaved?(item) }
         }
         viewModel.onCancel = { [weak self] in
             self?.finish()
+        }
+        viewModel.onAskMerge = { [weak self, weak viewModel] existing, quantity, unit in
+            guard let self, let viewModel else { return }
+            showMergePrompt(existing: existing, quantity: quantity, unit: unit, viewModel: viewModel)
         }
         let editorViewController = ItemEditorViewController(viewModel: viewModel)
         let navigationController = UINavigationController(rootViewController: editorViewController)
@@ -99,6 +107,31 @@ final class AddItemCoordinator {
             navigationController?.popViewController(animated: true)
         }
         navigationController?.pushViewController(picker, animated: true)
+    }
+
+    /// "You already have Milk expiring Dec 20": add to that batch, keep a
+    /// separate one, or go back to the form. Shown by Save in Add mode
+    /// when the new item matches a batch by name, expiry day and unit.
+    private func showMergePrompt(existing: Item, quantity: Double, unit: Item.Unit, viewModel: ItemEditorViewModel) {
+        let date = ItemsGroup.shortDate(existing.expiryDate)
+        let alert = UIAlertController(
+            title: "You already have \(existing.name) expiring \(date)",
+            message: "Add this to it, or keep it as a separate batch with its own reminder.",
+            preferredStyle: .alert
+        )
+        let amount = "\(Item.formatQuantity(quantity)) \(unit.displayName)"
+        let merge = UIAlertAction(title: "Add \(amount) to It", style: .default) { _ in
+            viewModel.mergePendingSave()
+        }
+        alert.addAction(merge)
+        alert.addAction(UIAlertAction(title: "Keep Separate", style: .default) { _ in
+            viewModel.savePendingSeparately()
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in
+            viewModel.cancelPendingSave()
+        })
+        alert.preferredAction = merge
+        navigationController?.present(alert, animated: true)
     }
 
     /// Single exit path for both Save and Cancel. Dismisses first, runs

@@ -74,6 +74,11 @@ final class ItemEditorViewController: UIViewController {
     /// The in-flight automatic-picture lookup for the preview; replaced on
     /// each Name change so a slow, stale result never wins.
     private var photoPreviewTask: Task<Void, Never>?
+    /// Waits out typing pauses before refreshing the batch hint.
+    private var batchHintTask: Task<Void, Never>?
+    /// VoiceOver hears the hint the first time it appears, not on every
+    /// keystroke that changes the count or date.
+    private var hasAnnouncedBatchHint = false
     private let contentView = UIView()
 
     private let nameField: UITextField = {
@@ -165,6 +170,18 @@ final class ItemEditorViewController: UIViewController {
     }()
 
     private let nameErrorLabel = ItemEditorViewController.makeErrorLabel()
+    /// "You have 2 Milk · next Dec 18" under Name in Add mode, so a second
+    /// purchase is a deliberate new batch. Read-only: tapping does nothing.
+    private let batchHintLabel: UILabel = {
+        let label = UILabel()
+        label.font = AppTheme.Font.caption()
+        label.textColor = AppTheme.Color.textSecondary
+        label.numberOfLines = 0
+        label.adjustsFontForContentSizeCategory = true
+        label.accessibilityIdentifier = "item-batch-hint"
+        label.isHidden = true
+        return label
+    }()
     private let categoryErrorLabel = ItemEditorViewController.makeErrorLabel()
     private let quantityErrorLabel = ItemEditorViewController.makeErrorLabel()
 
@@ -207,6 +224,11 @@ final class ItemEditorViewController: UIViewController {
         syncStepperToQuantityText()
         updateSaveButtonEnabled()
         updateReminderAvailability()
+
+        Task { [weak self] in
+            await self?.viewModel.loadExistingItems()
+            self?.refreshBatchHint()
+        }
     }
 
     override func viewIsAppearing(_ animated: Bool) {
@@ -294,7 +316,7 @@ final class ItemEditorViewController: UIViewController {
             makeSection(
                 header: "Item",
                 rows: [makeRow(nameField, fillsHeight: true), makeRow(categoryRow, fillsHeight: true, horizontalInset: 0)],
-                footer: [nameErrorLabel, categoryErrorLabel]
+                footer: [batchHintLabel, nameErrorLabel, categoryErrorLabel]
             ),
             makeSection(header: "Amount", rows: [makeRow(quantityRow)], footer: [quantityErrorLabel]),
             makeSection(header: "Dates", rows: [
@@ -487,6 +509,7 @@ final class ItemEditorViewController: UIViewController {
         quantityStepper.addTarget(self, action: #selector(quantityStepperChanged), for: .valueChanged)
         quantityField.addTarget(self, action: #selector(syncStepperToQuantityText), for: .editingChanged)
         nameField.addTarget(self, action: #selector(refreshPhotoWell), for: .editingChanged)
+        nameField.addTarget(self, action: #selector(nameChanged), for: .editingChanged)
         reminderControl.addTarget(self, action: #selector(reminderSegmentChanged), for: .valueChanged)
         // Re-tapping the already-selected Custom segment reopens the editor —
         // stock .valueChanged doesn't fire when the selection doesn't change.
@@ -581,7 +604,7 @@ final class ItemEditorViewController: UIViewController {
             // to "on the expiry day" rather than force-indexing with -1.
             reminderDays = 0
         }
-        viewModel.save(
+        viewModel.requestSave(
             name: nameField.text ?? "",
             category: selectedCategory,
             quantity: Double(quantityField.text ?? "") ?? 1,
@@ -600,6 +623,29 @@ final class ItemEditorViewController: UIViewController {
         categoryErrorLabel.isHidden = validation.categoryError == nil
         quantityErrorLabel.text = validation.quantityError
         quantityErrorLabel.isHidden = validation.quantityError == nil
+    }
+
+    // MARK: Batch hint
+
+    /// Refreshes the hint once typing pauses for 300 ms, so it doesn't
+    /// flicker through "Mi", "Mil", "Milk".
+    @objc private func nameChanged() {
+        batchHintTask?.cancel()
+        batchHintTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            self?.refreshBatchHint()
+        }
+    }
+
+    private func refreshBatchHint() {
+        let hint = viewModel.batchHint(forName: nameField.text ?? "")
+        let wasHidden = batchHintLabel.isHidden
+        batchHintLabel.text = hint
+        batchHintLabel.isHidden = hint == nil
+        guard let hint, wasHidden, !hasAnnouncedBatchHint else { return }
+        hasAnnouncedBatchHint = true
+        UIAccessibility.post(notification: .announcement, argument: hint)
     }
 
     // MARK: Photo

@@ -7,15 +7,26 @@ import UIKit
 /// made from Item Details after popping back.
 ///
 /// A diffable data source drives the list so inserts/removals animate. A
-/// leading swipe marks a row Used; a trailing swipe offers Thrown Away and
+/// leading swipe marks a row Used (on a group header: uses the oldest
+/// batch); a trailing swipe offers Thrown Away and
 /// Delete (VoiceOver gets the same as custom actions). Long press stays
 /// reserved for selection mode, so there's no context menu here. Search and a status filter sit above the list,
 /// and a nav-bar filter menu adds category + sort order on top; its icon
 /// fills in when a category/sort filter is active. Each row pushes through to
-/// Item Details.
+/// Item Details. Two or more visible batches with the same name collapse
+/// under one group header (see `ItemGrouping`); tapping it shows them.
 final class ItemsViewController: UIViewController {
 
     private enum Section { case main }
+
+    /// One row of the list: a product's group header (several batches with
+    /// the same `ItemNameKey`), or one item. A group's batches follow its
+    /// header only while it's expanded, so the snapshot stays flat: carried
+    /// rows can be reconfigured and selection works by index path as before.
+    private enum Row: Hashable {
+        case group(nameKey: String)
+        case item(Item.ID)
+    }
 
     private enum StatusFilter: Int, CaseIterable {
         case all, expired, expiringSoon, good
@@ -55,6 +66,14 @@ final class ItemsViewController: UIViewController {
     private enum SortOrder: CaseIterable {
         case expirySoonest, expiryLatest, nameAscending
 
+        var grouping: ItemGrouping.Sort {
+            switch self {
+            case .expirySoonest: return .expirySoonest
+            case .expiryLatest: return .expiryLatest
+            case .nameAscending: return .nameAscending
+            }
+        }
+
         var title: String {
             switch self {
             case .expirySoonest: return "Expiry Date (Soonest)"
@@ -86,6 +105,17 @@ final class ItemsViewController: UIViewController {
     /// Lookup for the cell provider, keyed by the diffable identifier
     /// (`Item.ID`). Holds the currently *visible* items.
     private var itemsByID: [Item.ID: Item] = [:]
+    /// Visible groups by name key, for the group header cells.
+    private var groupsByKey: [String: ItemsGroup] = [:]
+    /// Groups the user opened, by name key. Kept across refreshes so a
+    /// group stays open after returning from Item Details; groups start
+    /// collapsed.
+    private var expandedGroupKeys: Set<String> = []
+    /// The search text, and the groups already opened for it: each group a
+    /// search turns up opens once, so a refresh doesn't reopen one the user
+    /// closed mid-search, but one a filter change brings into view does.
+    private var autoExpandedQuery = ""
+    private var autoExpandedKeys: Set<String> = []
     private var selectedStatusFilter: StatusFilter = .all
     /// A day / next-7-days filter opened from Home, shown as a removable
     /// chip under the status segments. Combines with the other filters.
@@ -251,7 +281,7 @@ final class ItemsViewController: UIViewController {
     /// Used / Thrown Away from a row. Nil hides those actions (screenshot
     /// harness).
     private let consumptionActions: ItemConsumptionActions?
-    private var dataSource: UICollectionViewDiffableDataSource<Section, Item.ID>!
+    private var dataSource: UICollectionViewDiffableDataSource<Section, Row>!
 
     init(
         itemRepository: ItemRepository,
@@ -362,20 +392,29 @@ final class ItemsViewController: UIViewController {
         config.showsSeparators = false
         config.backgroundColor = .clear
         // Leading: Used (the common outcome, full swipe allowed). Trailing:
-        // Thrown Away, then Delete at the edge. Swipes always act on the
-        // whole item; Details asks how much.
+        // Thrown Away, then Delete at the edge. Swipes on an item act on the
+        // whole item (Details asks how much). A group header offers only
+        // Use Oldest, which does ask, since it stands for several batches.
         config.leadingSwipeActionsConfigurationProvider = { [weak self] indexPath in
             guard let self, self.consumptionActions != nil,
-                  let id = self.dataSource.itemIdentifier(for: indexPath) else { return nil }
-            let used = UIContextualAction(style: .normal, title: "Used") { [weak self] _, _, completion in
-                self?.consumeItem(id: id, kind: .used, completion: completion)
+                  let row = self.dataSource.itemIdentifier(for: indexPath) else { return nil }
+            let used: UIContextualAction
+            switch row {
+            case .item(let id):
+                used = UIContextualAction(style: .normal, title: "Used") { [weak self] _, _, completion in
+                    self?.consumeItem(id: id, kind: .used, completion: completion)
+                }
+            case .group(let key):
+                used = UIContextualAction(style: .normal, title: "Use Oldest") { [weak self] _, _, completion in
+                    self?.useOldestBatch(ofGroup: key, completion: completion)
+                }
             }
             used.image = UIImage(systemName: "checkmark.circle")
             used.backgroundColor = AppTheme.Color.primary
             return UISwipeActionsConfiguration(actions: [used])
         }
         config.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
-            guard let self, let id = self.dataSource.itemIdentifier(for: indexPath) else { return nil }
+            guard let self, case .item(let id) = self.dataSource.itemIdentifier(for: indexPath) else { return nil }
             let delete = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, completion in
                 self?.deleteItem(id: id, completion: completion)
             }
@@ -407,20 +446,40 @@ final class ItemsViewController: UIViewController {
     }
 
     private func configureDataSource() {
-        let registration = UICollectionView.CellRegistration<ItemListCell, Item.ID> { [weak self] cell, _, id in
-            guard let item = self?.itemsByID[id] else { return }
-            cell.configure(
-                with: item, policy: self?.currentPolicy ?? .default,
-                customActions: self?.accessibilityActions(for: item.id) ?? []
-            )
-            // The leading selection circle that slides in while the list is
-            // editing; it alone signals selection, so the cell keeps its clear
-            // background rather than the list's grey selection fill.
-            cell.accessories = [.multiselect(displayed: .whenEditing)]
+        let registration = UICollectionView.CellRegistration<ItemListCell, Row> { [weak self] cell, _, row in
+            guard let self else { return }
+            switch row {
+            case .item(let id):
+                guard let item = self.itemsByID[id] else { return }
+                cell.configure(
+                    with: item, policy: self.currentPolicy,
+                    isBatch: self.groupsByKey[ItemNameKey.key(for: item.name)] != nil,
+                    customActions: self.accessibilityActions(for: item.id)
+                )
+                // The leading selection circle that slides in while the list
+                // is editing; it alone signals selection, so the cell keeps its
+                // clear background rather than the list's grey selection fill.
+                cell.accessories = [.multiselect(displayed: .whenEditing)]
+            case .group(let key):
+                guard let group = self.groupsByKey[key] else { return }
+                cell.configure(
+                    with: group, isExpanded: self.expandedGroupKeys.contains(key), policy: self.currentPolicy,
+                    customActions: self.accessibilityActions(forGroup: key)
+                )
+                // Not selectable, so no selection circle; a clear spacer of
+                // the same width keeps the header lined up with the rows
+                // while selecting. The chevron inside the card shows it opens.
+                let spacer = UICellAccessory.CustomViewConfiguration(
+                    customView: UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1)),
+                    placement: .leading(displayed: .whenEditing),
+                    reservedLayoutWidth: .standard
+                )
+                cell.accessories = [.customView(configuration: spacer)]
+            }
         }
-        dataSource = UICollectionViewDiffableDataSource<Section, Item.ID>(collectionView: collectionView) {
-            collectionView, indexPath, id in
-            collectionView.dequeueConfiguredReusableCell(using: registration, for: indexPath, item: id)
+        dataSource = UICollectionViewDiffableDataSource<Section, Row>(collectionView: collectionView) {
+            collectionView, indexPath, row in
+            collectionView.dequeueConfiguredReusableCell(using: registration, for: indexPath, item: row)
         }
     }
 
@@ -468,25 +527,71 @@ final class ItemsViewController: UIViewController {
         guard !allItems.isEmpty else {
             filterContainer.isHidden = true
             collectionView.backgroundView = emptyBackground
-            apply(ids: [])
+            itemsByID = [:]
+            groupsByKey = [:]
+            apply(rows: [])
             return
         }
 
-        filterContainer.isHidden = false
+        // Selection mode hides the filters; expanding a group re-renders
+        // while selecting, so this mustn't bring them back.
+        filterContainer.isHidden = collectionView.isEditing
         let visible = filteredItems()
         itemsByID = Dictionary(visible.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        // Grouping runs after every filter, so a product with one batch left
+        // in view is a plain row.
+        let entries = ItemGrouping.entries(for: visible, sort: selectedSortOrder.grouping)
+        groupsByKey = [:]
+        for case .group(let group) in entries { groupsByKey[group.nameKey] = group }
+        expandGroupsMatchingSearch()
         collectionView.backgroundView = visible.isEmpty ? noResultsBackground : nil
-        apply(ids: visible.map(\.id))
+        apply(rows: rows(for: entries))
     }
 
-    private func apply(ids: [Item.ID]) {
-        var snapshot = NSDiffableDataSourceSnapshot<Section, Item.ID>()
+    private func rows(for entries: [ItemsListEntry]) -> [Row] {
+        entries.flatMap { entry -> [Row] in
+            switch entry {
+            case .single(let item):
+                return [.item(item.id)]
+            case .group(let group):
+                let header = Row.group(nameKey: group.nameKey)
+                guard expandedGroupKeys.contains(group.nameKey) else { return [header] }
+                return [header] + group.batches.map { .item($0.id) }
+            }
+        }
+    }
+
+    /// A search opens the groups it matched, each once per query.
+    private func expandGroupsMatchingSearch() {
+        let query = currentSearchQuery
+        if query != autoExpandedQuery {
+            autoExpandedQuery = query
+            autoExpandedKeys = []
+        }
+        guard !query.isEmpty else { return }
+        let newlyMatched = Set(groupsByKey.keys).subtracting(autoExpandedKeys)
+        expandedGroupKeys.formUnion(newlyMatched)
+        autoExpandedKeys.formUnion(newlyMatched)
+    }
+
+    private func toggleGroup(_ key: String) {
+        if expandedGroupKeys.contains(key) {
+            expandedGroupKeys.remove(key)
+        } else {
+            expandedGroupKeys.insert(key)
+        }
+        render()
+        if collectionView.isEditing { updateSelectionUI() }
+    }
+
+    private func apply(rows: [Row]) {
+        var snapshot = NSDiffableDataSourceSnapshot<Section, Row>()
         snapshot.appendSections([.main])
-        snapshot.appendItems(ids, toSection: .main)
+        snapshot.appendItems(rows, toSection: .main)
         // Re-render any carried-over rows so an edited item (same id, changed
         // fields/status) refreshes instead of showing stale content.
         let current = Set(dataSource.snapshot().itemIdentifiers)
-        let carried = ids.filter { current.contains($0) }
+        let carried = rows.filter { current.contains($0) }
         if !carried.isEmpty { snapshot.reconfigureItems(carried) }
         dataSource.apply(snapshot, animatingDifferences: hasLoadedOnce)
     }
@@ -531,14 +636,48 @@ final class ItemsViewController: UIViewController {
         return actions
     }
 
-    private func consumeItem(id: Item.ID, kind: ItemEvent.Kind, completion: @escaping (Bool) -> Void) {
+    /// VoiceOver's equivalent of the group header's swipe.
+    private func accessibilityActions(forGroup key: String) -> [UIAccessibilityCustomAction] {
+        guard consumptionActions != nil else { return [] }
+        return [UIAccessibilityCustomAction(name: "Use Oldest") { [weak self] _ in
+            self?.useOldestBatch(ofGroup: key) { _ in }
+            return true
+        }]
+    }
+
+    /// Uses the batch the group header shows as "Next": the soonest one the
+    /// current filters let through. Asks how much first, as Details does,
+    /// unless it's a single counted thing.
+    private func useOldestBatch(ofGroup key: String, completion: @escaping (Bool) -> Void) {
+        guard let batch = groupsByKey[key]?.soonest else { completion(false); return }
+        guard ConsumptionAmountViewModel.needsAmount(for: batch) else {
+            consumeItem(id: batch.id, kind: .used, completion: completion)
+            return
+        }
+        let sheet = ConsumptionAmountViewController(
+            viewModel: ConsumptionAmountViewModel(item: batch, kind: .used, showsExpiry: true)
+        ) { [weak self] amount in
+            // By id, so a change made while the sheet was open is respected.
+            self?.consumeItem(id: batch.id, amount: amount, kind: .used) { _ in }
+        }
+        // Closes the swipe now; nothing has been used until Done.
+        completion(true)
+        present(sheet.embeddedInSheet(), animated: true)
+    }
+
+    /// `amount` nil means the whole item.
+    private func consumeItem(
+        id: Item.ID, amount: Double? = nil, kind: ItemEvent.Kind, completion: @escaping (Bool) -> Void
+    ) {
         guard let consumptionActions, let item = itemsByID[id] else { completion(false); return }
         Task { @MainActor in
             do {
-                try await consumptionActions.consume(item, kind: kind)
+                let receipt = try await consumptionActions.consume(item, amount: amount, kind: kind)
                 feedbackGenerator.notificationOccurred(.success)
-                allItems.removeAll { $0.id == id }
                 completion(true)
+                // When some is left, `.itemsDidChange` reloads the new quantity.
+                guard receipt.entries.first?.removedItem ?? true else { return }
+                allItems.removeAll { $0.id == id }
                 render()
             } catch {
                 feedbackGenerator.notificationOccurred(.error)
@@ -556,28 +695,21 @@ final class ItemsViewController: UIViewController {
 
     // MARK: Filtering
 
+    private var currentSearchQuery: String {
+        searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    /// The items every filter lets through; `ItemGrouping` orders them.
     private func filteredItems() -> [Item] {
-        let query = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let matching = allItems.filter { item in
+        let query = currentSearchQuery
+        return allItems.filter { item in
             matchesStatusFilter(item) && matchesDateFilter(item) && matchesSearch(item, query: query) && matchesCategory(item)
         }
-        return sorted(matching)
     }
 
     private func matchesCategory(_ item: Item) -> Bool {
         guard let selectedCategory else { return true }
         return item.category.trimmingCharacters(in: .whitespaces) == selectedCategory
-    }
-
-    private func sorted(_ items: [Item]) -> [Item] {
-        switch selectedSortOrder {
-        case .expirySoonest:
-            return items.sorted { $0.expiryDate < $1.expiryDate }
-        case .expiryLatest:
-            return items.sorted { $0.expiryDate > $1.expiryDate }
-        case .nameAscending:
-            return items.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        }
     }
 
     /// Rebuilds the filter menu's two submenus (Category, Sort By) from the
@@ -654,10 +786,13 @@ final class ItemsViewController: UIViewController {
         guard gesture.state == .began, !collectionView.isEditing else { return }
         let location = gesture.location(in: collectionView)
         guard let indexPath = collectionView.indexPathForItem(at: location) else { return }
-        enterSelectionMode(initialSelection: indexPath)
+        // A group header can't be selected; pressing one still starts the mode.
+        let isItem: Bool
+        if case .item = dataSource.itemIdentifier(for: indexPath) { isItem = true } else { isItem = false }
+        enterSelectionMode(initialSelection: isItem ? indexPath : nil)
     }
 
-    private func enterSelectionMode(initialSelection indexPath: IndexPath) {
+    private func enterSelectionMode(initialSelection indexPath: IndexPath?) {
         guard !collectionView.isEditing else { return }
         impactFeedback.impactOccurred()
         collectionView.isEditing = true
@@ -675,7 +810,9 @@ final class ItemsViewController: UIViewController {
         navigationItem.rightBarButtonItems = consumptionActions == nil
             ? [cancelButton, deleteBarButton]
             : [cancelButton, deleteBarButton, markUsedBarButton]
-        collectionView.selectItem(at: indexPath, animated: false, scrollPosition: [])
+        if let indexPath {
+            collectionView.selectItem(at: indexPath, animated: false, scrollPosition: [])
+        }
         updateSelectionUI()
     }
 
@@ -694,16 +831,22 @@ final class ItemsViewController: UIViewController {
         render()
     }
 
+    /// Select All covers batches inside closed groups too, so it opens
+    /// them first: a selected row should always be visible.
     @objc private func toggleSelectAll() {
-        let total = dataSource.snapshot().numberOfItems
         let selectedCount = collectionView.indexPathsForSelectedItems?.count ?? 0
-        if selectedCount == total {
+        if selectedCount == itemsByID.count {
             for indexPath in collectionView.indexPathsForSelectedItems ?? [] {
                 collectionView.deselectItem(at: indexPath, animated: false)
             }
         } else {
-            for row in 0..<total {
-                collectionView.selectItem(at: IndexPath(item: row, section: 0), animated: false, scrollPosition: [])
+            if !groupsByKey.keys.allSatisfy(expandedGroupKeys.contains) {
+                expandedGroupKeys.formUnion(groupsByKey.keys)
+                render()
+            }
+            for row in dataSource.snapshot().itemIdentifiers {
+                guard case .item = row, let indexPath = dataSource.indexPath(for: row) else { continue }
+                collectionView.selectItem(at: indexPath, animated: false, scrollPosition: [])
             }
         }
         updateSelectionUI()
@@ -713,7 +856,8 @@ final class ItemsViewController: UIViewController {
     /// sync with the current selection.
     private func updateSelectionUI() {
         let selectedCount = collectionView.indexPathsForSelectedItems?.count ?? 0
-        let total = dataSource.snapshot().numberOfItems
+        // Items only: group headers can't be selected.
+        let total = itemsByID.count
         // `navigationItem.title`, not `title`: setting a view controller's
         // `title` also renames its tab ("1 Selected" under the Items icon).
         navigationItem.title = selectedCount == 0 ? "Select Items" : "\(selectedCount) Selected"
@@ -725,7 +869,8 @@ final class ItemsViewController: UIViewController {
     private func selectedItems() -> [Item] {
         let indexPaths = collectionView.indexPathsForSelectedItems ?? []
         return indexPaths.compactMap { indexPath in
-            dataSource.itemIdentifier(for: indexPath).flatMap { itemsByID[$0] }
+            guard case .item(let id) = dataSource.itemIdentifier(for: indexPath) else { return nil }
+            return itemsByID[id]
         }
     }
 
@@ -807,6 +952,15 @@ final class ItemsViewController: UIViewController {
 }
 
 extension ItemsViewController: UICollectionViewDelegate {
+    /// A group header opens or closes instead of being selected, in both
+    /// browsing and selection mode.
+    func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
+        guard case .group(let key) = dataSource.itemIdentifier(for: indexPath) else { return true }
+        // After this selection pass, so the snapshot isn't swapped under it.
+        DispatchQueue.main.async { [weak self] in self?.toggleGroup(key) }
+        return false
+    }
+
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         // In selection mode a tap toggles the row's checkmark; the selection
         // stays put so the user can keep building a multi-item selection.
@@ -815,7 +969,7 @@ extension ItemsViewController: UICollectionViewDelegate {
             return
         }
         collectionView.deselectItem(at: indexPath, animated: true)
-        guard let id = dataSource.itemIdentifier(for: indexPath), let item = itemsByID[id] else { return }
+        guard case .item(let id) = dataSource.itemIdentifier(for: indexPath), let item = itemsByID[id] else { return }
         onItemSelected?(item)
     }
 
@@ -837,25 +991,41 @@ extension ItemsViewController: UISearchResultsUpdating {
 private final class ItemListCell: UICollectionViewListCell {
 
     private var row: ItemRowView?
+    private var isGroupHeader = false
 
-    func configure(with item: Item, policy: ExpiryPolicy, customActions: [UIAccessibilityCustomAction]) {
-        row?.removeFromSuperview()
-        // Keep the card's own look: no list selection fill or separators, just
-        // the leading multiselect accessory the list draws while editing.
-        backgroundConfiguration = .clear()
+    /// `isBatch` indents the card under its group header.
+    func configure(with item: Item, policy: ExpiryPolicy, isBatch: Bool, customActions: [UIAccessibilityCustomAction]) {
         let row = ItemRowView(item: item, policy: policy)
         row.accessibilityCustomActions = customActions
-        // The collection view owns selection (didSelectItemAt); the row is
-        // display-only here.
-        row.isUserInteractionEnabled = false
         // Hide the drill-down chevron while editing — selection, not
         // navigation, is what a tap does in that mode.
         row.showsChevron = !configurationState.isEditing
+        install(row, isGroupHeader: false, indented: isBatch)
+    }
+
+    func configure(
+        with group: ItemsGroup, isExpanded: Bool, policy: ExpiryPolicy, customActions: [UIAccessibilityCustomAction]
+    ) {
+        let row = ItemRowView(group: group, isExpanded: isExpanded, policy: policy)
+        row.accessibilityCustomActions = customActions
+        install(row, isGroupHeader: true, indented: false)
+    }
+
+    private func install(_ row: ItemRowView, isGroupHeader: Bool, indented: Bool) {
+        self.row?.removeFromSuperview()
+        self.isGroupHeader = isGroupHeader
+        // Keep the card's own look: no list selection fill or separators, just
+        // the leading multiselect accessory the list draws while editing.
+        backgroundConfiguration = .clear()
+        // The collection view owns selection (didSelectItemAt); the row is
+        // display-only here.
+        row.isUserInteractionEnabled = false
         row.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(row)
+        let leading = AppTheme.Metrics.screenMargin + (indented ? AppTheme.Spacing.lg : 0)
         NSLayoutConstraint.activate([
             row.topAnchor.constraint(equalTo: contentView.topAnchor),
-            row.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
+            row.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: leading),
             row.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
             row.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -AppTheme.Spacing.sm),
         ])
@@ -867,6 +1037,8 @@ private final class ItemListCell: UICollectionViewListCell {
     /// controller reconfiguring every visible row by hand.
     override func updateConfiguration(using state: UICellConfigurationState) {
         super.updateConfiguration(using: state)
+        // A group header's chevron is its open/close cue, so it stays.
+        guard !isGroupHeader else { return }
         row?.showsChevron = !state.isEditing
         row?.updateSelectionAccessibility(isSelecting: state.isEditing, isSelected: state.isSelected)
     }

@@ -28,6 +28,38 @@ enum ItemPhotoSource: Equatable {
     case library
 }
 
+/// Starting values for Add mode when the user is re-buying something they
+/// know: Buy Again on Item Details (and later the shopping list). Never
+/// carries an expiry date: a new purchase has its own, and a copied one
+/// would silently be wrong.
+struct ItemPrefill: Equatable {
+    var name: String
+    var category: String
+    var unit: Item.Unit
+    var quantity: Double
+    /// The user's own photo, if the source item had one. The automatic
+    /// catalog picture isn't copied: Save looks it up again from the name.
+    var userPhoto: Data?
+
+    /// Buy Again from `item`: same product, same usual amount.
+    init(buyingAgain item: Item) {
+        name = item.name
+        category = item.category
+        unit = item.unit
+        quantity = item.quantity
+        userPhoto = item.hasUserPhoto ? item.imageData : nil
+    }
+}
+
+/// What Save should do with a new item. Add mode asks before creating a
+/// second batch that's indistinguishable from one the user already has.
+enum ItemSaveDecision: Equatable {
+    case save
+    /// `existing` has the same name key, expiry day and unit: offer to add
+    /// the new quantity to it instead.
+    case askMerge(existing: Item)
+}
+
 @MainActor
 final class ItemEditorViewModel {
 
@@ -35,6 +67,8 @@ final class ItemEditorViewModel {
     /// and `notificationIdentifiers` survive into the saved record — every
     /// other field is replaced by whatever the form currently holds.
     private let existingItem: Item?
+    /// Add mode's starting values in place of the blank defaults.
+    private let prefill: ItemPrefill?
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
@@ -48,8 +82,21 @@ final class ItemEditorViewModel {
     /// that photo is the user's own (`Item.hasUserPhoto`).
     @Published private(set) var userPhotoData: Data?
 
+    /// Everything already saved, loaded once in Add mode by
+    /// `loadExistingItems()` so the form can point out other batches of the
+    /// product being typed. Stays empty in Edit mode.
+    private(set) var existingItems: [Item] = []
+
     /// Set by the coordinator; called once `save` succeeds.
     var onSaved: ((Item) -> Void)?
+    /// Set by the coordinator to ask whether to add the new item to
+    /// `existing` (see `ItemSaveDecision`). The coordinator answers with
+    /// `mergePendingSave()`, `savePendingSeparately()` or
+    /// `cancelPendingSave()`. Left nil, Save always creates a new batch.
+    var onAskMerge: ((_ existing: Item, _ quantity: Double, _ unit: Item.Unit) -> Void)?
+    /// The Save waiting on the merge question.
+    private var pendingSave: (quantity: Double, existing: Item, saveSeparately: () -> Void)?
+
     /// Set by the coordinator; called when the user taps Cancel. Routing
     /// cancellation through here (rather than the view controller calling
     /// `dismiss` on itself directly) keeps the coordinator as the single
@@ -79,10 +126,10 @@ final class ItemEditorViewModel {
     /// Initial field values to populate the form with — the existing item's
     /// values in Edit mode, sensible defaults in Add mode (today's date,
     /// 1 piece, the spec's default 7-day reminder).
-    var initialName: String { existingItem?.name ?? "" }
-    var initialCategory: String { existingItem?.category ?? "" }
-    var initialQuantity: Double { existingItem?.quantity ?? 1 }
-    var initialUnit: Item.Unit { existingItem?.unit ?? settings.defaultUnit }
+    var initialName: String { existingItem?.name ?? prefill?.name ?? "" }
+    var initialCategory: String { existingItem?.category ?? prefill?.category ?? "" }
+    var initialQuantity: Double { existingItem?.quantity ?? prefill?.quantity ?? 1 }
+    var initialUnit: Item.Unit { existingItem?.unit ?? prefill?.unit ?? settings.defaultUnit }
     var initialPurchaseDate: Date { existingItem?.purchaseDate ?? Date() }
     var initialExpiryDate: Date { existingItem?.expiryDate ?? Date() }
     var initialNote: String { existingItem?.note ?? "" }
@@ -101,14 +148,52 @@ final class ItemEditorViewModel {
         notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
         existingItem: Item? = nil,
+        prefill: ItemPrefill? = nil,
         settings: AppSettings = AppSettings()
     ) {
         self.settings = settings
+        // Edit mode shows the item as saved; a prefill only seeds Add.
+        self.prefill = existingItem == nil ? prefill : nil
         self.itemRepository = itemRepository
         self.notificationService = notificationService
         self.productImageService = productImageService
         self.existingItem = existingItem
-        self.userPhotoData = existingItem?.hasUserPhoto == true ? existingItem?.imageData : nil
+        if let existingItem {
+            self.userPhotoData = existingItem.hasUserPhoto ? existingItem.imageData : nil
+        } else {
+            self.userPhotoData = self.prefill?.userPhoto
+        }
+    }
+
+    // MARK: Existing batches
+
+    /// Loads the saved items the batch hint compares against. Add mode
+    /// only: an edited item is already one of the batches. A failed load
+    /// isn't shown as an error: the hint is extra help, the form still
+    /// saves, and Save reports any real storage problem.
+    func loadExistingItems() async {
+        guard !isEditing else { return }
+        do {
+            existingItems = try await itemRepository.fetchAll()
+        } catch {
+            existingItems = []
+        }
+    }
+
+    /// A one-line note shown under Name while adding an item the user
+    /// already has: "You have 2 Milk · next Dec 18", or "You already have
+    /// Milk · expires Dec 18" for one batch. Nil in Edit mode, for a blank
+    /// name, or when nothing matches. Matches by `ItemNameKey`, the same
+    /// rule the Items list groups by.
+    func batchHint(forName name: String, calendar: Calendar = .current, locale: Locale = .current) -> String? {
+        guard !isEditing else { return nil }
+        let batches = ItemGrouping.batches(named: name, in: existingItems)
+        guard let soonest = batches.first else { return nil }
+        let date = ItemsGroup.shortDate(soonest.expiryDate, calendar: calendar, locale: locale)
+        if batches.count == 1 {
+            return "You already have \(soonest.name) · expires \(date)"
+        }
+        return "You have \(batches.count) \(soonest.name) · next \(date)"
     }
 
     // MARK: Photo
@@ -202,6 +287,87 @@ final class ItemEditorViewModel {
 
         return result
     }
+
+    // MARK: Merge
+
+    /// `.askMerge` when, in Add mode, a saved item has the same
+    /// `ItemNameKey`, the same expiry day and the same unit: two such
+    /// batches would look identical in the list, so most likely it's more
+    /// of the same purchase. Anything else differs enough to stay separate.
+    func saveDecision(name: String, unit: Item.Unit, expiryDate: Date, calendar: Calendar = .current) -> ItemSaveDecision {
+        guard !isEditing else { return .save }
+        let match = ItemGrouping.batches(named: name, in: existingItems).first {
+            $0.unit == unit && calendar.isDate($0.expiryDate, inSameDayAs: expiryDate)
+        }
+        return match.map { .askMerge(existing: $0) } ?? .save
+    }
+
+    /// Save as the user tapped it: asks through `onAskMerge` first when
+    /// `saveDecision` says so, otherwise saves straight away. Same inputs
+    /// as `save`.
+    func requestSave(
+        name: String,
+        category: String,
+        quantity: Double,
+        unit: Item.Unit,
+        purchaseDate: Date,
+        expiryDate: Date,
+        note: String,
+        reminderDaysBefore: Int
+    ) {
+        let saveSeparately: () -> Void = { [weak self] in
+            guard let self else { return }
+            save(
+                name: name, category: category, quantity: quantity, unit: unit, purchaseDate: purchaseDate,
+                expiryDate: expiryDate, note: note, reminderDaysBefore: reminderDaysBefore
+            )
+        }
+        guard let onAskMerge,
+              case .askMerge(let existing) = saveDecision(name: name, unit: unit, expiryDate: expiryDate)
+        else {
+            saveSeparately()
+            return
+        }
+        pendingSave = (quantity, existing, saveSeparately)
+        onAskMerge(existing, quantity, unit)
+    }
+
+    /// Adds the pending quantity to the existing batch. Its note, photo,
+    /// dates and reminder stay as they are, so its scheduled notification
+    /// is still right and isn't touched.
+    func mergePendingSave() {
+        guard let pending = pendingSave else { return }
+        pendingSave = nil
+        var merged = pending.existing
+        merged.quantity += pending.quantity
+        merged.updatedAt = Date()
+
+        errorMessage = nil
+        isLoading = true
+        Task {
+            defer { isLoading = false }
+            do {
+                try await itemRepository.save(merged)
+                onSaved?(merged)
+            } catch {
+                errorMessage = "Couldn't add to \(merged.name): \(error.localizedDescription)"
+            }
+        }
+    }
+
+    /// Saves the pending item as its own batch after all.
+    func savePendingSeparately() {
+        guard let pending = pendingSave else { return }
+        pendingSave = nil
+        pending.saveSeparately()
+    }
+
+    /// Drops the pending Save; the form stays open as it was.
+    func cancelPendingSave() {
+        pendingSave = nil
+    }
+
+    // MARK: Save
 
     /// Builds the record from the form's current values and persists it.
     /// Callers are expected to have already validated the form — this
