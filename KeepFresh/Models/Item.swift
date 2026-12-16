@@ -47,6 +47,13 @@ struct Item: Identifiable, Equatable, Codable {
     /// saving never replaces it with the catalog match. Removing it clears
     /// this flag and the automatic picture is looked up again.
     var hasUserPhoto: Bool
+    /// When the user opened this item, or nil while it's still sealed.
+    /// `expiryDate` always stays the date printed on the pack; an opened
+    /// item's real deadline is `effectiveExpiryDate`.
+    var openedAt: Date?
+    /// How many days the item keeps once opened ("use within 5 days of
+    /// opening"). Only meaningful together with `openedAt`.
+    var openedShelfLifeDays: Int?
     var createdAt: Date
     var updatedAt: Date
 
@@ -63,6 +70,8 @@ struct Item: Identifiable, Equatable, Codable {
         notificationIdentifiers: [String] = [],
         imageData: Data? = nil,
         hasUserPhoto: Bool = false,
+        openedAt: Date? = nil,
+        openedShelfLifeDays: Int? = nil,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -78,6 +87,8 @@ struct Item: Identifiable, Equatable, Codable {
         self.notificationIdentifiers = notificationIdentifiers
         self.imageData = imageData
         self.hasUserPhoto = hasUserPhoto
+        self.openedAt = openedAt
+        self.openedShelfLifeDays = openedShelfLifeDays
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
@@ -99,6 +110,25 @@ struct Item: Identifiable, Equatable, Codable {
 
     static func formatQuantity(_ value: Double) -> String {
         quantityFormatter.string(from: NSNumber(value: value)) ?? String(value)
+    }
+
+    var isOpened: Bool { openedAt != nil && openedShelfLifeDays != nil }
+
+    /// The date this item must be used by: the printed `expiryDate`, or
+    /// earlier once opened (see `ExpiryStatusCalculator.effectiveExpiry`).
+    /// Status, sorting, filters, stats, grouping and reminders all go by
+    /// this date; `expiryDate` is only shown as "Printed date".
+    func effectiveExpiryDate(calendar: Calendar = .current) -> Date {
+        ExpiryStatusCalculator.effectiveExpiry(
+            printed: expiryDate, openedAt: openedAt, shelfLifeDays: openedShelfLifeDays, calendar: calendar
+        )
+    }
+
+    var effectiveExpiryDate: Date { effectiveExpiryDate() }
+
+    /// True when the opened deadline, not the printed date, is what counts.
+    func isLimitedByOpening(calendar: Calendar = .current) -> Bool {
+        isOpened && effectiveExpiryDate(calendar: calendar) < calendar.startOfDay(for: expiryDate)
     }
 
     /// Convenience wrapper around `ExpiryStatusCalculator` — the calculator

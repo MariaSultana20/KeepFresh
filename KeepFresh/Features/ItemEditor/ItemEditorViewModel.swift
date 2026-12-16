@@ -404,6 +404,10 @@ final class ItemEditorViewModel {
             // Filled in below: the user's own photo, else the automatic one.
             imageData: userPhotoData,
             hasUserPhoto: userPhotoData != nil,
+            // Edit keeps the opened state; changing the printed date only
+            // moves the deadline if the printed date comes first.
+            openedAt: existingItem?.openedAt,
+            openedShelfLifeDays: existingItem?.openedShelfLifeDays,
             createdAt: existingItem?.createdAt ?? Date(),
             updatedAt: Date()
         )

@@ -276,6 +276,37 @@ final class ItemEditorViewModelTests: XCTestCase {
         XCTAssertEqual(stored.count, 1) // updates in place, doesn't duplicate
     }
 
+    func test_editMode_save_keepsOpenedInfo() async throws {
+        let openedAt = Date().addingTimeInterval(-86_400)
+        let existing = Item(
+            name: "Milk", category: "Dairy", expiryDate: expiryDate(daysFromNow: 20),
+            openedAt: openedAt, openedShelfLifeDays: 7
+        )
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(seedItems: [existing]),
+            notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(), existingItem: existing
+        )
+
+        let didSave = expectation(description: "onSaved")
+        var savedItem: Item?
+        viewModel.onSaved = { item in
+            savedItem = item
+            didSave.fulfill()
+        }
+
+        // Editing the printed date keeps the opened info.
+        viewModel.save(
+            name: "Milk", category: "Dairy", quantity: 1, unit: .piece,
+            purchaseDate: Date(), expiryDate: expiryDate(daysFromNow: 25), note: "", reminderDaysBefore: 1
+        )
+        await fulfillment(of: [didSave], timeout: 1)
+
+        let saved = try XCTUnwrap(savedItem)
+        XCTAssertEqual(saved.openedAt, openedAt)
+        XCTAssertEqual(saved.openedShelfLifeDays, 7)
+    }
+
     // MARK: - Product photo
 
     private let stubPhoto = Data([0xFF, 0xD8, 0xFF]) // JPEG header bytes — stand-in photo

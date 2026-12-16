@@ -145,4 +145,58 @@ final class ExpiryStatusCalculatorTests: XCTestCase {
             "Expired 2 days ago"
         )
     }
+
+    // MARK: - effectiveExpiry (opened items)
+
+    func test_effectiveExpiry_notOpened_isPrinted() {
+        let printed = date(2026, 3, 1)
+        XCTAssertEqual(ExpiryStatusCalculator.effectiveExpiry(printed: printed, openedAt: nil, shelfLifeDays: 5, calendar: calendar), printed)
+        XCTAssertEqual(ExpiryStatusCalculator.effectiveExpiry(printed: printed, openedAt: date(2026, 1, 1), shelfLifeDays: nil, calendar: calendar), printed)
+    }
+
+    func test_effectiveExpiry_openedLimitBeforePrinted_usesOpenedLimit() {
+        // Opened Dec 16 mid-afternoon, 5 days → use by Dec 21 (start of day).
+        let effective = ExpiryStatusCalculator.effectiveExpiry(
+            printed: date(2027, 1, 20), openedAt: date(2026, 12, 16, hour: 15), shelfLifeDays: 5, calendar: calendar
+        )
+        XCTAssertEqual(effective, date(2026, 12, 21))
+    }
+
+    func test_effectiveExpiry_openedLimitAfterPrinted_printedWins() {
+        let printed = date(2026, 12, 18)
+        let effective = ExpiryStatusCalculator.effectiveExpiry(
+            printed: printed, openedAt: date(2026, 12, 16), shelfLifeDays: 30, calendar: calendar
+        )
+        XCTAssertEqual(effective, printed)
+    }
+
+    func test_effectiveExpiry_sameDay_printedWins() {
+        let printed = date(2026, 12, 21, hour: 9)
+        let effective = ExpiryStatusCalculator.effectiveExpiry(
+            printed: printed, openedAt: date(2026, 12, 16), shelfLifeDays: 5, calendar: calendar
+        )
+        XCTAssertEqual(effective, printed)
+    }
+
+    func test_effectiveExpiry_usesCalendarTimeZoneForOpenedDay() {
+        // 23:30 UTC on Dec 16 is already Dec 17 in Tokyo, so the limit moves a day.
+        var tokyo = Calendar(identifier: .gregorian)
+        tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let effective = ExpiryStatusCalculator.effectiveExpiry(
+            printed: date(2027, 6, 1), openedAt: date(2026, 12, 16, hour: 23), shelfLifeDays: 2, calendar: tokyo
+        )
+        XCTAssertEqual(tokyo.dateComponents([.year, .month, .day], from: effective), DateComponents(year: 2026, month: 12, day: 19))
+    }
+
+    func test_item_isLimitedByOpening() {
+        let opened = Item(name: "Milk", category: "Dairy", expiryDate: date(2027, 1, 20),
+                          openedAt: date(2026, 12, 16), openedShelfLifeDays: 5)
+        XCTAssertTrue(opened.isOpened)
+        XCTAssertTrue(opened.isLimitedByOpening(calendar: calendar))
+        XCTAssertEqual(opened.effectiveExpiryDate(calendar: calendar), date(2026, 12, 21))
+
+        let sealed = Item(name: "Milk", category: "Dairy", expiryDate: date(2027, 1, 20))
+        XCTAssertFalse(sealed.isOpened)
+        XCTAssertFalse(sealed.isLimitedByOpening(calendar: calendar))
+    }
 }
