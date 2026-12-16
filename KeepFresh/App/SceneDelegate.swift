@@ -48,7 +48,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             eventRepository: eventRepository,
             authService: FirebaseAuthService(),
             notificationService: LocalNotificationService { [settingsStore] in settingsStore.settings.reminderTime },
-            settingsStore: settingsStore
+            settingsStore: settingsStore,
+            notificationResponses: appDelegate.notificationResponseHandler
         )
         appCoordinator = coordinator
         coordinator.start()

@@ -1,6 +1,7 @@
 import FirebaseCore
 import SwiftData
 import UIKit
+import UserNotifications
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -21,6 +22,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         }
     }()
 
+    /// The notification center's delegate. Owned here (not by a scene) so it
+    /// exists before launch finishes: iOS delivers the tap that launched the
+    /// app to whatever delegate is set by then. `SceneDelegate` hands it to
+    /// `AppCoordinator`, which routes the taps.
+    let notificationResponseHandler = NotificationResponseHandler()
+
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -36,6 +43,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // method returns, so "configure before first use" is satisfied by
         // ordering alone; no extra guard needed at the call site.
         FirebaseApp.configure()
+
+        UNUserNotificationCenter.current().delegate = notificationResponseHandler
         return true
     }
 

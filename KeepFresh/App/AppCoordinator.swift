@@ -29,6 +29,8 @@ final class AppCoordinator: NSObject {
     /// return to the foreground, while signed in.
     private let reminderSync: ReminderSyncService
     private var isSignedIn = false
+    /// Turns reminder taps into navigation; nil in demo/screenshot runs.
+    private let notificationResponses: NotificationResponseHandler?
     private static let logger = Logger(subsystem: "com.maria.keepfresh", category: "Reminders")
 
     private var authCoordinator: AuthCoordinator?
@@ -92,9 +94,11 @@ final class AppCoordinator: NSObject {
         authService: AuthServiceProtocol = FirebaseAuthService(),
         notificationService: NotificationServiceProtocol = LocalNotificationService(),
         productImageService: ProductImageServiceProtocol = BundledProductImageService(),
-        settingsStore: SettingsStore
+        settingsStore: SettingsStore,
+        notificationResponses: NotificationResponseHandler? = nil
     ) {
         self.window = window
+        self.notificationResponses = notificationResponses
         let reminderSync = ReminderSyncService(
             itemRepository: itemRepository, notificationService: notificationService, settingsStore: settingsStore
         )
@@ -126,6 +130,7 @@ final class AppCoordinator: NSObject {
         // snapping to Home when a session does exist.
         applyAppearance(settingsStore.settings.appearance)
         observeSettings()
+        notificationResponses?.router = self
         window.rootViewController = launchPlaceholder()
         window.makeKeyAndVisible()
         Task {
@@ -289,6 +294,8 @@ final class AppCoordinator: NSObject {
         self.tabBarController = tabBarController
 
         window.setRootViewController(tabBarController, animated: animated)
+        // A reminder tapped at launch (or during Sign In) opens now.
+        notificationResponses?.routerBecameReady()
     }
 
     /// Presents the Add Item modal over the current tab bar shell. Shared by
@@ -385,5 +392,51 @@ extension UIWindow {
         UIView.transition(with: self, duration: 0.3, options: .transitionCrossDissolve) {
             self.rootViewController = viewController
         }
+    }
+}
+
+// MARK: - Reminder taps
+
+extension AppCoordinator: ReminderRouting {
+
+    var isReadyForReminderRoutes: Bool {
+        isSignedIn && tabBarController != nil
+    }
+
+    func open(_ route: ReminderRoute) {
+        guard let tabBarController else { return }
+        // The tap is a deliberate "show me this", so it wins over a sheet
+        // (Add Item, an editor) left open when the app went to the background.
+        if tabBarController.presentedViewController != nil {
+            tabBarController.dismiss(animated: false)
+            addItemCoordinator = nil
+        }
+        switch route {
+        case .expiringSoon:
+            showItems(filter: .status(.expiringSoon))
+        case .item(let id):
+            Task { await openItem(id: id) }
+        }
+    }
+
+    /// Home tab, back to its root, then the item's Details: the same place
+    /// a tap on Home's row would land.
+    private func openItem(id: UUID) async {
+        let item: Item?
+        do {
+            item = try await itemRepository.item(id: id)
+        } catch {
+            Self.logger.error("Couldn't open reminder item: \(error.localizedDescription, privacy: .public)")
+            toastPresenter.show(message: "Couldn't open this item")
+            return
+        }
+        guard let item else {
+            // Used up or deleted after the reminder was scheduled.
+            toastPresenter.show(message: "This item was removed")
+            return
+        }
+        tabBarController?.selectedIndex = 0
+        (tabBarController?.selectedViewController as? UINavigationController)?.popToRootViewController(animated: false)
+        showItemDetails(for: item)
     }
 }
