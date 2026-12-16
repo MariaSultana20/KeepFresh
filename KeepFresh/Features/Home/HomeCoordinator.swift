@@ -54,12 +54,20 @@ final class HomeCoordinator {
         homeViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }
         homeViewController.onItemSelected = { [weak self] item in self?.showItemDetails(for: item) }
         homeViewController.onShowItems = { [weak self] filter in self?.onShowItems?(filter) }
+        homeViewController.onCalendarTapped = { [weak self] in self?.showCalendar() }
         self.homeViewController = homeViewController
         navigationController.setViewControllers([homeViewController], animated: false)
     }
 
     func update(user: AuthUser) {
         homeViewController?.update(user: user)
+    }
+
+    private func showCalendar() {
+        let viewModel = ExpiryCalendarViewModel(itemRepository: itemRepository, expiryPolicy: expiryPolicy)
+        let calendarViewController = ExpiryCalendarViewController(viewModel: viewModel)
+        calendarViewController.onItemSelected = { [weak self] item in self?.showItemDetails(for: item) }
+        navigationController.pushViewController(calendarViewController, animated: true)
     }
 
     private func showItemDetails(for item: Item) {

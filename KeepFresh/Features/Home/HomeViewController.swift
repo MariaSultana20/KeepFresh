@@ -12,6 +12,8 @@ final class HomeViewController: UIViewController {
 
     var onAddItemTapped: (() -> Void)?
     var onItemSelected: ((Item) -> Void)?
+    /// Opens the Expiry Calendar.
+    var onCalendarTapped: (() -> Void)?
     /// Opens the Items tab narrowed to a status or dates.
     var onShowItems: ((ItemsFilter) -> Void)?
 
@@ -68,8 +70,42 @@ final class HomeViewController: UIViewController {
         title.adjustsFontForContentSizeCategory = true
         title.numberOfLines = 0
         title.accessibilityTraits = .header
-        let header = UIStackView(arrangedSubviews: [title])
+
+        var configuration = UIButton.Configuration.plain()
+        configuration.image = UIImage(systemName: "calendar")
+        // Fixed size: the scaled title already carries the Dynamic Type growth.
+        configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 17)
+        configuration.title = "Calendar"
+        configuration.imagePadding = AppTheme.Spacing.xs
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 0)
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            // Capped so the button stays a secondary control at AX sizes.
+            attributes.font = UIFontMetrics(forTextStyle: .subheadline)
+                .scaledFont(for: .systemFont(ofSize: 15), maximumPointSize: 28)
+            return attributes
+        }
+        let calendarButton = UIButton(configuration: configuration)
+        calendarButton.tintColor = AppTheme.Color.primary
+        calendarButton.accessibilityHint = "Shows every expiry date in a calendar"
+        calendarButton.setContentHuggingPriority(.required, for: .horizontal)
+        calendarButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+        calendarButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        calendarButton.addAction(UIAction { [weak self] _ in self?.onCalendarTapped?() }, for: .touchUpInside)
+
+        let header = UIStackView(arrangedSubviews: [title, calendarButton])
         header.spacing = AppTheme.Spacing.sm
+        // Side by side normally; stacked at accessibility sizes, where the
+        // two don't fit on one line.
+        let updateAxis = { (header: UIStackView) in
+            let isLarge = header.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+            header.axis = isLarge ? .vertical : .horizontal
+            header.alignment = isLarge ? .leading : .center
+        }
+        updateAxis(header)
+        header.registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (header: UIStackView, _: UITraitCollection) in
+            updateAxis(header)
+        }
         return header
     }()
 

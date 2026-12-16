@@ -131,6 +131,9 @@
 		90DC47A47822696125A76CB5 /* HomeUpNextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E85D63FFFB7214E7A3EAB50 /* HomeUpNextTests.swift */; };
 		28F564A59279D6D2D6617B16 /* WeekStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C285AAF34657805691069E8 /* WeekStrip.swift */; };
 		0F42D2B03E993142205BEC84 /* ProgressCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE9E1A8A145D98AA931866C2 /* ProgressCard.swift */; };
+		218FF15288BC37150B08158C /* ExpiryCalendarViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 381E49E9A87464FDCF8379E5 /* ExpiryCalendarViewModel.swift */; };
+		8E17CD47717C6BDD478429EF /* ExpiryCalendarViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A75AC02A4BD62A39829ABB15 /* ExpiryCalendarViewController.swift */; };
+		86482F6A92AA3CCFF9591838 /* ExpiryCalendarViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7D14CA78D781A2ABF3FD5CB /* ExpiryCalendarViewModelTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -274,6 +277,9 @@
 		4E85D63FFFB7214E7A3EAB50 /* HomeUpNextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeUpNextTests.swift; sourceTree = "<group>"; };
 		1C285AAF34657805691069E8 /* WeekStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekStrip.swift; sourceTree = "<group>"; };
 		DE9E1A8A145D98AA931866C2 /* ProgressCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressCard.swift; sourceTree = "<group>"; };
+		381E49E9A87464FDCF8379E5 /* ExpiryCalendarViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryCalendarViewModel.swift; sourceTree = "<group>"; };
+		A75AC02A4BD62A39829ABB15 /* ExpiryCalendarViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryCalendarViewController.swift; sourceTree = "<group>"; };
+		F7D14CA78D781A2ABF3FD5CB /* ExpiryCalendarViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryCalendarViewModelTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -476,6 +482,7 @@
 				943F32770CE7FE5CC6180F5A /* Profile */,
 				22314333509455A94E1F47B5 /* Settings */,
 				CC61D7D577C0026D9C8344FE /* History */,
+				D2B3671B7DF6D747E2EDCE3F /* Calendar */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -547,6 +554,7 @@
 				0951FEEBED61ADEDBE8329AB /* HomeStatsCalculatorTests.swift */,
 				B4467763C42C660BFD79B7B4 /* ItemsFilterTests.swift */,
 				4E85D63FFFB7214E7A3EAB50 /* HomeUpNextTests.swift */,
+				F7D14CA78D781A2ABF3FD5CB /* ExpiryCalendarViewModelTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -615,6 +623,15 @@
 				DE9E1A8A145D98AA931866C2 /* ProgressCard.swift */,
 			);
 			path = Stats;
+			sourceTree = "<group>";
+		};
+		D2B3671B7DF6D747E2EDCE3F /* Calendar */ = {
+			isa = PBXGroup;
+			children = (
+				381E49E9A87464FDCF8379E5 /* ExpiryCalendarViewModel.swift */,
+				A75AC02A4BD62A39829ABB15 /* ExpiryCalendarViewController.swift */,
+			);
+			path = Calendar;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -745,6 +762,7 @@
 				F5082D046324EF7190DEFC4E /* HomeStatsCalculatorTests.swift in Sources */,
 				6D661645A47E3564929F7C14 /* ItemsFilterTests.swift in Sources */,
 				90DC47A47822696125A76CB5 /* HomeUpNextTests.swift in Sources */,
+				86482F6A92AA3CCFF9591838 /* ExpiryCalendarViewModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -847,6 +865,8 @@
 				B353F94327D0AB78C0D340FC /* HomeUpNext.swift in Sources */,
 				28F564A59279D6D2D6617B16 /* WeekStrip.swift in Sources */,
 				0F42D2B03E993142205BEC84 /* ProgressCard.swift in Sources */,
+				218FF15288BC37150B08158C /* ExpiryCalendarViewModel.swift in Sources */,
+				8E17CD47717C6BDD478429EF /* ExpiryCalendarViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
