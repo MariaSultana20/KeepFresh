@@ -784,4 +784,75 @@ final class ItemEditorViewModelTests: XCTestCase {
         )
         XCTAssertEqual(viewModel.initialName, "Milk")
     }
+
+    // MARK: - Already opened
+
+    func test_alreadyOpenedOption_onlyInAddMode() {
+        XCTAssertTrue(makeAddViewModel().showsAlreadyOpenedOption)
+        let item = Item(name: "Milk", category: "Dairy", expiryDate: expiryDate())
+        let editing = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(), existingItem: item
+        )
+        XCTAssertFalse(editing.showsAlreadyOpenedOption)
+    }
+
+    func test_suggestedOpenedDays_remembersThenCatalogThenCategory() {
+        var settings = AppSettings()
+        settings.openedDaysByNameKey[ItemNameKey.key(for: "Oat Milk")] = 4
+        let catalog = ProductCatalog(entries: [
+            ProductCatalog.Entry(id: "ketchup", name: "Ketchup", category: "Pantry", synonyms: [], image: nil, openedDays: 180),
+        ])
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(), settings: settings, catalog: { catalog }
+        )
+        XCTAssertEqual(viewModel.suggestedOpenedDays(name: " oat milk ", category: "Dairy"), 4)
+        XCTAssertEqual(viewModel.suggestedOpenedDays(name: "Ketchup", category: "Pantry"), 180)
+        XCTAssertEqual(viewModel.suggestedOpenedDays(name: "Mystery", category: "Meat & Seafood"), 2)
+    }
+
+    func test_requestSave_alreadyOpened_savesOpenedAndNeverAsksToMerge() async throws {
+        let date = expiryDate(daysFromNow: 20)
+        let existing = milk(expiring: date)
+        let (viewModel, repository) = await mergeScenario(existing: existing)
+        var askedMerge = false
+        viewModel.onAskMerge = { _, _, _ in askedMerge = true }
+        let didSave = expectation(description: "onSaved")
+        var savedItem: Item?
+        viewModel.onSaved = { savedItem = $0; didSave.fulfill() }
+
+        let openedAt = Date()
+        viewModel.requestSave(
+            name: "milk", category: "Dairy", quantity: 1, unit: .liter, purchaseDate: Date(),
+            expiryDate: date, note: "", reminderDaysBefore: 0,
+            opened: .init(openedAt: openedAt, days: 5)
+        )
+        await fulfillment(of: [didSave], timeout: 1)
+
+        XCTAssertFalse(askedMerge)
+        let saved = try XCTUnwrap(savedItem)
+        XCTAssertEqual(saved.openedAt, openedAt)
+        XCTAssertEqual(saved.openedShelfLifeDays, 5)
+        XCTAssertEqual(saved.expiryDate, date, "The printed date is kept")
+        XCTAssertNotEqual(saved.id, existing.id)
+        XCTAssertEqual(saved.notificationIdentifiers, [NotificationScheduling.identifier(for: saved)])
+        XCTAssertLessThan(saved.effectiveExpiryDate, date, "The opened date now sets the deadline")
+        let count = try await repository.fetchAll().count
+        XCTAssertEqual(count, 2)
+    }
+
+    func test_save_withoutOpened_staysSealed() async throws {
+        let viewModel = makeAddViewModel()
+        let didSave = expectation(description: "onSaved")
+        var savedItem: Item?
+        viewModel.onSaved = { savedItem = $0; didSave.fulfill() }
+        viewModel.save(
+            name: "Milk", category: "Dairy", quantity: 1, unit: .liter,
+            purchaseDate: Date(), expiryDate: expiryDate(), note: "", reminderDaysBefore: 0
+        )
+        await fulfillment(of: [didSave], timeout: 1)
+        XCTAssertFalse(try XCTUnwrap(savedItem).isOpened)
+    }
 }
+

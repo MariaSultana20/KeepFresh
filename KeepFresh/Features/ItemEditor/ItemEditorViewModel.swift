@@ -74,6 +74,12 @@ final class ItemEditorViewModel {
     private let productImageService: ProductImageServiceProtocol
     /// Supplies Add mode's defaults (unit, reminder); Edit keeps the item's.
     private let settings: AppSettings
+    private let catalog: () -> ProductCatalog
+    /// Suggestions for the "Already opened?" days; built on first use so
+    /// the catalog only loads if the user turns the switch on.
+    private lazy var openedShelfLife = OpenedShelfLife(
+        rememberedDays: settings.openedDaysByNameKey, catalog: catalog()
+    )
 
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
@@ -149,9 +155,11 @@ final class ItemEditorViewModel {
         productImageService: ProductImageServiceProtocol,
         existingItem: Item? = nil,
         prefill: ItemPrefill? = nil,
-        settings: AppSettings = AppSettings()
+        settings: AppSettings = AppSettings(),
+        catalog: @escaping () -> ProductCatalog = BundledProductImageService.loadBundledCatalog
     ) {
         self.settings = settings
+        self.catalog = catalog
         // Edit mode shows the item as saved; a prefill only seeds Add.
         self.prefill = existingItem == nil ? prefill : nil
         self.itemRepository = itemRepository
@@ -163,6 +171,25 @@ final class ItemEditorViewModel {
         } else {
             self.userPhotoData = self.prefill?.userPhoto
         }
+    }
+
+    // MARK: Already opened
+
+    /// What the "Already opened?" switch adds to a new item.
+    struct OpenedInput: Equatable {
+        var openedAt: Date
+        var days: Int
+    }
+
+    /// Add mode only: an edited item is opened or undone from Details.
+    var showsAlreadyOpenedOption: Bool { !isEditing }
+
+    /// Starting value for "Use within N days" when the switch turns on.
+    func suggestedOpenedDays(name: String, category: String) -> Int {
+        openedShelfLife.suggestedDays(
+            forName: name.trimmingCharacters(in: .whitespacesAndNewlines),
+            category: category.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
     }
 
     // MARK: Existing batches
@@ -316,16 +343,18 @@ final class ItemEditorViewModel {
         purchaseDate: Date,
         expiryDate: Date,
         note: String,
-        reminderDaysBefore: Int
+        reminderDaysBefore: Int,
+        opened: OpenedInput? = nil
     ) {
         let saveSeparately: () -> Void = { [weak self] in
             guard let self else { return }
             save(
                 name: name, category: category, quantity: quantity, unit: unit, purchaseDate: purchaseDate,
-                expiryDate: expiryDate, note: note, reminderDaysBefore: reminderDaysBefore
+                expiryDate: expiryDate, note: note, reminderDaysBefore: reminderDaysBefore, opened: opened
             )
         }
-        guard let onAskMerge,
+        // An opened item runs on its own clock, so it never merges.
+        guard opened == nil, let onAskMerge,
               case .askMerge(let existing) = saveDecision(name: name, unit: unit, expiryDate: expiryDate)
         else {
             saveSeparately()
@@ -383,7 +412,8 @@ final class ItemEditorViewModel {
         purchaseDate: Date,
         expiryDate: Date,
         note: String,
-        reminderDaysBefore: Int
+        reminderDaysBefore: Int,
+        opened: OpenedInput? = nil
     ) {
         errorMessage = nil
         isLoading = true
@@ -408,9 +438,10 @@ final class ItemEditorViewModel {
             imageData: userPhotoData,
             hasUserPhoto: userPhotoData != nil,
             // Edit keeps the opened state; changing the printed date only
-            // moves the deadline if the printed date comes first.
-            openedAt: existingItem?.openedAt,
-            openedShelfLifeDays: existingItem?.openedShelfLifeDays,
+            // moves the deadline if the printed date comes first. Add can
+            // start opened ("Already opened?").
+            openedAt: opened?.openedAt ?? existingItem?.openedAt,
+            openedShelfLifeDays: opened.map { OpenedShelfLife.clamped($0.days) } ?? existingItem?.openedShelfLifeDays,
             createdAt: existingItem?.createdAt ?? Date(),
             updatedAt: Date()
         )
