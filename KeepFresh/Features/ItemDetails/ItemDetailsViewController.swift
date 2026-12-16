@@ -448,8 +448,11 @@ final class ItemDetailsViewController: UIViewController {
         moreButton?.menu = makeMoreMenu()
 
         let status = item.status(policy: expiryPolicy())
-        statusBadge.text = status.label
-        statusBadge.accessibilityLabel = status.label
+        // An opened item says so, with its days left; the colour still
+        // follows the status.
+        let badgeText = OpenedItemText.badge(for: item) ?? status.label
+        statusBadge.text = badgeText
+        statusBadge.accessibilityLabel = badgeText
         statusBadge.backgroundColor = status.softColor
         statusBadge.textColor = status.textColor
 
@@ -464,12 +467,25 @@ final class ItemDetailsViewController: UIViewController {
                 value: ItemDetailsViewController.dateFormatter.string(from: purchaseDate)
             ))
         }
-        let expiryText = ExpiryStatusCalculator.displayText(for: item.expiryDate)
-        rowsStack.addArrangedSubview(DetailRow(
-            icon: "calendar.badge.clock", title: "Expiry Date",
-            value: ItemDetailsViewController.dateFormatter.string(from: item.expiryDate),
-            detail: expiryText, detailColor: status.textColor
-        ))
+        let expiryText = ExpiryStatusCalculator.displayText(for: item.effectiveExpiryDate)
+        if let useBy = OpenedItemText.useBy(for: item) {
+            // Opened: the date that matters first, the printed one under it.
+            rowsStack.addArrangedSubview(DetailRow(
+                icon: "calendar.badge.clock", title: "Use By",
+                value: "\(ItemDetailsViewController.dateFormatter.string(from: useBy.date)) \(useBy.source)",
+                detail: expiryText, detailColor: status.textColor
+            ))
+            rowsStack.addArrangedSubview(DetailRow(
+                icon: "printer", title: "Printed Date",
+                value: ItemDetailsViewController.dateFormatter.string(from: item.expiryDate)
+            ))
+        } else {
+            rowsStack.addArrangedSubview(DetailRow(
+                icon: "calendar.badge.clock", title: "Expiry Date",
+                value: ItemDetailsViewController.dateFormatter.string(from: item.expiryDate),
+                detail: expiryText, detailColor: status.textColor
+            ))
+        }
         rowsStack.addArrangedSubview(DetailRow(icon: "tag", title: "Category", value: item.category))
         if let note = item.note, !note.isEmpty {
             rowsStack.addArrangedSubview(DetailRow(icon: "note.text", title: "Notes", value: note))
