@@ -134,6 +134,8 @@
 		218FF15288BC37150B08158C /* ExpiryCalendarViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 381E49E9A87464FDCF8379E5 /* ExpiryCalendarViewModel.swift */; };
 		8E17CD47717C6BDD478429EF /* ExpiryCalendarViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A75AC02A4BD62A39829ABB15 /* ExpiryCalendarViewController.swift */; };
 		86482F6A92AA3CCFF9591838 /* ExpiryCalendarViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7D14CA78D781A2ABF3FD5CB /* ExpiryCalendarViewModelTests.swift */; };
+		C46EBDFC9840B176DC958AF9 /* ItemGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = D71F3556594B1453CAAD8CF3 /* ItemGrouping.swift */; };
+		B859E144CA1C7DBC208A71F0 /* ItemGroupingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A646043B9A1DF1BF7ABA145 /* ItemGroupingTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -280,6 +282,8 @@
 		381E49E9A87464FDCF8379E5 /* ExpiryCalendarViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryCalendarViewModel.swift; sourceTree = "<group>"; };
 		A75AC02A4BD62A39829ABB15 /* ExpiryCalendarViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryCalendarViewController.swift; sourceTree = "<group>"; };
 		F7D14CA78D781A2ABF3FD5CB /* ExpiryCalendarViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryCalendarViewModelTests.swift; sourceTree = "<group>"; };
+		D71F3556594B1453CAAD8CF3 /* ItemGrouping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemGrouping.swift; sourceTree = "<group>"; };
+		4A646043B9A1DF1BF7ABA145 /* ItemGroupingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemGroupingTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -317,6 +321,7 @@
 				3073DCDDE1CB5DFB4FDD1F6C /* ItemEvent.swift */,
 				3DE21474001BC4027681B397 /* HomeStatsCalculator.swift */,
 				EDCA55A3B73448780BF7ADF2 /* ItemsFilter.swift */,
+				D71F3556594B1453CAAD8CF3 /* ItemGrouping.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -555,6 +560,7 @@
 				B4467763C42C660BFD79B7B4 /* ItemsFilterTests.swift */,
 				4E85D63FFFB7214E7A3EAB50 /* HomeUpNextTests.swift */,
 				F7D14CA78D781A2ABF3FD5CB /* ExpiryCalendarViewModelTests.swift */,
+				4A646043B9A1DF1BF7ABA145 /* ItemGroupingTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -763,6 +769,7 @@
 				6D661645A47E3564929F7C14 /* ItemsFilterTests.swift in Sources */,
 				90DC47A47822696125A76CB5 /* HomeUpNextTests.swift in Sources */,
 				86482F6A92AA3CCFF9591838 /* ExpiryCalendarViewModelTests.swift in Sources */,
+				B859E144CA1C7DBC208A71F0 /* ItemGroupingTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -867,6 +874,7 @@
 				0F42D2B03E993142205BEC84 /* ProgressCard.swift in Sources */,
 				218FF15288BC37150B08158C /* ExpiryCalendarViewModel.swift in Sources */,
 				8E17CD47717C6BDD478429EF /* ExpiryCalendarViewController.swift in Sources */,
+				C46EBDFC9840B176DC958AF9 /* ItemGrouping.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
