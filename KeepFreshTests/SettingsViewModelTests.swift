@@ -116,4 +116,47 @@ final class SettingsViewModelTests: XCTestCase {
         let deleted = try await makeViewModel().deleteAllItems()
         XCTAssertEqual(deleted, 0)
     }
+
+    // MARK: Defaults for new items
+
+    func test_itemsSection_showsCurrentDefaults() {
+        var settings = AppSettings()
+        settings.defaultReminderDaysBefore = 1
+        settings.defaultUnit = .gram
+        let items = makeViewModel(store: InMemorySettingsStore(settings: settings)).sections.first { $0.id == .items }
+        XCTAssertEqual(items?.rows.map(\.value), ["1 Day Before", "Grams (g)"])
+    }
+
+    func test_selectOption_savesDefaultReminder() {
+        let store = InMemorySettingsStore()
+        let viewModel = makeViewModel(store: store)
+        let index = AppSettings.defaultReminderOptions.firstIndex(of: 0)!
+
+        viewModel.selectOption(at: index, for: .defaultReminder)
+
+        XCTAssertEqual(store.settings.defaultReminderDaysBefore, 0)
+        XCTAssertEqual(viewModel.optionList(for: .defaultReminder)?.selectedIndex, index)
+    }
+
+    func test_selectOption_savesDefaultUnit() {
+        let store = InMemorySettingsStore()
+        let viewModel = makeViewModel(store: store)
+        let index = Item.Unit.allCases.firstIndex(of: .liter)!
+
+        viewModel.selectOption(at: index, for: .defaultUnit)
+
+        XCTAssertEqual(store.settings.defaultUnit, .liter)
+    }
+
+    func test_selectOption_ignoresOutOfRangeIndex() {
+        let store = InMemorySettingsStore()
+        makeViewModel(store: store).selectOption(at: 99, for: .defaultUnit)
+        XCTAssertEqual(store.settings, AppSettings())
+    }
+
+    func test_reminderTitles() {
+        XCTAssertEqual(SettingsViewModel.reminderTitle(daysBefore: 0), "On the Day")
+        XCTAssertEqual(SettingsViewModel.reminderTitle(daysBefore: 1), "1 Day Before")
+        XCTAssertEqual(SettingsViewModel.reminderTitle(daysBefore: 14), "14 Days Before")
+    }
 }

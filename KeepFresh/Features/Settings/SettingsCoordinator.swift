@@ -63,6 +63,18 @@ final class SettingsCoordinator: NSObject {
         navigationController.setViewControllers([settingsViewController], animated: false)
     }
 
+    private func showOptionList(for row: SettingsViewModel.RowID) {
+        guard let viewModel = settingsViewController?.viewModel,
+              let list = viewModel.optionList(for: row) else { return }
+        let picker = SettingsOptionListViewController(list: list)
+        picker.onSelect = { [weak viewModel, weak picker] index in
+            viewModel?.selectOption(at: index, for: row)
+            // Re-read so the checkmark reflects what was actually saved.
+            if let updated = viewModel?.optionList(for: row) { picker?.update(list: updated) }
+        }
+        navigationController.pushViewController(picker, animated: true)
+    }
+
     private func handle(_ row: SettingsViewModel.RowID, from sourceView: UIView) {
         switch row {
         case .account:
@@ -77,6 +89,8 @@ final class SettingsCoordinator: NSObject {
         case .rateApp:
             guard let url = config.writeReviewURL else { return }
             UIApplication.shared.open(url)
+        case .defaultReminder, .defaultUnit:
+            showOptionList(for: row)
         case .version, .deleteAllItems:
             // Version is read-only; Delete All confirms and runs on the
             // Settings screen itself, like Delete Account on Account.

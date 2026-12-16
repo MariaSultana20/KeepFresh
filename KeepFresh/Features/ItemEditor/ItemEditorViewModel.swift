@@ -38,6 +38,8 @@ final class ItemEditorViewModel {
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
+    /// Supplies Add mode's defaults (unit, reminder); Edit keeps the item's.
+    private let settings: AppSettings
 
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
@@ -80,11 +82,11 @@ final class ItemEditorViewModel {
     var initialName: String { existingItem?.name ?? "" }
     var initialCategory: String { existingItem?.category ?? "" }
     var initialQuantity: Double { existingItem?.quantity ?? 1 }
-    var initialUnit: Item.Unit { existingItem?.unit ?? .piece }
+    var initialUnit: Item.Unit { existingItem?.unit ?? settings.defaultUnit }
     var initialPurchaseDate: Date { existingItem?.purchaseDate ?? Date() }
     var initialExpiryDate: Date { existingItem?.expiryDate ?? Date() }
     var initialNote: String { existingItem?.note ?? "" }
-    var initialReminderDaysBefore: Int { existingItem?.reminderDaysBefore ?? 7 }
+    var initialReminderDaysBefore: Int { existingItem?.reminderDaysBefore ?? settings.defaultReminderDaysBefore }
 
     /// New items can't be backdated into the past — existing (possibly
     /// already-expired) records keep whatever date they have and can be
@@ -98,8 +100,10 @@ final class ItemEditorViewModel {
         itemRepository: ItemRepository,
         notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
-        existingItem: Item? = nil
+        existingItem: Item? = nil,
+        settings: AppSettings = AppSettings()
     ) {
+        self.settings = settings
         self.itemRepository = itemRepository
         self.notificationService = notificationService
         self.productImageService = productImageService

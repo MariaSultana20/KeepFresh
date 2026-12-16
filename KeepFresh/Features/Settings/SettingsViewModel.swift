@@ -7,11 +7,12 @@ import Foundation
 final class SettingsViewModel {
 
     enum SectionID: Hashable {
-        case account, data, about
+        case account, items, data, about
     }
 
     enum RowID: Hashable {
         case account
+        case defaultReminder, defaultUnit
         case deleteAllItems
         case version, privacyPolicy, contactSupport, rateApp
     }
@@ -90,9 +91,25 @@ final class SettingsViewModel {
     var sections: [Section] {
         [
             Section(id: .account, rows: [Row(id: .account, title: accountTitle, value: accountSubtitle, kind: .account)]),
+            itemsSection,
             dataSection,
             aboutSection,
         ]
+    }
+
+    private var itemsSection: Section {
+        let settings = settingsStore.settings
+        return Section(
+            id: .items,
+            header: "New Items",
+            footer: "Used when you add an item. You can still change them per item.",
+            rows: [
+                Row(id: .defaultReminder, title: "Default Reminder",
+                    value: Self.reminderTitle(daysBefore: settings.defaultReminderDaysBefore), kind: .navigation),
+                Row(id: .defaultUnit, title: "Default Unit",
+                    value: Self.unitTitle(settings.defaultUnit), kind: .navigation),
+            ]
+        )
     }
 
     private var dataSection: Section {
@@ -121,6 +138,77 @@ final class SettingsViewModel {
         let version = infoDictionary["CFBundleShortVersionString"] as? String ?? "–"
         guard let build = infoDictionary["CFBundleVersion"] as? String, !build.isEmpty else { return version }
         return "\(version) (\(build))"
+    }
+
+    // MARK: Option lists
+
+    /// A "pick one" screen pushed from a navigation row.
+    struct OptionList: Equatable {
+        let title: String
+        let footer: String?
+        let options: [String]
+        let selectedIndex: Int?
+    }
+
+    /// The pick-one list behind `row`, or nil when the row doesn't open one.
+    func optionList(for row: RowID) -> OptionList? {
+        let settings = settingsStore.settings
+        switch row {
+        case .defaultReminder:
+            let options = AppSettings.defaultReminderOptions
+            return OptionList(
+                title: "Default Reminder",
+                footer: "When new items remind you, at your reminder time.",
+                options: options.map { Self.reminderTitle(daysBefore: $0) },
+                selectedIndex: options.firstIndex(of: settings.defaultReminderDaysBefore)
+            )
+        case .defaultUnit:
+            let units = Item.Unit.allCases
+            return OptionList(
+                title: "Default Unit",
+                footer: nil,
+                options: units.map(Self.unitTitle),
+                selectedIndex: units.firstIndex(of: settings.defaultUnit)
+            )
+        default:
+            return nil
+        }
+    }
+
+    /// Saves the option picked on `row`'s list. Out-of-range indexes are ignored.
+    func selectOption(at index: Int, for row: RowID) {
+        switch row {
+        case .defaultReminder:
+            let options = AppSettings.defaultReminderOptions
+            guard options.indices.contains(index) else { return }
+            settingsStore.update { $0.defaultReminderDaysBefore = options[index] }
+        case .defaultUnit:
+            let units = Item.Unit.allCases
+            guard units.indices.contains(index) else { return }
+            settingsStore.update { $0.defaultUnit = units[index] }
+        default:
+            return
+        }
+    }
+
+    static func reminderTitle(daysBefore days: Int) -> String {
+        switch days {
+        case 0: "On the Day"
+        case 1: "1 Day Before"
+        default: "\(days) Days Before"
+        }
+    }
+
+    static func unitTitle(_ unit: Item.Unit) -> String {
+        switch unit {
+        case .piece: "Pieces (pcs)"
+        case .gram: "Grams (g)"
+        case .kilogram: "Kilograms (kg)"
+        case .milliliter: "Milliliters (mL)"
+        case .liter: "Liters (L)"
+        case .pack: "Packs"
+        case .box: "Boxes"
+        }
     }
 
     // MARK: Delete All Items

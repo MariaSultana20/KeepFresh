@@ -201,7 +201,8 @@ final class AppCoordinator: NSObject {
         let coordinator = AddItemCoordinator(
             presentingViewController: tabBarController,
             itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService
+            productImageService: productImageService,
+            settings: settingsStore.settings
         ) { [weak self] item in
             self?.showItemDetails(for: item)
         }

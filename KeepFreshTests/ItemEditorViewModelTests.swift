@@ -495,5 +495,31 @@ final class ItemEditorViewModelTests: XCTestCase {
         XCTAssertNil(empty)
         XCTAssertEqual(imageService.requestedNames, ["Oat Milk"])
     }
-}
 
+    // MARK: Defaults from Settings
+
+    func test_addMode_usesDefaultsFromSettings() {
+        var settings = AppSettings()
+        settings.defaultUnit = .kilogram
+        settings.defaultReminderDaysBefore = 3
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(), settings: settings
+        )
+        XCTAssertEqual(viewModel.initialUnit, .kilogram)
+        XCTAssertEqual(viewModel.initialReminderDaysBefore, 3)
+    }
+
+    func test_editMode_keepsItemValuesOverSettings() {
+        var settings = AppSettings()
+        settings.defaultUnit = .kilogram
+        settings.defaultReminderDaysBefore = 3
+        let item = Item(name: "Milk", category: "Dairy", unit: .liter, expiryDate: Date(), reminderDaysBefore: 1)
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(), existingItem: item, settings: settings
+        )
+        XCTAssertEqual(viewModel.initialUnit, .liter)
+        XCTAssertEqual(viewModel.initialReminderDaysBefore, 1)
+    }
+}
