@@ -13,8 +13,8 @@ final class ToastPresenter {
 
     /// Where toasts go; usually the window.
     weak var hostView: UIView?
-    /// The view toasts sit above, usually the tab bar. When it's missing or
-    /// hidden, toasts sit above the safe area instead.
+    /// The view toasts sit above, usually the tab bar. When it's missing,
+    /// hidden or outside the host view, toasts sit above the safe area.
     var anchorView: () -> UIView? = { nil }
 
     private(set) weak var currentToast: ToastView?
@@ -41,7 +41,9 @@ final class ToastPresenter {
         hostView.addSubview(toast)
 
         let bottom: NSLayoutConstraint
-        if let anchor = anchorView(), !anchor.isHidden, anchor.window === hostView.window {
+        // `isDescendant(of:)`, not comparing `.window`: the host is usually
+        // the window itself, whose own `window` property is nil.
+        if let anchor = anchorView(), !anchor.isHidden, anchor.isDescendant(of: hostView) {
             bottom = toast.bottomAnchor.constraint(equalTo: anchor.topAnchor, constant: -AppTheme.Spacing.sm)
         } else {
             bottom = toast.bottomAnchor.constraint(
