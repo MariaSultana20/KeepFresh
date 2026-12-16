@@ -63,6 +63,16 @@ final class AppCoordinator: NSObject {
         toastPresenter: toastPresenter
     )
 
+    /// Mark as Opened / Undo Opened on Item Details. Suggestions come from
+    /// what the user picked before, then the bundled catalog.
+    private lazy var openingActions = ItemOpeningActions(
+        service: ItemOpeningService(
+            itemRepository: itemRepository, notificationService: notificationService,
+            settingsStore: settingsStore, catalog: BundledProductImageService.loadBundledCatalog()
+        ),
+        toastPresenter: toastPresenter
+    )
+
     /// Every screen that shows a status reads the window from Settings
     /// through this when it renders.
     private var expiryPolicy: ExpiryPolicyProvider {
@@ -174,7 +184,7 @@ final class AppCoordinator: NSObject {
             itemRepository: itemRepository, eventRepository: eventRepository,
             settingsStore: settingsStore, notificationService: notificationService,
             productImageService: productImageService, consumptionActions: consumptionActions,
-            expiryPolicy: expiryPolicy
+            openingActions: openingActions, expiryPolicy: expiryPolicy
         )
         homeCoordinator.onAddItemTapped = { [weak self] in self?.presentAddItem() }
         // Home's shortcuts jump to the Items tab (index 1 in the tab order
@@ -189,7 +199,7 @@ final class AppCoordinator: NSObject {
             navigationController: itemsNavigationController,
             itemRepository: itemRepository, notificationService: notificationService,
             productImageService: productImageService, consumptionActions: consumptionActions,
-            expiryPolicy: expiryPolicy
+            openingActions: openingActions, expiryPolicy: expiryPolicy
         )
         itemsCoordinator.onAddItemTapped = { [weak self] in self?.presentAddItem() }
         itemsCoordinator.start()
@@ -204,7 +214,7 @@ final class AppCoordinator: NSObject {
             navigationController: notificationsNavigationController,
             itemRepository: itemRepository, notificationService: notificationService,
             productImageService: productImageService, consumptionActions: consumptionActions,
-            expiryPolicy: expiryPolicy
+            openingActions: openingActions, expiryPolicy: expiryPolicy
         )
         notificationsCoordinator.start()
         self.notificationsCoordinator = notificationsCoordinator
@@ -289,7 +299,7 @@ final class AppCoordinator: NSObject {
         let detailsViewController = ItemDetailsViewController(
             item: item, itemRepository: itemRepository, notificationService: notificationService,
             productImageService: productImageService, consumptionActions: consumptionActions,
-            expiryPolicy: expiryPolicy
+            openingActions: openingActions, expiryPolicy: expiryPolicy
         )
         navigationController.pushViewController(detailsViewController, animated: true)
     }

@@ -9,6 +9,11 @@ import Foundation
 struct OpenedShelfLife {
     /// Range the steppers allow.
     static let range = 1...365
+
+    /// `days` pulled into `range`.
+    static func clamped(_ days: Int) -> Int {
+        min(max(days, range.lowerBound), range.upperBound)
+    }
     /// Used when neither the user, the catalog nor the category has a figure.
     static let fallbackDays = 7
 
@@ -24,7 +29,7 @@ struct OpenedShelfLife {
         let days = rememberedDays[ItemNameKey.key(for: name)]
             ?? catalog.match(name)?.openedDays
             ?? Self.categoryDefault(for: category)
-        return min(max(days, Self.range.lowerBound), Self.range.upperBound)
+        return Self.clamped(days)
     }
 
     func suggestedDays(for item: Item) -> Int {

@@ -16,6 +16,7 @@ final class ItemsCoordinator {
     private let productImageService: ProductImageServiceProtocol
     private let expiryPolicy: ExpiryPolicyProvider
     private let consumptionActions: ItemConsumptionActions
+    private let openingActions: ItemOpeningActions?
     private weak var itemsViewController: ItemsViewController?
 
     init(
@@ -23,9 +24,11 @@ final class ItemsCoordinator {
         itemRepository: ItemRepository, notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
         consumptionActions: ItemConsumptionActions,
+        openingActions: ItemOpeningActions? = nil,
         expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
         self.consumptionActions = consumptionActions
+        self.openingActions = openingActions
         self.expiryPolicy = expiryPolicy
         self.navigationController = navigationController
         self.itemRepository = itemRepository
@@ -57,7 +60,7 @@ final class ItemsCoordinator {
         let detailsViewController = ItemDetailsViewController(
             item: item, itemRepository: itemRepository, notificationService: notificationService,
             productImageService: productImageService, consumptionActions: consumptionActions,
-            expiryPolicy: expiryPolicy
+            openingActions: openingActions, expiryPolicy: expiryPolicy
         )
         navigationController.pushViewController(detailsViewController, animated: true)
     }

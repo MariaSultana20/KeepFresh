@@ -27,6 +27,8 @@ final class ItemDetailsViewController: UIViewController {
     private let expiryPolicy: ExpiryPolicyProvider
     private let productImageService: ProductImageServiceProtocol
     private let consumptionActions: ItemConsumptionActions
+    /// Mark as Opened / Undo Opened; nil hides both (previews, tests).
+    private let openingActions: ItemOpeningActions?
     private let feedbackGenerator = UINotificationFeedbackGenerator()
     /// Retained only while the Edit modal is on screen — released via
     /// `onFinished` once it dismisses. Without this the coordinator
@@ -128,6 +130,30 @@ final class ItemDetailsViewController: UIViewController {
         return stack
     }()
 
+    /// "Mark as Opened", right under the photo; hidden once the item is
+    /// opened (Undo Opened lives in the `…` menu).
+    private lazy var markOpenedButton: UIButton = {
+        var configuration = UIButton.Configuration.gray()
+        configuration.title = "Mark as Opened"
+        configuration.image = UIImage(systemName: "seal")
+        configuration.imagePadding = AppTheme.Spacing.sm
+        configuration.baseForegroundColor = AppTheme.Color.primary
+        configuration.cornerStyle = .large
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = AppTheme.Font.headline()
+            return attributes
+        }
+        let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in
+            self?.markOpenedTapped()
+        })
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        button.accessibilityIdentifier = "details.markOpened"
+        return button
+    }()
+
+    private var moreButton: UIBarButtonItem?
+
     private lazy var usedButton: PrimaryButton = {
         let button = PrimaryButton(style: .primary)
         button.configuration?.title = "Used"
@@ -174,9 +200,11 @@ final class ItemDetailsViewController: UIViewController {
         notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
         consumptionActions: ItemConsumptionActions,
+        openingActions: ItemOpeningActions? = nil,
         expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
         self.consumptionActions = consumptionActions
+        self.openingActions = openingActions
         self.expiryPolicy = expiryPolicy
         self.item = item
         self.itemRepository = itemRepository
@@ -250,9 +278,10 @@ final class ItemDetailsViewController: UIViewController {
         actionsStack.axis = .vertical
         actionsStack.spacing = AppTheme.Spacing.md
 
-        let contentStack = UIStackView(arrangedSubviews: [iconWell, headerStack, rowsStack, otherBatchesSection, actionsStack])
+        let contentStack = UIStackView(arrangedSubviews: [iconWell, markOpenedButton, headerStack, rowsStack, otherBatchesSection, actionsStack])
         contentStack.axis = .vertical
         contentStack.spacing = AppTheme.Spacing.xl
+        contentStack.setCustomSpacing(AppTheme.Spacing.md, after: iconWell)
         contentStack.setCustomSpacing(AppTheme.Spacing.xxl, after: rowsStack)
         contentStack.setCustomSpacing(AppTheme.Spacing.xxl, after: otherBatchesSection)
         contentStack.translatesAutoresizingMaskIntoConstraints = false
@@ -377,7 +406,7 @@ final class ItemDetailsViewController: UIViewController {
         let details = ItemDetailsViewController(
             item: batch, itemRepository: itemRepository, notificationService: notificationService,
             productImageService: productImageService, consumptionActions: consumptionActions,
-            expiryPolicy: expiryPolicy
+            openingActions: openingActions, expiryPolicy: expiryPolicy
         )
         guard let navigationController else { return }
         var stack = navigationController.viewControllers
@@ -415,6 +444,8 @@ final class ItemDetailsViewController: UIViewController {
         photoButton.accessibilityValue = item.hasUserPhoto
             ? "Your photo" : (item.imageData != nil ? "Automatic picture" : "No photo")
         photoButton.menu = makePhotoMenu()
+        markOpenedButton.isHidden = openingActions == nil || item.isOpened
+        moreButton?.menu = makeMoreMenu()
 
         let status = item.status(policy: expiryPolicy())
         statusBadge.text = status.label
@@ -516,21 +547,95 @@ final class ItemDetailsViewController: UIViewController {
     private func configureNavigationItems() {
         let edit = UIBarButtonItem(title: "Edit", style: .plain, target: self, action: #selector(editTapped))
         edit.accessibilityIdentifier = "details.edit"
+        let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: makeMoreMenu())
+        more.accessibilityLabel = "More"
+        more.accessibilityIdentifier = "details.more"
+        moreButton = more
+        // Rightmost first: the menu at the edge, Edit beside it.
+        navigationItem.rightBarButtonItems = [more, edit]
+    }
+
+    /// Rebuilt whenever the item changes: it offers Mark as Opened or
+    /// Undo Opened depending on the item's state.
+    private func makeMoreMenu() -> UIMenu {
         let delete = UIAction(title: "Delete Item", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
             self?.deleteTapped()
         }
         let buyAgain = UIAction(title: "Buy Again", image: UIImage(systemName: "cart.badge.plus")) { [weak self] _ in
             self?.buyAgainTapped()
         }
-        let menu = UIMenu(children: [
-            UIMenu(options: .displayInline, children: [buyAgain]),
+        var opening: [UIMenuElement] = []
+        if openingActions != nil {
+            if item.isOpened {
+                opening.append(UIAction(title: "Undo Opened", image: UIImage(systemName: "arrow.uturn.backward")) { [weak self] _ in
+                    self?.undoOpenedTapped()
+                })
+            } else {
+                opening.append(UIAction(title: "Mark as Opened", image: UIImage(systemName: "seal")) { [weak self] _ in
+                    self?.markOpenedTapped()
+                })
+            }
+        }
+        return UIMenu(children: [
+            UIMenu(options: .displayInline, children: opening + [buyAgain]),
             UIMenu(options: .displayInline, children: [delete]),
         ])
-        let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: menu)
-        more.accessibilityLabel = "More"
-        more.accessibilityIdentifier = "details.more"
-        // Rightmost first: the menu at the edge, Edit beside it.
-        navigationItem.rightBarButtonItems = [more, edit]
+    }
+
+    // MARK: Opened
+
+    private func markOpenedTapped() {
+        guard let openingActions else { return }
+        let viewModel = MarkOpenedViewModel(item: item, suggestedDays: openingActions.suggestedDays(for: item))
+        let sheet = MarkOpenedViewController(viewModel: viewModel) { [weak self] choice in
+            Task { await self?.performOpen(days: choice.days, on: choice.openedDate) }
+        }
+        present(sheet.embeddedInSheet(), animated: true)
+    }
+
+    @MainActor
+    private func performOpen(days: Int, on date: Date) async {
+        guard let openingActions else { return }
+        setActionsEnabled(false)
+        defer { setActionsEnabled(true) }
+        do {
+            try await openingActions.open(item, days: days, on: date)
+            feedbackGenerator.notificationOccurred(.success)
+            await reloadItem()
+        } catch {
+            showOpeningError(title: "Couldn't Mark as Opened", error: error)
+        }
+    }
+
+    private func undoOpenedTapped() {
+        guard let openingActions else { return }
+        Task { @MainActor in
+            setActionsEnabled(false)
+            defer { setActionsEnabled(true) }
+            do {
+                item = try await openingActions.clearOpened(item)
+                refreshDisplayedFields()
+            } catch {
+                showOpeningError(title: "Couldn't Undo Opened", error: error)
+            }
+        }
+    }
+
+    /// Re-reads the item after a save so the screen shows what's stored.
+    /// A failed read leaves the old values until the next visit; the save
+    /// itself succeeded and its toast says so.
+    @MainActor
+    private func reloadItem() async {
+        guard let stored = try? await itemRepository.item(id: item.id) else { return }
+        item = stored
+        refreshDisplayedFields()
+    }
+
+    private func showOpeningError(title: String, error: Error) {
+        feedbackGenerator.notificationOccurred(.error)
+        let alert = UIAlertController(title: title, message: error.localizedDescription, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
     }
 
     @objc private func usedTapped() {
@@ -586,6 +691,7 @@ final class ItemDetailsViewController: UIViewController {
     private func setActionsEnabled(_ enabled: Bool) {
         usedButton.isEnabled = enabled
         thrownAwayButton.isEnabled = enabled
+        markOpenedButton.isEnabled = enabled
         navigationItem.rightBarButtonItems?.forEach { $0.isEnabled = enabled }
     }
 
