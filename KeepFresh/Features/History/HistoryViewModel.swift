@@ -1,8 +1,8 @@
 import Foundation
 
 /// Settings › Data › History: every Used / Thrown Away record, newest
-/// first, grouped by month. UIKit-free; the view controller renders
-/// `sections` and forwards deletes.
+/// first, grouped by month. Insights opens it narrowed to one day.
+/// UIKit-free; the view controller renders `sections` and forwards deletes.
 @MainActor
 final class HistoryViewModel {
 
@@ -29,6 +29,8 @@ final class HistoryViewModel {
 
     private let repository: ItemEventRepository
     private let calendar: Calendar
+    /// Start of the day to show, or nil for the whole history.
+    let day: Date?
     private let monthFormatter: DateFormatter
     private let dayFormatter: DateFormatter
 
@@ -37,9 +39,10 @@ final class HistoryViewModel {
 
     var isEmpty: Bool { sections.isEmpty }
 
-    init(repository: ItemEventRepository, calendar: Calendar = .current, locale: Locale = .current) {
+    init(repository: ItemEventRepository, day: Date? = nil, calendar: Calendar = .current, locale: Locale = .current) {
         self.repository = repository
         self.calendar = calendar
+        self.day = day.map { calendar.startOfDay(for: $0) }
         monthFormatter = DateFormatter()
         monthFormatter.calendar = calendar
         monthFormatter.timeZone = calendar.timeZone
@@ -50,12 +53,40 @@ final class HistoryViewModel {
         dayFormatter.timeZone = calendar.timeZone
         dayFormatter.locale = locale
         dayFormatter.setLocalizedDateFormatFromTemplate("MMMd")
+        titleFormatter = DateFormatter()
+        titleFormatter.calendar = calendar
+        titleFormatter.timeZone = calendar.timeZone
+        titleFormatter.locale = locale
+        titleFormatter.setLocalizedDateFormatFromTemplate("MMMMd")
+    }
+
+    private let titleFormatter: DateFormatter
+
+    /// "History", or "December 9" for one day.
+    var title: String {
+        guard let day else { return "History" }
+        return titleFormatter.string(from: day)
+    }
+
+    /// Shown when the list is empty.
+    var emptyStateTitle: String {
+        guard let day else { return Self.emptyTitle }
+        return "Nothing marked on \(titleFormatter.string(from: day))"
+    }
+
+    var emptyStateMessage: String? {
+        day == nil ? Self.emptyMessage : nil
     }
 
     func load() async throws {
-        let events = try await repository.allEvents()
+        let events = try await repository.events(in: dayInterval)
         sections = makeSections(events)
         hasLoaded = true
+    }
+
+    private var dayInterval: DateInterval? {
+        guard let day else { return nil }
+        return calendar.dateInterval(of: .day, for: day)
     }
 
     /// Removes one record. Only the history changes; items are untouched.

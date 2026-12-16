@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 
 /// Owns the Home tab's navigation stack within the signed-in tab bar shell.
@@ -10,6 +11,8 @@ final class HomeCoordinator {
 
     /// Bubbled up so AppCoordinator can switch to Items with a filter.
     var onShowItems: ((ItemsFilter) -> Void)?
+    /// Insights' "Change Reminder": AppCoordinator opens Settings › Default Reminder.
+    var onChangeReminder: (() -> Void)?
 
     private let navigationController: UINavigationController
     private let itemRepository: ItemRepository
@@ -55,6 +58,7 @@ final class HomeCoordinator {
         homeViewController.onItemSelected = { [weak self] item in self?.showItemDetails(for: item) }
         homeViewController.onShowItems = { [weak self] filter in self?.onShowItems?(filter) }
         homeViewController.onCalendarTapped = { [weak self] in self?.showCalendar() }
+        homeViewController.onInsightsTapped = { [weak self] in self?.showInsights() }
         self.homeViewController = homeViewController
         navigationController.setViewControllers([homeViewController], animated: false)
     }
@@ -68,6 +72,24 @@ final class HomeCoordinator {
         let calendarViewController = ExpiryCalendarViewController(viewModel: viewModel)
         calendarViewController.onItemSelected = { [weak self] item in self?.showItemDetails(for: item) }
         navigationController.pushViewController(calendarViewController, animated: true)
+    }
+
+    private func showInsights() {
+        let view = InsightsView(
+            viewModel: InsightsViewModel(repository: eventRepository),
+            onSelectDay: { [weak self] day in self?.showHistory(day: day) },
+            onChangeReminder: { [weak self] in self?.onChangeReminder?() },
+            onShowHistory: { [weak self] in self?.showHistory(day: nil) }
+        )
+        let hostingController = UIHostingController(rootView: view)
+        hostingController.title = "Insights"
+        hostingController.navigationItem.largeTitleDisplayMode = .never
+        navigationController.pushViewController(hostingController, animated: true)
+    }
+
+    private func showHistory(day: Date?) {
+        let viewModel = HistoryViewModel(repository: eventRepository, day: day)
+        navigationController.pushViewController(HistoryViewController(viewModel: viewModel), animated: true)
     }
 
     private func showItemDetails(for item: Item) {

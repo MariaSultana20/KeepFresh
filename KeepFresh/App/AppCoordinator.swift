@@ -180,6 +180,7 @@ final class AppCoordinator: NSObject {
         // Home's shortcuts jump to the Items tab (index 1 in the tab order
         // below). AppCoordinator owns the tab bar, so the switch lives here.
         homeCoordinator.onShowItems = { [weak self] filter in self?.showItems(filter: filter) }
+        homeCoordinator.onChangeReminder = { [weak self] in self?.showDefaultReminderSetting() }
         homeCoordinator.start()
         self.homeCoordinator = homeCoordinator
 
@@ -255,6 +256,12 @@ final class AppCoordinator: NSObject {
     private func showItems(filter: ItemsFilter) {
         tabBarController?.selectedIndex = 1
         itemsCoordinator?.show(filter: filter)
+    }
+
+    /// Switches to the Settings tab on the Default Reminder list (from Insights).
+    private func showDefaultReminderSetting() {
+        tabBarController?.selectedIndex = 4
+        settingsCoordinator?.showDefaultReminder()
     }
 
     private func presentAddItem() {

@@ -69,6 +69,14 @@ final class SettingsCoordinator: NSObject {
         navigationController.setViewControllers([settingsViewController], animated: false)
     }
 
+    /// Opens Settings › Default Reminder from elsewhere in the app, on top
+    /// of the Settings list.
+    func showDefaultReminder() {
+        guard let settingsViewController else { return }
+        navigationController.popToViewController(settingsViewController, animated: false)
+        showOptionList(for: .defaultReminder)
+    }
+
     private func handleNotificationsRow() {
         guard let viewModel = settingsViewController?.viewModel else { return }
         switch viewModel.notificationsAction {

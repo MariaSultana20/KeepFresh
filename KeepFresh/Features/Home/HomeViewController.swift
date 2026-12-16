@@ -14,6 +14,8 @@ final class HomeViewController: UIViewController {
     var onItemSelected: ((Item) -> Void)?
     /// Opens the Expiry Calendar.
     var onCalendarTapped: (() -> Void)?
+    /// The Progress card body was tapped.
+    var onInsightsTapped: (() -> Void)?
     /// Opens the Items tab narrowed to a status or dates.
     var onShowItems: ((ItemsFilter) -> Void)?
 
@@ -325,7 +327,8 @@ final class HomeViewController: UIViewController {
     private func makeProgressCard(_ progress: PeriodProgress, hasAnyEvents: Bool) -> ProgressCard {
         ProgressCard(
             progress: progress, hasAnyEvents: hasAnyEvents,
-            onPeriodChange: { [weak self] period in self?.setProgressPeriod(period) }
+            onPeriodChange: { [weak self] period in self?.setProgressPeriod(period) },
+            onOpen: { [weak self] in self?.onInsightsTapped?() }
         )
     }
 
