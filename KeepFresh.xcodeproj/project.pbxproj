@@ -103,6 +103,8 @@
 		94FC704F9D30F5E24EE66651 /* ItemEventRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26F4D1B6E86E3DF34593D007 /* ItemEventRepositoryTests.swift */; };
 		56DB57D1D3E79E898CA81683 /* ItemConsumptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C2E42A8A1296054F97C826C /* ItemConsumptionService.swift */; };
 		0BD88AE1BC48942B66305E34 /* ItemConsumptionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */; };
+		E78657119D7E847B2875B595 /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4323B07980024A5EF313CC4A /* ToastView.swift */; };
+		49D538C45271B289590898DB /* ToastPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71FFEE6DFE4B384422139691 /* ToastPresenter.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -218,6 +220,8 @@
 		26F4D1B6E86E3DF34593D007 /* ItemEventRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEventRepositoryTests.swift; sourceTree = "<group>"; };
 		3C2E42A8A1296054F97C826C /* ItemConsumptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemConsumptionService.swift; sourceTree = "<group>"; };
 		C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemConsumptionServiceTests.swift; sourceTree = "<group>"; };
+		4323B07980024A5EF313CC4A /* ToastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastView.swift; sourceTree = "<group>"; };
+		71FFEE6DFE4B384422139691 /* ToastPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastPresenter.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -317,6 +321,8 @@
 				6489E53875A6D8AACB55D653 /* ItemRowView.swift */,
 				7D8832FCEB06CE5E30884605 /* KeyboardAvoidingScrollHelper.swift */,
 				094C9E00179E423A9946BFC9 /* InsetLabel.swift */,
+				4323B07980024A5EF313CC4A /* ToastView.swift */,
+				71FFEE6DFE4B384422139691 /* ToastPresenter.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -711,6 +717,8 @@
 				DA8209EE056CADA72C1A4C2F /* ItemEventRepository.swift in Sources */,
 				0598EE7949C7728A745C9A4F /* ItemEventEntity.swift in Sources */,
 				56DB57D1D3E79E898CA81683 /* ItemConsumptionService.swift in Sources */,
+				E78657119D7E847B2875B595 /* ToastView.swift in Sources */,
+				49D538C45271B289590898DB /* ToastPresenter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

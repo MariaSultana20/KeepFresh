@@ -94,7 +94,11 @@ struct Item: Identifiable, Equatable, Codable {
     /// fractional values up to two places, locale-aware. One definition so
     /// the row and Item Details can't disagree on how a quantity reads.
     var formattedQuantity: String {
-        Item.quantityFormatter.string(from: NSNumber(value: quantity)) ?? String(quantity)
+        Item.formatQuantity(quantity)
+    }
+
+    static func formatQuantity(_ value: Double) -> String {
+        quantityFormatter.string(from: NSNumber(value: value)) ?? String(value)
     }
 
     /// Convenience wrapper around `ExpiryStatusCalculator` — the calculator

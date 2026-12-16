@@ -19,6 +19,22 @@ struct ConsumptionReceipt: Equatable {
     let entries: [Entry]
 }
 
+extension ConsumptionReceipt {
+    /// Toast text: "Milk marked as used", "2 pcs of Eggs thrown away",
+    /// "3 items marked as used".
+    var confirmationMessage: String {
+        let verb = kind == .used ? "marked as used" : "thrown away"
+        guard entries.count == 1, let entry = entries.first else {
+            return "\(entries.count) items \(verb)"
+        }
+        let name = entry.original.name
+        if entry.removedItem {
+            return "\(name) \(verb)"
+        }
+        return "\(Item.formatQuantity(entry.amount)) \(entry.original.unit.displayName) of \(name) \(verb)"
+    }
+}
+
 enum ConsumptionError: LocalizedError, Equatable {
     case invalidAmount
     /// The item was edited, used again or deleted after the action.

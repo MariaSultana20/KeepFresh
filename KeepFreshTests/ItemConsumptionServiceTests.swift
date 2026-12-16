@@ -228,6 +228,28 @@ final class ItemConsumptionServiceTests: XCTestCase {
         }
     }
 
+    // MARK: Messages
+
+    func test_confirmationMessage() async throws {
+        let milk = makeItem("Milk")
+        let eggs = makeItem("Eggs", quantity: 6)
+        let juice = makeItem("Juice", quantity: 1, unit: .liter)
+        func entry(_ item: Item, _ amount: Double, removed: Bool) -> ConsumptionReceipt.Entry {
+            .init(original: item, amount: amount, eventID: UUID(), resultingUpdatedAt: removed ? nil : clock)
+        }
+
+        XCTAssertEqual(ConsumptionReceipt(kind: .used, entries: [entry(milk, 1, removed: true)]).confirmationMessage,
+                       "Milk marked as used")
+        XCTAssertEqual(ConsumptionReceipt(kind: .discarded, entries: [entry(milk, 1, removed: true)]).confirmationMessage,
+                       "Milk thrown away")
+        XCTAssertEqual(ConsumptionReceipt(kind: .used, entries: [entry(eggs, 2, removed: false)]).confirmationMessage,
+                       "2 pcs of Eggs marked as used")
+        XCTAssertEqual(ConsumptionReceipt(kind: .used, entries: [entry(juice, 0.25, removed: false)]).confirmationMessage,
+                       "\(Item.formatQuantity(0.25)) L of Juice marked as used")
+        XCTAssertEqual(ConsumptionReceipt(kind: .used, entries: [entry(milk, 1, removed: true), entry(eggs, 6, removed: true)])
+                       .confirmationMessage, "2 items marked as used")
+    }
+
     // MARK: Failures
 
     func test_deleteFails_keepsReminderAndRecordsNothing() async throws {

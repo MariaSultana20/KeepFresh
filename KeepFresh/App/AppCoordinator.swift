@@ -51,6 +51,10 @@ final class AppCoordinator: NSObject {
     /// as the coordinator.
     private var settingsObservation: Task<Void, Never>?
 
+    /// Shows Used / Thrown Away confirmations (with Undo) above the tab
+    /// bar, on the window, so they outlive the screen that triggered them.
+    private let toastPresenter = ToastPresenter()
+
     /// Every screen that shows a status reads the window from Settings
     /// through this when it renders.
     private var expiryPolicy: ExpiryPolicyProvider {
@@ -74,6 +78,8 @@ final class AppCoordinator: NSObject {
         self.productImageService = productImageService
         self.settingsStore = settingsStore
         super.init()
+        toastPresenter.hostView = window
+        toastPresenter.anchorView = { [weak self] in self?.tabBarController?.tabBar }
     }
 
     func start() {
@@ -128,6 +134,7 @@ final class AppCoordinator: NSObject {
     }
 
     private func showAuthFlow() {
+        toastPresenter.dismissCurrent(animated: false)
         homeCoordinator = nil
         itemsCoordinator = nil
         notificationsCoordinator = nil
