@@ -134,3 +134,7 @@ Newest entries at the bottom. Long-lived context lives in `CLAUDE.md`, `docs/STA
 ### 2026-12-15 — Commit working tree
 - `da35fd9` fix (Name row deselect) · `17720cf` chore (demo route in `SceneDelegate`) · `67b7613` docs (`CLAUDE.md`, `docs/DECISIONS.md`, `docs/STATUS.md`, `progress.md`, `.claude/settings.json`) on `feat/profile-redesign`. Not pushed.
 - Left untracked: `docs/media/keepfresh-demo.mp4` (4 MB, public repo).
+
+### 2026-12-16 — Phase D: same-name batches (`feat/same-name-batches`)
+- `fee66fb` ItemGrouping · `bcbeda5` grouped Items list · `d0c8008` batch hint while typing a name · `f952faa` add-to-existing or keep-separate on save · `73e586a` Other Batches + Buy Again on Item Details · `9c34691` Use Oldest swipe + VoiceOver action on group rows · `c8b693b` second milk batch in demo data · `9c9874c` merged `main` in.
+- All six Phase D sub-tasks done; unit tests pass on the merged branch. Branch pushed to `origin/feat/same-name-batches`; no PR yet.
