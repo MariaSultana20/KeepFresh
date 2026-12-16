@@ -707,4 +707,50 @@ final class ItemEditorViewModelTests: XCTestCase {
         let stored = try await repository.fetchAll()
         XCTAssertEqual(stored.count, 2)
     }
+
+    // MARK: Prefill (Buy Again)
+
+    func test_buyAgainPrefill_copiesTheProductButNeverTheExpiry() {
+        var source = Item(
+            name: "Oat Milk", category: "Dairy", quantity: 2, unit: .liter,
+            purchaseDate: day(11, 1), expiryDate: day(11, 20), note: "Top shelf", reminderDaysBefore: 3
+        )
+        source.imageData = Data([1, 2, 3])
+        source.hasUserPhoto = true
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(), prefill: ItemPrefill(buyingAgain: source)
+        )
+
+        XCTAssertFalse(viewModel.isEditing)
+        XCTAssertEqual(viewModel.initialName, "Oat Milk")
+        XCTAssertEqual(viewModel.initialCategory, "Dairy")
+        XCTAssertEqual(viewModel.initialQuantity, 2)
+        XCTAssertEqual(viewModel.initialUnit, .liter)
+        XCTAssertEqual(viewModel.userPhotoData, Data([1, 2, 3]))
+        // A new purchase: today's dates, empty note, the usual reminder.
+        XCTAssertTrue(Calendar.current.isDateInToday(viewModel.initialExpiryDate))
+        XCTAssertTrue(Calendar.current.isDateInToday(viewModel.initialPurchaseDate))
+        XCTAssertEqual(viewModel.initialNote, "")
+        XCTAssertEqual(viewModel.initialReminderDaysBefore, AppSettings().defaultReminderDaysBefore)
+    }
+
+    func test_buyAgainPrefill_skipsTheAutomaticPicture() {
+        var source = milk(expiring: day(11, 20))
+        source.imageData = Data([9])
+        source.hasUserPhoto = false
+        XCTAssertNil(ItemPrefill(buyingAgain: source).userPhoto)
+    }
+
+    func test_prefill_isIgnoredInEditMode() {
+        let existing = milk(expiring: day(12, 20))
+        var other = milk(expiring: day(12, 25))
+        other.name = "Bread"
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(), existingItem: existing,
+            prefill: ItemPrefill(buyingAgain: other)
+        )
+        XCTAssertEqual(viewModel.initialName, "Milk")
+    }
 }

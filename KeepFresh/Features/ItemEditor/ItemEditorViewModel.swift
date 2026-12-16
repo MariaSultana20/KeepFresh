@@ -28,6 +28,29 @@ enum ItemPhotoSource: Equatable {
     case library
 }
 
+/// Starting values for Add mode when the user is re-buying something they
+/// know: Buy Again on Item Details (and later the shopping list). Never
+/// carries an expiry date: a new purchase has its own, and a copied one
+/// would silently be wrong.
+struct ItemPrefill: Equatable {
+    var name: String
+    var category: String
+    var unit: Item.Unit
+    var quantity: Double
+    /// The user's own photo, if the source item had one. The automatic
+    /// catalog picture isn't copied: Save looks it up again from the name.
+    var userPhoto: Data?
+
+    /// Buy Again from `item`: same product, same usual amount.
+    init(buyingAgain item: Item) {
+        name = item.name
+        category = item.category
+        unit = item.unit
+        quantity = item.quantity
+        userPhoto = item.hasUserPhoto ? item.imageData : nil
+    }
+}
+
 /// What Save should do with a new item. Add mode asks before creating a
 /// second batch that's indistinguishable from one the user already has.
 enum ItemSaveDecision: Equatable {
@@ -44,6 +67,8 @@ final class ItemEditorViewModel {
     /// and `notificationIdentifiers` survive into the saved record — every
     /// other field is replaced by whatever the form currently holds.
     private let existingItem: Item?
+    /// Add mode's starting values in place of the blank defaults.
+    private let prefill: ItemPrefill?
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
@@ -101,10 +126,10 @@ final class ItemEditorViewModel {
     /// Initial field values to populate the form with — the existing item's
     /// values in Edit mode, sensible defaults in Add mode (today's date,
     /// 1 piece, the spec's default 7-day reminder).
-    var initialName: String { existingItem?.name ?? "" }
-    var initialCategory: String { existingItem?.category ?? "" }
-    var initialQuantity: Double { existingItem?.quantity ?? 1 }
-    var initialUnit: Item.Unit { existingItem?.unit ?? settings.defaultUnit }
+    var initialName: String { existingItem?.name ?? prefill?.name ?? "" }
+    var initialCategory: String { existingItem?.category ?? prefill?.category ?? "" }
+    var initialQuantity: Double { existingItem?.quantity ?? prefill?.quantity ?? 1 }
+    var initialUnit: Item.Unit { existingItem?.unit ?? prefill?.unit ?? settings.defaultUnit }
     var initialPurchaseDate: Date { existingItem?.purchaseDate ?? Date() }
     var initialExpiryDate: Date { existingItem?.expiryDate ?? Date() }
     var initialNote: String { existingItem?.note ?? "" }
@@ -123,14 +148,21 @@ final class ItemEditorViewModel {
         notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
         existingItem: Item? = nil,
+        prefill: ItemPrefill? = nil,
         settings: AppSettings = AppSettings()
     ) {
         self.settings = settings
+        // Edit mode shows the item as saved; a prefill only seeds Add.
+        self.prefill = existingItem == nil ? prefill : nil
         self.itemRepository = itemRepository
         self.notificationService = notificationService
         self.productImageService = productImageService
         self.existingItem = existingItem
-        self.userPhotoData = existingItem?.hasUserPhoto == true ? existingItem?.imageData : nil
+        if let existingItem {
+            self.userPhotoData = existingItem.hasUserPhoto ? existingItem.imageData : nil
+        } else {
+            self.userPhotoData = self.prefill?.userPhoto
+        }
     }
 
     // MARK: Existing batches

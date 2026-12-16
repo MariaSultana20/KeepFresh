@@ -14,6 +14,11 @@ import UIKit
 /// Tapping the picture opens the same photo menu as the editor (Take Photo,
 /// Choose from Library, Remove Photo). Changes here save straight away;
 /// Remove asks first, since it discards the user's own photo.
+///
+/// When the user has other batches of the same product (`ItemGrouping`),
+/// an Other Batches section lists them; tapping one swaps this screen for
+/// that batch. Buy Again in the `…` menu opens Add with the product filled
+/// in but never its expiry date.
 final class ItemDetailsViewController: UIViewController {
 
     private var item: Item
@@ -28,6 +33,9 @@ final class ItemDetailsViewController: UIViewController {
     /// deallocates before the user can ever tap Save (see
     /// `AddItemCoordinator.onFinished`).
     private var editCoordinator: AddItemCoordinator?
+    /// Retained while Buy Again's Add modal is on screen, like `editCoordinator`.
+    private var buyAgainCoordinator: AddItemCoordinator?
+    private var siblingsTask: Task<Void, Never>?
     private let photoPicker = ItemPhotoPicker()
     private var photoUpdater: ItemPhotoUpdater {
         ItemPhotoUpdater(itemRepository: itemRepository, productImageService: productImageService)
@@ -107,6 +115,16 @@ final class ItemDetailsViewController: UIViewController {
         let stack = UIStackView()
         stack.axis = .vertical
         stack.spacing = 16
+        return stack
+    }()
+
+    /// "Other Batches" header plus a card of rows; hidden when this is the
+    /// only batch.
+    private let otherBatchesSection: UIStackView = {
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.spacing = AppTheme.Spacing.sm
+        stack.isHidden = true
         return stack
     }()
 
@@ -232,10 +250,11 @@ final class ItemDetailsViewController: UIViewController {
         actionsStack.axis = .vertical
         actionsStack.spacing = AppTheme.Spacing.md
 
-        let contentStack = UIStackView(arrangedSubviews: [iconWell, headerStack, rowsStack, actionsStack])
+        let contentStack = UIStackView(arrangedSubviews: [iconWell, headerStack, rowsStack, otherBatchesSection, actionsStack])
         contentStack.axis = .vertical
         contentStack.spacing = AppTheme.Spacing.xl
         contentStack.setCustomSpacing(AppTheme.Spacing.xxl, after: rowsStack)
+        contentStack.setCustomSpacing(AppTheme.Spacing.xxl, after: otherBatchesSection)
         contentStack.translatesAutoresizingMaskIntoConstraints = false
 
         let scrollView = UIScrollView()
@@ -273,16 +292,98 @@ final class ItemDetailsViewController: UIViewController {
         // Settings may have changed the Expiring Soon window while this
         // screen sat in another tab's stack.
         refreshDisplayedFields()
+        reloadOtherBatches()
     }
 
     /// Undo from the toast can restore this item's quantity while it's on
     /// screen; re-read it so the screen matches what's stored.
     @objc private func itemsDidChange() {
         Task { @MainActor in
+            // A sibling may have been used up or restored too.
+            reloadOtherBatches()
             guard let stored = try? await itemRepository.item(id: item.id), stored != item else { return }
             item = stored
             refreshDisplayedFields()
         }
+    }
+
+    // MARK: Other batches
+
+    /// Re-reads the other batches of this product. A failed read just
+    /// hides the section: it's a shortcut, and the Items list shows the
+    /// same batches.
+    private func reloadOtherBatches() {
+        siblingsTask?.cancel()
+        siblingsTask = Task { [weak self] in
+            guard let self else { return }
+            let all: [Item]
+            do {
+                all = try await itemRepository.fetchAll()
+            } catch {
+                all = []
+            }
+            guard !Task.isCancelled else { return }
+            showOtherBatches(ItemGrouping.siblings(of: item, in: all))
+        }
+    }
+
+    private func showOtherBatches(_ siblings: [Item]) {
+        otherBatchesSection.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        otherBatchesSection.isHidden = siblings.isEmpty
+        guard !siblings.isEmpty else { return }
+
+        let header = UILabel()
+        header.text = "Other Batches"
+        header.font = AppTheme.Font.headline()
+        header.textColor = AppTheme.Color.textPrimary
+        header.adjustsFontForContentSizeCategory = true
+        header.accessibilityTraits = .header
+        otherBatchesSection.addArrangedSubview(header)
+
+        let card = UIStackView()
+        card.axis = .vertical
+        AppTheme.applyCardStyle(to: card)
+        let policy = expiryPolicy()
+        for (index, sibling) in siblings.enumerated() {
+            if index > 0 {
+                let separator = UIView()
+                separator.backgroundColor = AppTheme.Color.separator
+                separator.heightAnchor.constraint(equalToConstant: 1 / max(1, traitCollection.displayScale)).isActive = true
+                card.addArrangedSubview(Self.inset(separator, leading: AppTheme.Spacing.lg))
+            }
+            let row = BatchRow(item: sibling, policy: policy, dateText: Self.dateFormatter.string(from: sibling.expiryDate))
+            row.addAction(UIAction { [weak self] _ in self?.showBatch(sibling) }, for: .touchUpInside)
+            card.addArrangedSubview(row)
+        }
+        otherBatchesSection.addArrangedSubview(card)
+    }
+
+    private static func inset(_ view: UIView, leading: CGFloat) -> UIView {
+        let container = UIView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(view)
+        NSLayoutConstraint.activate([
+            view.topAnchor.constraint(equalTo: container.topAnchor),
+            view.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            view.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: leading),
+            view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+        ])
+        return container
+    }
+
+    /// Swaps this screen for `batch`'s Details rather than stacking one
+    /// batch on another, so Back still returns to where the user came from.
+    private func showBatch(_ batch: Item) {
+        let details = ItemDetailsViewController(
+            item: batch, itemRepository: itemRepository, notificationService: notificationService,
+            productImageService: productImageService, consumptionActions: consumptionActions,
+            expiryPolicy: expiryPolicy
+        )
+        guard let navigationController else { return }
+        var stack = navigationController.viewControllers
+        guard stack.last === self else { return }
+        stack[stack.count - 1] = details
+        navigationController.setViewControllers(stack, animated: true)
     }
 
     private func refreshDisplayedFields() {
@@ -418,7 +519,14 @@ final class ItemDetailsViewController: UIViewController {
         let delete = UIAction(title: "Delete Item", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
             self?.deleteTapped()
         }
-        let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu(children: [delete]))
+        let buyAgain = UIAction(title: "Buy Again", image: UIImage(systemName: "cart.badge.plus")) { [weak self] _ in
+            self?.buyAgainTapped()
+        }
+        let menu = UIMenu(children: [
+            UIMenu(options: .displayInline, children: [buyAgain]),
+            UIMenu(options: .displayInline, children: [delete]),
+        ])
+        let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: menu)
         more.accessibilityLabel = "More"
         more.accessibilityIdentifier = "details.more"
         // Rightmost first: the menu at the edge, Edit beside it.
@@ -489,9 +597,27 @@ final class ItemDetailsViewController: UIViewController {
         ) { [weak self] updatedItem in
             self?.item = updatedItem
             self?.refreshDisplayedFields()
+            // A rename can move this batch into or out of a group.
+            self?.reloadOtherBatches()
         }
         coordinator.onFinished = { [weak self] in self?.editCoordinator = nil }
         editCoordinator = coordinator
+        coordinator.start()
+    }
+
+    /// Opens Add with this product's name, category, unit, amount and own
+    /// photo; the user picks the new expiry date. The new batch then shows
+    /// up under Other Batches.
+    private func buyAgainTapped() {
+        let coordinator = AddItemCoordinator(
+            presentingViewController: self, itemRepository: itemRepository,
+            notificationService: notificationService, productImageService: productImageService,
+            prefill: ItemPrefill(buyingAgain: item)
+        ) { [weak self] _ in
+            self?.reloadOtherBatches()
+        }
+        coordinator.onFinished = { [weak self] in self?.buyAgainCoordinator = nil }
+        buyAgainCoordinator = coordinator
         coordinator.start()
     }
 
@@ -525,6 +651,79 @@ final class ItemDetailsViewController: UIViewController {
             alert.addAction(UIAlertAction(title: "OK", style: .default))
             present(alert, animated: true)
         }
+    }
+}
+
+/// One tappable row in Other Batches: expiry date, quantity, status badge
+/// and a chevron, like a Settings row that pushes.
+private final class BatchRow: UIControl {
+
+    init(item: Item, policy: ExpiryPolicy, dateText: String) {
+        super.init(frame: .zero)
+        let status = item.status(policy: policy)
+
+        let dateLabel = UILabel()
+        dateLabel.text = dateText
+        dateLabel.font = AppTheme.Font.body()
+        dateLabel.textColor = AppTheme.Color.textPrimary
+        dateLabel.adjustsFontForContentSizeCategory = true
+        dateLabel.numberOfLines = 0
+
+        let quantity = "\(item.formattedQuantity) \(item.unit.displayName)"
+        let quantityLabel = UILabel()
+        quantityLabel.text = quantity
+        quantityLabel.font = AppTheme.Font.caption()
+        quantityLabel.textColor = AppTheme.Color.textSecondary
+        quantityLabel.adjustsFontForContentSizeCategory = true
+
+        let badge = InsetLabel()
+        badge.text = status.label
+        badge.font = AppTheme.Font.caption(maximumPointSize: 18)
+        badge.adjustsFontForContentSizeCategory = true
+        badge.textInsets = AppTheme.Metrics.chipTextInsets
+        badge.layer.cornerRadius = AppTheme.Metrics.chipCornerRadius
+        badge.layer.masksToBounds = true
+        badge.backgroundColor = status.softColor
+        badge.textColor = status.textColor
+        badge.setContentHuggingPriority(.required, for: .horizontal)
+        badge.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        let chevron = UIImageView(image: UIImage(systemName: "chevron.right"))
+        chevron.tintColor = AppTheme.Color.textSecondary
+        chevron.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium)
+        chevron.setContentHuggingPriority(.required, for: .horizontal)
+
+        let text = UIStackView(arrangedSubviews: [dateLabel, quantityLabel])
+        text.axis = .vertical
+        text.spacing = 2
+        let row = UIStackView(arrangedSubviews: [text, badge, chevron])
+        row.alignment = .center
+        row.spacing = AppTheme.Spacing.md
+        row.isUserInteractionEnabled = false
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+        NSLayoutConstraint.activate([
+            row.topAnchor.constraint(equalTo: topAnchor, constant: AppTheme.Spacing.md),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -AppTheme.Spacing.md),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: AppTheme.Spacing.lg),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -AppTheme.Spacing.lg),
+            heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+        ])
+
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        accessibilityLabel = "Expires \(dateText), \(quantity), \(status.label)"
+        accessibilityHint = "Shows this batch"
+        accessibilityIdentifier = "details.batch.\(item.id.uuidString)"
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override var isHighlighted: Bool {
+        // Dims rather than fills: a fill would square off the card's
+        // rounded corners on the first and last rows.
+        didSet { alpha = isHighlighted ? 0.5 : 1 }
     }
 }
 

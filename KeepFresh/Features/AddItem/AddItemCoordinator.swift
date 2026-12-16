@@ -10,7 +10,8 @@ import UIKit
 /// Presents the real `ItemEditorViewController` in Add mode. Also reusable
 /// for Edit — pass the item to edit as `existingItem` (Item Details does
 /// this for its own Edit action) and, if the caller needs the saved item
-/// back rather than just a dismissal, an `onSaved` closure.
+/// back rather than just a dismissal, an `onSaved` closure. Pass a
+/// `prefill` to open Add with a known product filled in (Buy Again).
 @MainActor
 final class AddItemCoordinator {
 
@@ -19,6 +20,7 @@ final class AddItemCoordinator {
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     private let existingItem: Item?
+    private let prefill: ItemPrefill?
     /// Called after a successful save, once the modal has finished
     /// dismissing. Item Details passes this so it can update its own
     /// displayed fields without a separate re-fetch; AppCoordinator passes
@@ -47,6 +49,7 @@ final class AddItemCoordinator {
         notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
         existingItem: Item? = nil,
+        prefill: ItemPrefill? = nil,
         settings: AppSettings = AppSettings(),
         onSaved: ((Item) -> Void)? = nil
     ) {
@@ -56,6 +59,7 @@ final class AddItemCoordinator {
         self.notificationService = notificationService
         self.productImageService = productImageService
         self.existingItem = existingItem
+        self.prefill = prefill
         self.onSaved = onSaved
     }
 
@@ -63,7 +67,7 @@ final class AddItemCoordinator {
         let viewModel = ItemEditorViewModel(
             itemRepository: itemRepository, notificationService: notificationService,
             productImageService: productImageService, existingItem: existingItem,
-            settings: settings
+            prefill: prefill, settings: settings
         )
         viewModel.onSaved = { [weak self] item in
             self?.finish { self?.onSaved?(item) }
