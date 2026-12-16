@@ -50,6 +50,12 @@ final class AppCoordinator: NSObject {
     /// as the coordinator.
     private var settingsObservation: Task<Void, Never>?
 
+    /// Every screen that shows a status reads the window from Settings
+    /// through this when it renders.
+    private var expiryPolicy: ExpiryPolicyProvider {
+        { [settingsStore] in settingsStore.settings.expiryPolicy }
+    }
+
     init(
         window: UIWindow,
         itemRepository: ItemRepository,
@@ -148,7 +154,7 @@ final class AppCoordinator: NSObject {
         let homeCoordinator = HomeCoordinator(
             navigationController: homeNavigationController, user: user,
             itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService
+            productImageService: productImageService, expiryPolicy: expiryPolicy
         )
         homeCoordinator.onAddItemTapped = { [weak self] in self?.presentAddItem() }
         // Home's "See all" jumps to the Items tab (index 1 in the tab order
@@ -161,7 +167,7 @@ final class AppCoordinator: NSObject {
         let itemsCoordinator = ItemsCoordinator(
             navigationController: itemsNavigationController,
             itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService
+            productImageService: productImageService, expiryPolicy: expiryPolicy
         )
         itemsCoordinator.onAddItemTapped = { [weak self] in self?.presentAddItem() }
         itemsCoordinator.start()
@@ -175,7 +181,7 @@ final class AppCoordinator: NSObject {
         let notificationsCoordinator = NotificationsCoordinator(
             navigationController: notificationsNavigationController,
             itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService
+            productImageService: productImageService, expiryPolicy: expiryPolicy
         )
         notificationsCoordinator.start()
         self.notificationsCoordinator = notificationsCoordinator
@@ -246,7 +252,7 @@ final class AppCoordinator: NSObject {
         guard let navigationController = tabBarController?.selectedViewController as? UINavigationController else { return }
         let detailsViewController = ItemDetailsViewController(
             item: item, itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService
+            productImageService: productImageService, expiryPolicy: expiryPolicy
         )
         navigationController.pushViewController(detailsViewController, animated: true)
     }

@@ -73,7 +73,11 @@ final class ItemRowView: UIControl {
         return imageView
     }()
 
-    init(item: Item) {
+    /// Decides the status badge; the default 7-day window unless Settings says otherwise.
+    private let policy: ExpiryPolicy
+
+    init(item: Item, policy: ExpiryPolicy = .default) {
+        self.policy = policy
         self.item = item
         super.init(frame: .zero)
         AppTheme.applyCardStyle(to: self, cornerRadius: AppTheme.Metrics.rowCornerRadius)
@@ -142,7 +146,7 @@ final class ItemRowView: UIControl {
         let expiryText = ExpiryStatusCalculator.displayText(for: item.expiryDate)
         detailLabel.text = "\(item.category) · \(item.formattedQuantity) \(item.unit.displayName) · \(expiryText)"
 
-        let status = item.status()
+        let status = item.status(policy: policy)
         statusLabel.text = status.label
         // Soft-tinted fill with the status color as the text — the modern
         // iOS badge look, lighter than a solid white-on-color pill.

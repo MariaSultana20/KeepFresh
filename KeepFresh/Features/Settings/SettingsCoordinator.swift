@@ -105,7 +105,7 @@ final class SettingsCoordinator: NSObject {
             UIApplication.shared.open(url)
         case .notifications:
             handleNotificationsRow()
-        case .defaultReminder, .defaultUnit, .appearance:
+        case .defaultReminder, .defaultUnit, .appearance, .expiringSoon:
             showOptionList(for: row)
         case .version, .deleteAllItems, .reminderTime:
             // Version is read-only; Reminder Time is an inline picker; Delete

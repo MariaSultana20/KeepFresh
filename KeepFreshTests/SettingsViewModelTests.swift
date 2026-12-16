@@ -243,4 +243,19 @@ final class SettingsViewModelTests: XCTestCase {
         let row = viewModel.sections.flatMap(\.rows).first { $0.id == .appearance }
         XCTAssertEqual(row?.value, "Dark")
     }
+
+    // MARK: Expiring Soon window
+
+    func test_selectOption_savesExpiringSoonWindow() {
+        let store = InMemorySettingsStore()
+        let viewModel = makeViewModel(store: store)
+        XCTAssertEqual(viewModel.optionList(for: .expiringSoon)?.options, ["3 Days", "5 Days", "7 Days", "14 Days"])
+
+        viewModel.selectOption(at: 0, for: .expiringSoon)
+
+        XCTAssertEqual(store.settings.expiringSoonDays, 3)
+        XCTAssertEqual(store.settings.expiryPolicy, ExpiryPolicy(expiringSoonDays: 3))
+        let row = viewModel.sections.flatMap(\.rows).first { $0.id == .expiringSoon }
+        XCTAssertEqual(row?.value, "3 Days")
+    }
 }

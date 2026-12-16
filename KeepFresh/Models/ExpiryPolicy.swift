@@ -9,3 +9,11 @@ struct ExpiryPolicy: Equatable {
 
     static let `default` = ExpiryPolicy(expiringSoonDays: 7)
 }
+
+/// Reads the current policy each time a screen renders, so a change in
+/// Settings shows up the next time another tab appears.
+typealias ExpiryPolicyProvider = @MainActor () -> ExpiryPolicy
+
+extension AppSettings {
+    var expiryPolicy: ExpiryPolicy { ExpiryPolicy(expiringSoonDays: expiringSoonDays) }
+}

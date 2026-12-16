@@ -63,6 +63,12 @@ final class ExpiryStatusCalculatorTests: XCTestCase {
         )
     }
 
+    func test_itemStatus_usesPolicy() {
+        let item = Item(name: "Milk", category: "Dairy", expiryDate: Date().addingTimeInterval(10 * 86_400))
+        XCTAssertEqual(item.status(), .good)
+        XCTAssertEqual(item.status(policy: ExpiryPolicy(expiringSoonDays: 14)), .expiringSoon)
+    }
+
     /// A reference time late in the day must not "eat" a day — status is
     /// computed start-of-day to start-of-day, per the spec's "expiry dates
     /// are date-only values" rule.

@@ -60,6 +60,9 @@ final class ItemsViewController: UIViewController {
 
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
+    private let expiryPolicy: ExpiryPolicyProvider
+    /// Read once per render so every row and the status filter agree.
+    private var currentPolicy = ExpiryPolicy.default
     private let feedbackGenerator = UINotificationFeedbackGenerator()
     /// Short confirmation tap when long-press flips the list into selection
     /// mode — the one meaningful moment that warrants haptic feedback here.
@@ -195,9 +198,14 @@ final class ItemsViewController: UIViewController {
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item.ID>!
 
-    init(itemRepository: ItemRepository, notificationService: NotificationServiceProtocol) {
+    init(
+        itemRepository: ItemRepository,
+        notificationService: NotificationServiceProtocol,
+        expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
+    ) {
         self.itemRepository = itemRepository
         self.notificationService = notificationService
+        self.expiryPolicy = expiryPolicy
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -269,7 +277,7 @@ final class ItemsViewController: UIViewController {
     private func configureDataSource() {
         let registration = UICollectionView.CellRegistration<ItemListCell, Item.ID> { [weak self] cell, _, id in
             guard let item = self?.itemsByID[id] else { return }
-            cell.configure(with: item)
+            cell.configure(with: item, policy: self?.currentPolicy ?? .default)
             // The leading selection circle that slides in while the list is
             // editing; it alone signals selection, so the cell keeps its clear
             // background rather than the list's grey selection fill.
@@ -318,6 +326,7 @@ final class ItemsViewController: UIViewController {
     /// and filters — called on refresh, on every search-text change, when a
     /// filter changes, and after a swipe delete.
     private func render() {
+        currentPolicy = expiryPolicy()
         updateFilterMenu()
         updateFilterIndicator()
 
@@ -441,9 +450,9 @@ final class ItemsViewController: UIViewController {
     private func matchesStatusFilter(_ item: Item) -> Bool {
         switch selectedStatusFilter {
         case .all: return true
-        case .expired: return item.status() == .expired
-        case .expiringSoon: return item.status() == .expiringSoon
-        case .good: return item.status() == .good
+        case .expired: return item.status(policy: currentPolicy) == .expired
+        case .expiringSoon: return item.status(policy: currentPolicy) == .expiringSoon
+        case .good: return item.status(policy: currentPolicy) == .good
         }
     }
 
@@ -615,12 +624,12 @@ private final class ItemListCell: UICollectionViewListCell {
 
     private var row: ItemRowView?
 
-    func configure(with item: Item) {
+    func configure(with item: Item, policy: ExpiryPolicy) {
         row?.removeFromSuperview()
         // Keep the card's own look: no list selection fill or separators, just
         // the leading multiselect accessory the list draws while editing.
         backgroundConfiguration = .clear()
-        let row = ItemRowView(item: item)
+        let row = ItemRowView(item: item, policy: policy)
         // The collection view owns selection (didSelectItemAt); the row is
         // display-only here.
         row.isUserInteractionEnabled = false

@@ -16,13 +16,16 @@ final class HomeCoordinator {
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
+    private let expiryPolicy: ExpiryPolicyProvider
     private weak var homeViewController: HomeViewController?
 
     init(
         navigationController: UINavigationController, user: AuthUser,
         itemRepository: ItemRepository, notificationService: NotificationServiceProtocol,
-        productImageService: ProductImageServiceProtocol
+        productImageService: ProductImageServiceProtocol,
+        expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
+        self.expiryPolicy = expiryPolicy
         self.navigationController = navigationController
         self.itemRepository = itemRepository
         self.notificationService = notificationService
@@ -36,7 +39,9 @@ final class HomeCoordinator {
         navigationController.tabBarItem = UITabBarItem(
             title: "Home", image: UIImage(systemName: "house.fill"), tag: 0
         )
-        let homeViewController = HomeViewController(user: _initialUser, itemRepository: itemRepository)
+        let homeViewController = HomeViewController(
+            user: _initialUser, itemRepository: itemRepository, expiryPolicy: expiryPolicy
+        )
         homeViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }
         homeViewController.onItemSelected = { [weak self] item in self?.showItemDetails(for: item) }
         homeViewController.onSeeAllTapped = { [weak self] in self?.onSeeAllItemsTapped?() }
@@ -51,7 +56,7 @@ final class HomeCoordinator {
     private func showItemDetails(for item: Item) {
         let detailsViewController = ItemDetailsViewController(
             item: item, itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService
+            productImageService: productImageService, expiryPolicy: expiryPolicy
         )
         navigationController.pushViewController(detailsViewController, animated: true)
     }

@@ -14,7 +14,7 @@ final class SettingsViewModel {
         case account
         case notifications, reminderTime
         case defaultReminder, defaultUnit
-        case appearance
+        case appearance, expiringSoon
         case deleteAllItems
         case version, privacyPolicy, contactSupport, rateApp
     }
@@ -148,6 +148,8 @@ final class SettingsViewModel {
         Section(id: .display, header: "Display", rows: [
             Row(id: .appearance, title: "Appearance",
                 value: Self.appearanceTitle(settingsStore.settings.appearance), kind: .navigation),
+            Row(id: .expiringSoon, title: "Expiring Soon",
+                value: Self.daysTitle(settingsStore.settings.expiringSoonDays), kind: .navigation),
         ])
     }
 
@@ -282,6 +284,14 @@ final class SettingsViewModel {
                 options: units.map(Self.unitTitle),
                 selectedIndex: units.firstIndex(of: settings.defaultUnit)
             )
+        case .expiringSoon:
+            let options = AppSettings.expiringSoonOptions
+            return OptionList(
+                title: "Expiring Soon",
+                footer: "Items expiring within this many days show as Expiring Soon.",
+                options: options.map(Self.daysTitle),
+                selectedIndex: options.firstIndex(of: settings.expiringSoonDays)
+            )
         case .appearance:
             let options = AppSettings.Appearance.allCases
             return OptionList(
@@ -306,6 +316,10 @@ final class SettingsViewModel {
             let units = Item.Unit.allCases
             guard units.indices.contains(index) else { return }
             settingsStore.update { $0.defaultUnit = units[index] }
+        case .expiringSoon:
+            let options = AppSettings.expiringSoonOptions
+            guard options.indices.contains(index) else { return }
+            settingsStore.update { $0.expiringSoonDays = options[index] }
         case .appearance:
             let options = AppSettings.Appearance.allCases
             guard options.indices.contains(index) else { return }
@@ -321,6 +335,10 @@ final class SettingsViewModel {
         case 1: "1 Day Before"
         default: "\(days) Days Before"
         }
+    }
+
+    static func daysTitle(_ days: Int) -> String {
+        days == 1 ? "1 Day" : "\(days) Days"
     }
 
     static func appearanceTitle(_ appearance: AppSettings.Appearance) -> String {

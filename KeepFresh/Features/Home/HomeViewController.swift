@@ -20,6 +20,7 @@ final class HomeViewController: UIViewController {
 
     private var user: AuthUser
     private let itemRepository: ItemRepository
+    private let expiryPolicy: ExpiryPolicyProvider
 
     /// Guards the first-load spinner so it shows once on initial appearance,
     /// not on every `viewWillAppear` refresh (which would flash on each
@@ -121,9 +122,10 @@ final class HomeViewController: UIViewController {
         return constraint
     }()
 
-    init(user: AuthUser, itemRepository: ItemRepository) {
+    init(user: AuthUser, itemRepository: ItemRepository, expiryPolicy: @escaping ExpiryPolicyProvider = { .default }) {
         self.user = user
         self.itemRepository = itemRepository
+        self.expiryPolicy = expiryPolicy
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -225,8 +227,9 @@ final class HomeViewController: UIViewController {
 
     private func updateSummaryCards(with items: [Item]) {
         summaryStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let expiredCount = items.filter { $0.status() == .expired }.count
-        let expiringSoonCount = items.filter { $0.status() == .expiringSoon }.count
+        let policy = expiryPolicy()
+        let expiredCount = items.filter { $0.status(policy: policy) == .expired }.count
+        let expiringSoonCount = items.filter { $0.status(policy: policy) == .expiringSoon }.count
         summaryStack.addArrangedSubview(SummaryCard(kind: .allItems, count: items.count))
         summaryStack.addArrangedSubview(SummaryCard(kind: .expired, count: expiredCount))
         summaryStack.addArrangedSubview(SummaryCard(kind: .expiringSoon, count: expiringSoonCount))
@@ -247,8 +250,9 @@ final class HomeViewController: UIViewController {
         } else {
             // itemRepository.fetchAll() is already sorted by expiry date
             // ascending, so the first five are the soonest-expiring.
+            let policy = expiryPolicy()
             for item in items.prefix(5) {
-                let row = ItemRowView(item: item)
+                let row = ItemRowView(item: item, policy: policy)
                 row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
                 expiringSoonStack.addArrangedSubview(row)
             }

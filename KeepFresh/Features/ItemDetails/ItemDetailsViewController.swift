@@ -18,6 +18,7 @@ final class ItemDetailsViewController: UIViewController {
     private var item: Item
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
+    private let expiryPolicy: ExpiryPolicyProvider
     private let productImageService: ProductImageServiceProtocol
     private let feedbackGenerator = UINotificationFeedbackGenerator()
     /// Retained only while the Edit modal is on screen — released via
@@ -142,8 +143,10 @@ final class ItemDetailsViewController: UIViewController {
         item: Item,
         itemRepository: ItemRepository,
         notificationService: NotificationServiceProtocol,
-        productImageService: ProductImageServiceProtocol
+        productImageService: ProductImageServiceProtocol,
+        expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
+        self.expiryPolicy = expiryPolicy
         self.item = item
         self.itemRepository = itemRepository
         self.notificationService = notificationService
@@ -249,6 +252,13 @@ final class ItemDetailsViewController: UIViewController {
 
     // MARK: Content
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // Settings may have changed the Expiring Soon window while this
+        // screen sat in another tab's stack.
+        refreshDisplayedFields()
+    }
+
     private func refreshDisplayedFields() {
         title = item.name
         nameLabel.text = item.name
@@ -279,7 +289,7 @@ final class ItemDetailsViewController: UIViewController {
             ? "Your photo" : (item.imageData != nil ? "Automatic picture" : "No photo")
         photoButton.menu = makePhotoMenu()
 
-        let status = item.status()
+        let status = item.status(policy: expiryPolicy())
         statusBadge.text = status.label
         statusBadge.accessibilityLabel = status.label
         statusBadge.backgroundColor = status.softColor

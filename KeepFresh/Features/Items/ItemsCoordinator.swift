@@ -14,12 +14,15 @@ final class ItemsCoordinator {
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
+    private let expiryPolicy: ExpiryPolicyProvider
 
     init(
         navigationController: UINavigationController,
         itemRepository: ItemRepository, notificationService: NotificationServiceProtocol,
-        productImageService: ProductImageServiceProtocol
+        productImageService: ProductImageServiceProtocol,
+        expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
+        self.expiryPolicy = expiryPolicy
         self.navigationController = navigationController
         self.itemRepository = itemRepository
         self.notificationService = notificationService
@@ -31,7 +34,7 @@ final class ItemsCoordinator {
             title: "Items", image: UIImage(systemName: "list.bullet"), tag: 1
         )
         let itemsViewController = ItemsViewController(
-            itemRepository: itemRepository, notificationService: notificationService
+            itemRepository: itemRepository, notificationService: notificationService, expiryPolicy: expiryPolicy
         )
         itemsViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }
         itemsViewController.onItemSelected = { [weak self] item in self?.showItemDetails(for: item) }
@@ -41,7 +44,7 @@ final class ItemsCoordinator {
     private func showItemDetails(for item: Item) {
         let detailsViewController = ItemDetailsViewController(
             item: item, itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService
+            productImageService: productImageService, expiryPolicy: expiryPolicy
         )
         navigationController.pushViewController(detailsViewController, animated: true)
     }
