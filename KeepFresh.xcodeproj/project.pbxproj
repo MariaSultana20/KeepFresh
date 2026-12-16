@@ -105,6 +105,7 @@
 		0BD88AE1BC48942B66305E34 /* ItemConsumptionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */; };
 		E78657119D7E847B2875B595 /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4323B07980024A5EF313CC4A /* ToastView.swift */; };
 		49D538C45271B289590898DB /* ToastPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71FFEE6DFE4B384422139691 /* ToastPresenter.swift */; };
+		777DB9B7D169104270CBCC51 /* ItemConsumptionActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABAF77153BC7B46F20E42284 /* ItemConsumptionActions.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -222,6 +223,7 @@
 		C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemConsumptionServiceTests.swift; sourceTree = "<group>"; };
 		4323B07980024A5EF313CC4A /* ToastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastView.swift; sourceTree = "<group>"; };
 		71FFEE6DFE4B384422139691 /* ToastPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastPresenter.swift; sourceTree = "<group>"; };
+		ABAF77153BC7B46F20E42284 /* ItemConsumptionActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemConsumptionActions.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -323,6 +325,7 @@
 				094C9E00179E423A9946BFC9 /* InsetLabel.swift */,
 				4323B07980024A5EF313CC4A /* ToastView.swift */,
 				71FFEE6DFE4B384422139691 /* ToastPresenter.swift */,
+				ABAF77153BC7B46F20E42284 /* ItemConsumptionActions.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -719,6 +722,7 @@
 				56DB57D1D3E79E898CA81683 /* ItemConsumptionService.swift in Sources */,
 				E78657119D7E847B2875B595 /* ToastView.swift in Sources */,
 				49D538C45271B289590898DB /* ToastPresenter.swift in Sources */,
+				777DB9B7D169104270CBCC51 /* ItemConsumptionActions.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

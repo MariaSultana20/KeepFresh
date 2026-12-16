@@ -17,14 +17,17 @@ final class HomeCoordinator {
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     private let expiryPolicy: ExpiryPolicyProvider
+    private let consumptionActions: ItemConsumptionActions
     private weak var homeViewController: HomeViewController?
 
     init(
         navigationController: UINavigationController, user: AuthUser,
         itemRepository: ItemRepository, notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
+        consumptionActions: ItemConsumptionActions,
         expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
+        self.consumptionActions = consumptionActions
         self.expiryPolicy = expiryPolicy
         self.navigationController = navigationController
         self.itemRepository = itemRepository
@@ -56,7 +59,8 @@ final class HomeCoordinator {
     private func showItemDetails(for item: Item) {
         let detailsViewController = ItemDetailsViewController(
             item: item, itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService, expiryPolicy: expiryPolicy
+            productImageService: productImageService, consumptionActions: consumptionActions,
+            expiryPolicy: expiryPolicy
         )
         navigationController.pushViewController(detailsViewController, animated: true)
     }

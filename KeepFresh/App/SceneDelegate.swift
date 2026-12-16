@@ -152,7 +152,14 @@ enum ScreenshotRouter {
         case "itemDetails":
             let details = ItemDetailsViewController(
                 item: seed[1], itemRepository: repository, notificationService: notifications,
-                productImageService: productImages
+                productImageService: productImages,
+                consumptionActions: ItemConsumptionActions(
+                    service: ItemConsumptionService(
+                        itemRepository: repository, eventRepository: InMemoryItemEventRepository(),
+                        notificationService: notifications
+                    ),
+                    toastPresenter: ToastPresenter()
+                )
             )
             return wrappedInNavigation(details)
 

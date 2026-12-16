@@ -4,8 +4,9 @@ import UIKit
 /// either Items or Home's "Expiring Soon" section (see `ItemRowView`'s
 /// `.touchUpInside` target-action). Matches the mockup's Item Details
 /// layout: an icon well and status badge up top, then each field as its
-/// own labeled row, with Edit/Delete as inline actions at the bottom
-/// rather than nav-bar buttons. The mockup uses this same layout for both
+/// own labeled row. Used and Thrown Away (how items normally leave stock)
+/// are the actions at the bottom; Edit sits in the nav bar and Delete, kept
+/// for mistakes, in its `…` menu. The mockup uses this same layout for both
 /// a normal and an already-expired item, so this screen doesn't branch on
 /// status beyond the color/text `ExpiryStatus` already drives everywhere
 /// else in the app — an expired item just renders its existing red state.
@@ -20,6 +21,7 @@ final class ItemDetailsViewController: UIViewController {
     private let notificationService: NotificationServiceProtocol
     private let expiryPolicy: ExpiryPolicyProvider
     private let productImageService: ProductImageServiceProtocol
+    private let consumptionActions: ItemConsumptionActions
     private let feedbackGenerator = UINotificationFeedbackGenerator()
     /// Retained only while the Edit modal is on screen — released via
     /// `onFinished` once it dismisses. Without this the coordinator
@@ -108,23 +110,27 @@ final class ItemDetailsViewController: UIViewController {
         return stack
     }()
 
-    private lazy var editButton: PrimaryButton = {
+    private lazy var usedButton: PrimaryButton = {
         let button = PrimaryButton(style: .primary)
-        button.configuration?.title = "Edit"
-        button.configuration?.image = UIImage(systemName: "pencil")
+        button.configuration?.title = "Used"
+        button.configuration?.image = UIImage(systemName: "checkmark.circle")
         button.configuration?.imagePadding = 8
-        button.addTarget(self, action: #selector(editTapped), for: .touchUpInside)
+        button.accessibilityLabel = "Mark as Used"
+        button.accessibilityUserInputLabels = ["Used", "Mark as Used"]
+        button.accessibilityIdentifier = "details.used"
+        button.addTarget(self, action: #selector(usedTapped), for: .touchUpInside)
         return button
     }()
 
-    /// Destructive, but secondary to Edit — a soft red-tinted button rather
-    /// than a solid fill, so the dangerous action doesn't dominate the screen.
-    private lazy var deleteButton: UIButton = {
+    /// Secondary to Used: a soft orange-tinted button, so the less happy
+    /// outcome doesn't dominate the screen.
+    private lazy var thrownAwayButton: UIButton = {
         var configuration = UIButton.Configuration.tinted()
-        configuration.title = "Delete"
-        configuration.image = UIImage(systemName: "trash")
+        configuration.title = "Thrown Away"
+        configuration.image = UIImage(systemName: "trash.slash")
         configuration.imagePadding = 8
-        configuration.baseForegroundColor = AppTheme.Color.expired
+        configuration.baseForegroundColor = AppTheme.Color.expiringSoonText
+        configuration.baseBackgroundColor = AppTheme.Color.expiringSoon
         configuration.cornerStyle = .fixed
         configuration.background.cornerRadius = AppTheme.Metrics.buttonCornerRadius
         configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
@@ -135,7 +141,10 @@ final class ItemDetailsViewController: UIViewController {
         let button = UIButton(configuration: configuration)
         button.translatesAutoresizingMaskIntoConstraints = false
         button.heightAnchor.constraint(equalToConstant: AppTheme.Metrics.buttonHeight).isActive = true
-        button.addTarget(self, action: #selector(deleteTapped), for: .touchUpInside)
+        button.accessibilityLabel = "Mark as Thrown Away"
+        button.accessibilityUserInputLabels = ["Thrown Away", "Mark as Thrown Away"]
+        button.accessibilityIdentifier = "details.thrownAway"
+        button.addTarget(self, action: #selector(thrownAwayTapped), for: .touchUpInside)
         return button
     }()
 
@@ -144,8 +153,10 @@ final class ItemDetailsViewController: UIViewController {
         itemRepository: ItemRepository,
         notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
+        consumptionActions: ItemConsumptionActions,
         expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
+        self.consumptionActions = consumptionActions
         self.expiryPolicy = expiryPolicy
         self.item = item
         self.itemRepository = itemRepository
@@ -161,8 +172,12 @@ final class ItemDetailsViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = AppTheme.Color.background
         navigationItem.largeTitleDisplayMode = .never
+        configureNavigationItems()
         layout()
         refreshDisplayedFields()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(itemsDidChange), name: .itemsDidChange, object: nil
+        )
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
             // CGColor borders don't follow Dark Mode on their own.
             self.photoBadge.layer.borderColor = AppTheme.Color.cardBackground.cgColor
@@ -209,10 +224,9 @@ final class ItemDetailsViewController: UIViewController {
         headerStack.axis = .vertical
         headerStack.spacing = AppTheme.Spacing.xs
 
-        // Edit (primary) sits above Delete (destructive, secondary) full-width,
-        // so the main action reads first and the dangerous one is clearly
-        // subordinate.
-        let actionsStack = UIStackView(arrangedSubviews: [editButton, deleteButton])
+        // Used (primary) sits above Thrown Away full-width, so the common,
+        // happy outcome reads first.
+        let actionsStack = UIStackView(arrangedSubviews: [usedButton, thrownAwayButton])
         actionsStack.axis = .vertical
         actionsStack.spacing = AppTheme.Spacing.md
 
@@ -257,6 +271,16 @@ final class ItemDetailsViewController: UIViewController {
         // Settings may have changed the Expiring Soon window while this
         // screen sat in another tab's stack.
         refreshDisplayedFields()
+    }
+
+    /// Undo from the toast can restore this item's quantity while it's on
+    /// screen; re-read it so the screen matches what's stored.
+    @objc private func itemsDidChange() {
+        Task { @MainActor in
+            guard let stored = try? await itemRepository.item(id: item.id), stored != item else { return }
+            item = stored
+            refreshDisplayedFields()
+        }
     }
 
     private func refreshDisplayedFields() {
@@ -386,6 +410,64 @@ final class ItemDetailsViewController: UIViewController {
 
     // MARK: Actions
 
+    private func configureNavigationItems() {
+        let edit = UIBarButtonItem(title: "Edit", style: .plain, target: self, action: #selector(editTapped))
+        edit.accessibilityIdentifier = "details.edit"
+        let delete = UIAction(title: "Delete Item", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
+            self?.deleteTapped()
+        }
+        let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu(children: [delete]))
+        more.accessibilityLabel = "More"
+        more.accessibilityIdentifier = "details.more"
+        // Rightmost first: the menu at the edge, Edit beside it.
+        navigationItem.rightBarButtonItems = [more, edit]
+    }
+
+    @objc private func usedTapped() {
+        consume(.used)
+    }
+
+    @objc private func thrownAwayTapped() {
+        consume(.discarded)
+    }
+
+    private func consume(_ kind: ItemEvent.Kind) {
+        Task { await performConsume(kind: kind, amount: nil) }
+    }
+
+    @MainActor
+    private func performConsume(kind: ItemEvent.Kind, amount: Double?) async {
+        setActionsEnabled(false)
+        defer { setActionsEnabled(true) }
+        do {
+            let receipt = try await consumptionActions.consume(item, amount: amount, kind: kind)
+            feedbackGenerator.notificationOccurred(.success)
+            if receipt.entries.first?.removedItem ?? true {
+                navigationController?.popViewController(animated: true)
+            } else if let reduced = try? await itemRepository.item(id: item.id) {
+                // Part of it is left: stay and show the new quantity. A failed
+                // re-read only leaves the old quantity on screen until the next
+                // visit; the action itself succeeded and its toast says so.
+                item = reduced
+                refreshDisplayedFields()
+            }
+        } catch {
+            feedbackGenerator.notificationOccurred(.error)
+            let alert = UIAlertController(
+                title: kind == .used ? "Couldn't Mark as Used" : "Couldn't Mark as Thrown Away",
+                message: error.localizedDescription, preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            present(alert, animated: true)
+        }
+    }
+
+    private func setActionsEnabled(_ enabled: Bool) {
+        usedButton.isEnabled = enabled
+        thrownAwayButton.isEnabled = enabled
+        navigationItem.rightBarButtonItems?.forEach { $0.isEnabled = enabled }
+    }
+
     @objc private func editTapped() {
         let coordinator = AddItemCoordinator(
             presentingViewController: self, itemRepository: itemRepository,
@@ -400,7 +482,7 @@ final class ItemDetailsViewController: UIViewController {
         coordinator.start()
     }
 
-    @objc private func deleteTapped() {
+    private func deleteTapped() {
         let alert = UIAlertController(
             title: "Delete \(item.name)?", message: "This can't be undone.", preferredStyle: .alert
         )
