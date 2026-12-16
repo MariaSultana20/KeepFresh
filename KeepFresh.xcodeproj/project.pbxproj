@@ -152,6 +152,7 @@
 		5BBD62A84AB19BD1A9C24E0E /* ReminderPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 533DE1EF1BE3F3ABD5C793D7 /* ReminderPlannerTests.swift */; };
 		B489021EC06EFD392822F24D /* ReminderSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7238ABBAB1751262B06EE58A /* ReminderSyncService.swift */; };
 		6FDB2B42DC581B4A65960035 /* ReminderSyncServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354EDC162CDC0FEF29685C17 /* ReminderSyncServiceTests.swift */; };
+		F04CD4C3BD842A40B2DBC9B2 /* ReminderSyncingItemRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BB2AB896CA821A1F17C24D4 /* ReminderSyncingItemRepository.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -316,6 +317,7 @@
 		533DE1EF1BE3F3ABD5C793D7 /* ReminderPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderPlannerTests.swift; sourceTree = "<group>"; };
 		7238ABBAB1751262B06EE58A /* ReminderSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSyncService.swift; sourceTree = "<group>"; };
 		354EDC162CDC0FEF29685C17 /* ReminderSyncServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSyncServiceTests.swift; sourceTree = "<group>"; };
+		6BB2AB896CA821A1F17C24D4 /* ReminderSyncingItemRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSyncingItemRepository.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -495,6 +497,7 @@
 				546C6E6BAF89A63E7F64FF75 /* ItemOpeningService.swift */,
 				3C4FFFE6463A1392ADB33AD8 /* ReminderPlanner.swift */,
 				7238ABBAB1751262B06EE58A /* ReminderSyncService.swift */,
+				6BB2AB896CA821A1F17C24D4 /* ReminderSyncingItemRepository.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -947,6 +950,7 @@
 				45FA72C95EE3813FA5F360AF /* OpenedItemText.swift in Sources */,
 				83D82CA49461F21D0BCFB3C0 /* ReminderPlanner.swift in Sources */,
 				B489021EC06EFD392822F24D /* ReminderSyncService.swift in Sources */,
+				F04CD4C3BD842A40B2DBC9B2 /* ReminderSyncingItemRepository.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

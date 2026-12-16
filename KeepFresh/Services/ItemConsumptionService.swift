@@ -60,20 +60,17 @@ final class ItemConsumptionService {
 
     private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
-    private let notificationService: NotificationServiceProtocol
     private let expiryPolicy: ExpiryPolicyProvider
     private let now: () -> Date
 
     init(
         itemRepository: ItemRepository,
         eventRepository: ItemEventRepository,
-        notificationService: NotificationServiceProtocol,
         expiryPolicy: @escaping ExpiryPolicyProvider = { .default },
         now: @escaping () -> Date = Date.init
     ) {
         self.itemRepository = itemRepository
         self.eventRepository = eventRepository
-        self.notificationService = notificationService
         self.expiryPolicy = expiryPolicy
         self.now = now
     }
@@ -150,11 +147,6 @@ final class ItemConsumptionService {
             try? await itemRepository.save(item)
             throw error
         }
-
-        // Reminders go only once the item is really gone.
-        if isWhole {
-            notificationService.cancel(identifiers: item.notificationIdentifiers)
-        }
         return ConsumptionReceipt.Entry(
             original: item, amount: event.quantity, eventID: event.id, resultingUpdatedAt: resultingUpdatedAt
         )
@@ -162,13 +154,7 @@ final class ItemConsumptionService {
 
     private func restore(_ entries: [ConsumptionReceipt.Entry]) async throws {
         for entry in entries {
-            var original = entry.original
-            if entry.removedItem {
-                // Same id and expiry, so the reminder comes back with the
-                // same deterministic identifier.
-                original.notificationIdentifiers = await notificationService.reschedule(for: original)
-            }
-            try await itemRepository.save(original)
+            try await itemRepository.save(entry.original)
             try await eventRepository.delete(id: entry.eventID)
         }
     }

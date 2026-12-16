@@ -41,27 +41,24 @@ enum OpeningError: LocalizedError, Equatable {
 /// Marks items as opened and back. Opening keeps the printed date and adds
 /// the opened day plus how many days it lasts; the effective expiry date
 /// (see `ExpiryStatusCalculator.effectiveExpiry`) then drives status,
-/// sorting, stats and the reminder, which is rescheduled here. The chosen
+/// sorting, stats and the reminder (re-planned on save). The chosen
 /// number of days is remembered per product for next time. No UIKit, so
 /// it's tested directly.
 @MainActor
 final class ItemOpeningService {
 
     private let itemRepository: ItemRepository
-    private let notificationService: NotificationServiceProtocol
     private let settingsStore: SettingsStore
     private let catalog: ProductCatalog
     private let now: () -> Date
 
     init(
         itemRepository: ItemRepository,
-        notificationService: NotificationServiceProtocol,
         settingsStore: SettingsStore,
         catalog: ProductCatalog,
         now: @escaping () -> Date = Date.init
     ) {
         self.itemRepository = itemRepository
-        self.notificationService = notificationService
         self.settingsStore = settingsStore
         self.catalog = catalog
         self.now = now
@@ -98,7 +95,7 @@ final class ItemOpeningService {
             opened.openedAt = date
             opened.openedShelfLifeDays = days
             opened.updatedAt = timestamp
-            try await saveRescheduling(opened, previous: item)
+            try await itemRepository.save(opened)
             receipt = OpeningReceipt(original: item, resultingUpdatedAt: timestamp, split: nil)
         }
         rememberDays(days, for: item)
@@ -114,7 +111,7 @@ final class ItemOpeningService {
         else { throw OpeningError.itemChanged }
 
         guard let split = receipt.split else {
-            try await saveRescheduling(receipt.original, previous: current)
+            try await itemRepository.save(receipt.original)
             return
         }
         guard let opened = try await itemRepository.item(id: split.openedItemID),
@@ -122,9 +119,8 @@ final class ItemOpeningService {
         else { throw OpeningError.itemChanged }
         // Restore the full pack first: if deleting the split unit then
         // fails, the user sees one unit too many rather than one missing.
-        try await saveRescheduling(receipt.original, previous: current)
+        try await itemRepository.save(receipt.original)
         try await itemRepository.delete(id: opened.id)
-        notificationService.cancel(identifiers: opened.notificationIdentifiers)
     }
 
     /// "Undo Opened" from the menu: drops the opened info so the printed
@@ -134,7 +130,8 @@ final class ItemOpeningService {
         sealed.openedAt = nil
         sealed.openedShelfLifeDays = nil
         sealed.updatedAt = now()
-        return try await saveRescheduling(sealed, previous: item)
+        try await itemRepository.save(sealed)
+        return sealed
     }
 
     // MARK: Private
@@ -149,13 +146,7 @@ final class ItemOpeningService {
         opened.notificationIdentifiers = []
         opened.createdAt = timestamp
         opened.updatedAt = timestamp
-        opened.notificationIdentifiers = await notificationService.reschedule(for: opened)
-        do {
-            try await itemRepository.save(opened)
-        } catch {
-            notificationService.cancel(identifiers: opened.notificationIdentifiers)
-            throw error
-        }
+        try await itemRepository.save(opened)
 
         var remainder = item
         remainder.quantity -= 1
@@ -165,7 +156,6 @@ final class ItemOpeningService {
         } catch {
             // Take the new unit back out so the count stays right. If that
             // fails too, the original error is still the one to report.
-            notificationService.cancel(identifiers: opened.notificationIdentifiers)
             try? await itemRepository.delete(id: opened.id)
             throw error
         }
@@ -173,25 +163,6 @@ final class ItemOpeningService {
             original: item, resultingUpdatedAt: timestamp,
             split: .init(openedItemID: opened.id, openedUpdatedAt: timestamp)
         )
-    }
-
-    /// Saves `item` with a reminder for its (new) effective date, replacing
-    /// `previous`'s. If the save fails, `previous`'s reminder is put back
-    /// so the stored item keeps a working one.
-    @discardableResult
-    private func saveRescheduling(_ item: Item, previous: Item) async throws -> Item {
-        var item = item
-        item.notificationIdentifiers = previous.notificationIdentifiers
-        item.notificationIdentifiers = await notificationService.reschedule(for: item)
-        do {
-            try await itemRepository.save(item)
-        } catch {
-            var rollback = previous
-            rollback.notificationIdentifiers = item.notificationIdentifiers
-            _ = await notificationService.reschedule(for: rollback)
-            throw error
-        }
-        return item
     }
 
     private func rememberDays(_ days: Int, for item: Item) {

@@ -89,3 +89,45 @@ private struct FailingItemRepository: ItemRepository {
     func delete(id: UUID) async throws { throw Failure() }
     func deleteAll() async throws { throw Failure() }
 }
+
+@MainActor
+final class ReminderSyncingItemRepositoryTests: XCTestCase {
+
+    private struct Failure: Error {}
+
+    func test_writes_requestAChange_readsDoNot() async throws {
+        let base = InMemoryItemRepository(seedItems: [])
+        var changes = 0
+        let repository = ReminderSyncingItemRepository(wrapping: base) { changes += 1 }
+        let item = Item(name: "Milk", category: "Dairy", expiryDate: Date(), reminderDaysBefore: 1)
+
+        try await repository.save(item)
+        _ = try await repository.fetchAll()
+        _ = try await repository.item(id: item.id)
+        XCTAssertEqual(changes, 1)
+
+        try await repository.delete(id: item.id)
+        try await repository.deleteAll()
+        XCTAssertEqual(changes, 3)
+    }
+
+    func test_failedWrite_requestsNothing() async {
+        var changes = 0
+        let repository = ReminderSyncingItemRepository(wrapping: AlwaysFailingRepository()) { changes += 1 }
+        let item = Item(name: "Milk", category: "Dairy", expiryDate: Date(), reminderDaysBefore: 1)
+
+        do { try await repository.save(item) } catch {}
+        do { try await repository.delete(id: item.id) } catch {}
+
+        XCTAssertEqual(changes, 0)
+    }
+}
+
+private struct AlwaysFailingRepository: ItemRepository {
+    struct Failure: Error {}
+    func fetchAll() async throws -> [Item] { [] }
+    func item(id: UUID) async throws -> Item? { nil }
+    func save(_ item: Item) async throws { throw Failure() }
+    func delete(id: UUID) async throws { throw Failure() }
+    func deleteAll() async throws { throw Failure() }
+}

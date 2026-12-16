@@ -788,11 +788,6 @@ final class ItemDetailsViewController: UIViewController {
     private func performDelete() async {
         do {
             try await itemRepository.delete(id: item.id)
-            // Cancel only after the delete actually succeeds — an item
-            // that failed to delete should keep its working reminder
-            // rather than silently losing it while still sitting in the
-            // list.
-            notificationService.cancel(identifiers: item.notificationIdentifiers)
             feedbackGenerator.notificationOccurred(.success)
             navigationController?.popViewController(animated: true)
         } catch {

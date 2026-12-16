@@ -429,10 +429,6 @@ final class ItemEditorViewModel {
             expiryDate: expiryDate,
             note: trimmedNote.isEmpty ? nil : trimmedNote,
             reminderDaysBefore: reminderDaysBefore,
-            // Starting point for notificationService.reschedule(for:) below —
-            // it reads this as "what to cancel first," then the return
-            // value (fresh identifiers, or none if the reminder would
-            // already be in the past) replaces it before the single save.
             notificationIdentifiers: existingItem?.notificationIdentifiers ?? [],
             // Filled in below: the user's own photo, else the automatic one.
             imageData: userPhotoData,
@@ -454,7 +450,8 @@ final class ItemEditorViewModel {
             if !item.hasUserPhoto {
                 item.imageData = await automaticPhotoData(forName: item.name)
             }
-            item.notificationIdentifiers = await notificationService.reschedule(for: item)
+            // The reminder follows from the save (see ReminderSyncService).
+            // An edit also drops any "Remind Tomorrow" snooze.
             do {
                 try await itemRepository.save(item)
                 onSaved?(item)

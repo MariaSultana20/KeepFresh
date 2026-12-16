@@ -206,8 +206,6 @@ final class ItemEditorViewModelTests: XCTestCase {
         XCTAssertEqual(saved.quantity, 2)
         XCTAssertEqual(saved.unit, .liter)
         XCTAssertNil(saved.note) // blank note trims to nil, not an empty string
-        // Expiry in 5 days with a 3-day lead time: one reminder is scheduled.
-        XCTAssertEqual(saved.notificationIdentifiers, [NotificationScheduling.identifier(for: saved)])
 
         let stored = try await repository.fetchAll()
         XCTAssertEqual(stored, [saved])
@@ -268,8 +266,6 @@ final class ItemEditorViewModelTests: XCTestCase {
         let saved = try XCTUnwrap(savedItem)
         XCTAssertEqual(saved.id, existing.id)
         XCTAssertEqual(saved.createdAt, existing.createdAt)
-        // The old reminder is replaced by one keyed to the new expiry date.
-        XCTAssertEqual(saved.notificationIdentifiers, [NotificationScheduling.identifier(for: saved)])
         XCTAssertEqual(saved.name, "Whole Milk Yogurt") // every other field is replaced
 
         let stored = try await repository.fetchAll()
@@ -836,7 +832,6 @@ final class ItemEditorViewModelTests: XCTestCase {
         XCTAssertEqual(saved.openedShelfLifeDays, 5)
         XCTAssertEqual(saved.expiryDate, date, "The printed date is kept")
         XCTAssertNotEqual(saved.id, existing.id)
-        XCTAssertEqual(saved.notificationIdentifiers, [NotificationScheduling.identifier(for: saved)])
         XCTAssertLessThan(saved.effectiveExpiryDate, date, "The opened date now sets the deadline")
         let count = try await repository.fetchAll().count
         XCTAssertEqual(count, 2)

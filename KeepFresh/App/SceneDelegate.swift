@@ -54,6 +54,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         coordinator.start()
     }
 
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        appCoordinator?.sceneWillEnterForeground()
+    }
+
     /// Completes Google Sign-In's OAuth redirect back into the app.
     /// `GIDSignIn` inspects the URL itself and returns `false` for
     /// anything it doesn't recognize, so it's safe to call unconditionally
@@ -155,8 +159,7 @@ enum ScreenshotRouter {
                 productImageService: productImages,
                 consumptionActions: ItemConsumptionActions(
                     service: ItemConsumptionService(
-                        itemRepository: repository, eventRepository: InMemoryItemEventRepository(),
-                        notificationService: notifications
+                        itemRepository: repository, eventRepository: InMemoryItemEventRepository()
                     ),
                     toastPresenter: ToastPresenter()
                 )

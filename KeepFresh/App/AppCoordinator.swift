@@ -1,3 +1,4 @@
+import os
 import UIKit
 
 /// Root coordinator. Owns the window and decides whether the user sees the
@@ -23,6 +24,12 @@ final class AppCoordinator: NSObject {
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     private let settingsStore: SettingsStore
+    /// Re-plans every pending reminder. Requested after each item write
+    /// (through the repository wrapper), each settings change and each
+    /// return to the foreground, while signed in.
+    private let reminderSync: ReminderSyncService
+    private var isSignedIn = false
+    private static let logger = Logger(subsystem: "com.maria.keepfresh", category: "Reminders")
 
     private var authCoordinator: AuthCoordinator?
     private var homeCoordinator: HomeCoordinator?
@@ -57,8 +64,7 @@ final class AppCoordinator: NSObject {
 
     private lazy var consumptionActions = ItemConsumptionActions(
         service: ItemConsumptionService(
-            itemRepository: itemRepository, eventRepository: eventRepository,
-            notificationService: notificationService, expiryPolicy: expiryPolicy
+            itemRepository: itemRepository, eventRepository: eventRepository, expiryPolicy: expiryPolicy
         ),
         toastPresenter: toastPresenter
     )
@@ -67,8 +73,8 @@ final class AppCoordinator: NSObject {
     /// what the user picked before, then the bundled catalog.
     private lazy var openingActions = ItemOpeningActions(
         service: ItemOpeningService(
-            itemRepository: itemRepository, notificationService: notificationService,
-            settingsStore: settingsStore, catalog: BundledProductImageService.loadBundledCatalog()
+            itemRepository: itemRepository, settingsStore: settingsStore,
+            catalog: BundledProductImageService.loadBundledCatalog()
         ),
         toastPresenter: toastPresenter
     )
@@ -89,7 +95,17 @@ final class AppCoordinator: NSObject {
         settingsStore: SettingsStore
     ) {
         self.window = window
-        self.itemRepository = itemRepository
+        let reminderSync = ReminderSyncService(
+            itemRepository: itemRepository, notificationService: notificationService, settingsStore: settingsStore
+        )
+        reminderSync.onError = { error in
+            // Nothing for the user to do: the next sync tries again.
+            Self.logger.error("Reminder sync failed: \(error.localizedDescription, privacy: .public)")
+        }
+        self.reminderSync = reminderSync
+        self.itemRepository = ReminderSyncingItemRepository(wrapping: itemRepository) { [weak reminderSync] in
+            reminderSync?.requestSync()
+        }
         self.eventRepository = eventRepository
         self.authService = authService
         self.notificationService = notificationService
@@ -126,6 +142,7 @@ final class AppCoordinator: NSObject {
             guard let stream = self?.settingsStore.changes() else { return }
             for await settings in stream {
                 self?.applyAppearance(settings.appearance)
+                self?.requestReminderSync()
             }
         }
     }
@@ -151,7 +168,21 @@ final class AppCoordinator: NSObject {
         return viewController
     }
 
+    /// The app came back to the foreground: days may have passed, so
+    /// reminders that fired are topped up and the plan is redone.
+    func sceneWillEnterForeground() {
+        requestReminderSync()
+    }
+
+    /// Only while signed in, so the permission prompt never shows over
+    /// Sign In.
+    private func requestReminderSync() {
+        guard isSignedIn else { return }
+        reminderSync.requestSync()
+    }
+
     private func showAuthFlow() {
+        isSignedIn = false
         toastPresenter.dismissCurrent(animated: false)
         homeCoordinator = nil
         itemsCoordinator = nil
@@ -177,6 +208,8 @@ final class AppCoordinator: NSObject {
 
     private func showSignedInInterface(for user: AuthUser, animated: Bool = true) {
         authCoordinator = nil
+        isSignedIn = true
+        requestReminderSync()
 
         let homeNavigationController = UINavigationController()
         let homeCoordinator = HomeCoordinator(
