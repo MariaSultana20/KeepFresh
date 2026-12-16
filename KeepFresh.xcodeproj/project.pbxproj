@@ -82,6 +82,9 @@
 		FBCC07AAF04C10DBF5572566 /* ItemDetailsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A27CAA9BC88A07F68247961 /* ItemDetailsViewController.swift */; };
 		B47E4B91E27444A8AAF49EE3 /* ItemPhotoUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2605D4CFCA3F48B1A6A2F3E8 /* ItemPhotoUpdater.swift */; };
 		FCEC865D698F4854AEF5B9BD /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 842D130D3DCC4480B0CC23FC /* EmptyStateView.swift */; };
+		69BA665AABA83442147F80EE /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14553EE80938D6A03DC9B919 /* AppSettings.swift */; };
+		8050BDCA181339066D30049C /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 556F47E1F603C2B0313398C3 /* SettingsStore.swift */; };
+		83B1B0E331C00AB9742F82D8 /* SettingsStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B91E9073839AF873D9D6D8B7 /* SettingsStoreTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -176,6 +179,9 @@
 		EF8C7AE17D4C4B1B8EAFA33B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		EFD014AA423E47E5BFB6EC83 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		FC280B0FB82546558307D21F /* SocialSignInButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialSignInButton.swift; sourceTree = "<group>"; };
+		14553EE80938D6A03DC9B919 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		556F47E1F603C2B0313398C3 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		B91E9073839AF873D9D6D8B7 /* SettingsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -207,6 +213,7 @@
 				31AC34F854953ED42E4CFEFD /* ExpiryStatusCalculator.swift */,
 				012E3FF351934CABBC51492F /* CategoryIcon.swift */,
 				7F3CEE7DCD9B709BBBA60DEC /* ProductCatalog.swift */,
+				14553EE80938D6A03DC9B919 /* AppSettings.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -328,6 +335,7 @@
 				B503F05F404ED7EAEC443E02 /* BundledProductImageService.swift */,
 				08E3675BF4E345B482BB796B /* ItemPhotoProcessor.swift */,
 				12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */,
+				556F47E1F603C2B0313398C3 /* SettingsStore.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -414,6 +422,7 @@
 				6DA5EBD9391D8858F3E26A52 /* EditProfileViewModelTests.swift */,
 				B65500185E65856E812FACC6 /* CategoryIconTests.swift */,
 				F8B7546EC3B22CB3ACCC2CC6 /* ProductCatalogTests.swift */,
+				B91E9073839AF873D9D6D8B7 /* SettingsStoreTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -555,6 +564,7 @@
 				CD1760967D649DA0C82F146A /* ProfileViewModelTests.swift in Sources */,
 				8B283DF8CFE3D4FAE60C6048 /* AccountDeletionServiceTests.swift in Sources */,
 				5BF2D1F4690573E21E04C123 /* EditProfileViewModelTests.swift in Sources */,
+				83B1B0E331C00AB9742F82D8 /* SettingsStoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -619,6 +629,8 @@
 				FBCC07AAF04C10DBF5572566 /* ItemDetailsViewController.swift in Sources */,
 				B47E4B91E27444A8AAF49EE3 /* ItemPhotoUpdater.swift in Sources */,
 				5734C79969F0F46D08DD739A /* FirebaseAuthService.swift in Sources */,
+				69BA665AABA83442147F80EE /* AppSettings.swift in Sources */,
+				8050BDCA181339066D30049C /* SettingsStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
