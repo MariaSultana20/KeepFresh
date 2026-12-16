@@ -9,10 +9,14 @@ final class SettingsViewModelTests: XCTestCase {
 
     private func makeViewModel(
         config: AppConfig = AppConfig(),
-        store: SettingsStore? = nil
+        store: SettingsStore? = nil,
+        repository: ItemRepository = InMemoryItemRepository(),
+        notifications: NotificationServiceProtocol? = nil
     ) -> SettingsViewModel {
         SettingsViewModel(
-            user: user, settingsStore: store ?? InMemorySettingsStore(), config: config, infoDictionary: info
+            user: user, settingsStore: store ?? InMemorySettingsStore(),
+            itemRepository: repository, notificationService: notifications ?? InMemoryNotificationService(),
+            config: config, infoDictionary: info
         )
     }
 
@@ -53,6 +57,7 @@ final class SettingsViewModelTests: XCTestCase {
     func test_versionText_withoutBuild() {
         let viewModel = SettingsViewModel(
             user: user, settingsStore: InMemorySettingsStore(),
+            itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(),
             infoDictionary: ["CFBundleShortVersionString": "2.0"]
         )
         XCTAssertEqual(viewModel.versionText, "2.0")
@@ -77,5 +82,38 @@ final class SettingsViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.accountTitle, "Aisha")
         XCTAssertEqual(viewModel.accountInitials, "A")
+    }
+
+    // MARK: Delete All Items
+
+    private func makeItem(_ name: String) -> Item {
+        Item(name: name, category: "Dairy", expiryDate: Date().addingTimeInterval(10 * 86_400), reminderDaysBefore: 1)
+    }
+
+    func test_dataSection_hasDeleteAll() {
+        let data = makeViewModel().sections.first { $0.id == .data }
+        XCTAssertEqual(data?.rows.map(\.id), [.deleteAllItems])
+        XCTAssertEqual(data?.rows.first?.kind, .destructive)
+    }
+
+    func test_deleteAllItems_removesItemsAndReminders() async throws {
+        let items = [makeItem("Milk"), makeItem("Yogurt")]
+        let repository = InMemoryItemRepository(seedItems: items)
+        let notifications = InMemoryNotificationService()
+        for item in items { _ = await notifications.reschedule(for: item) }
+        let viewModel = makeViewModel(repository: repository, notifications: notifications)
+
+        let deleted = try await viewModel.deleteAllItems()
+
+        XCTAssertEqual(deleted, 2)
+        let remaining = try await repository.fetchAll()
+        XCTAssertTrue(remaining.isEmpty)
+        XCTAssertTrue(notifications.scheduled.isEmpty)
+        XCTAssertFalse(viewModel.isDeletingAllItems)
+    }
+
+    func test_deleteAllItems_whenEmpty_returnsZero() async throws {
+        let deleted = try await makeViewModel().deleteAllItems()
+        XCTAssertEqual(deleted, 0)
     }
 }

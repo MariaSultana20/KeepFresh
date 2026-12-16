@@ -30,6 +30,7 @@ final class SettingsViewController: UIViewController {
         view.backgroundColor = AppTheme.Color.groupedBackground
         configureTableView()
         sections = viewModel.sections
+        viewModel.onStateChange = { [weak self] in self?.reload() }
         observeSettings()
     }
 
@@ -86,6 +87,54 @@ final class SettingsViewController: UIViewController {
         observation?.cancel()
     }
 
+    // MARK: Delete All Items
+
+    private func confirmDeleteAllItems(from sourceView: UIView) {
+        let alert = UIAlertController(
+            title: SettingsViewModel.deleteAllConfirmationTitle,
+            message: SettingsViewModel.deleteAllConfirmationMessage,
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Delete All", style: .destructive) { [weak self] _ in
+            self?.deleteAllItems()
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        present(alert, animated: true)
+    }
+
+    private func deleteAllItems() {
+        Task { [weak self] in
+            guard let self else { return }
+            // Block the whole tab bar so the user can't edit an item that's
+            // about to disappear.
+            let blockingView = tabBarController?.view ?? view
+            blockingView?.isUserInteractionEnabled = false
+            UIAccessibility.post(notification: .announcement, argument: "Deleting items")
+            defer { blockingView?.isUserInteractionEnabled = true }
+            do {
+                let count = try await viewModel.deleteAllItems()
+                if count == 0 {
+                    presentAlert(title: SettingsViewModel.nothingToDeleteMessage, message: nil)
+                } else {
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    UIAccessibility.post(
+                        notification: .announcement,
+                        argument: count == 1 ? "Deleted 1 item" : "Deleted \(count) items"
+                    )
+                }
+            } catch {
+                UINotificationFeedbackGenerator().notificationOccurred(.error)
+                presentAlert(title: "Couldn't Delete Items", message: error.localizedDescription)
+            }
+        }
+    }
+
+    private func presentAlert(title: String, message: String?) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
+    }
+
     private func row(at indexPath: IndexPath) -> SettingsViewModel.Row {
         sections[indexPath.section].rows[indexPath.row]
     }
@@ -140,6 +189,15 @@ extension SettingsViewController: UITableViewDataSource {
             cell.accessibilityTraits = .link
         case .info:
             cell.selectionStyle = .none
+        case .destructive:
+            content.textProperties.color = AppTheme.Color.expired
+            cell.accessibilityTraits = .button
+        case .busy:
+            content.textProperties.color = AppTheme.Color.textSecondary
+            let spinner = UIActivityIndicatorView(style: .medium)
+            spinner.startAnimating()
+            cell.accessoryView = spinner
+            cell.selectionStyle = .none
         case .account:
             break
         }
@@ -151,7 +209,10 @@ extension SettingsViewController: UITableViewDataSource {
 
 extension SettingsViewController: UITableViewDelegate {
     func tableView(_ tableView: UITableView, willSelectRowAt indexPath: IndexPath) -> IndexPath? {
-        row(at: indexPath).kind == .info ? nil : indexPath
+        switch row(at: indexPath).kind {
+        case .info, .busy: nil
+        default: indexPath
+        }
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -161,6 +222,11 @@ extension SettingsViewController: UITableViewDelegate {
         if row.kind != .navigation && row.kind != .account {
             tableView.deselectRow(at: indexPath, animated: true)
         }
-        onRowSelected?(row.id, tableView.cellForRow(at: indexPath) ?? tableView)
+        let sourceView = tableView.cellForRow(at: indexPath) ?? tableView
+        if row.id == .deleteAllItems {
+            confirmDeleteAllItems(from: sourceView)
+            return
+        }
+        onRowSelected?(row.id, sourceView)
     }
 }

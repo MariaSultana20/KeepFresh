@@ -7,11 +7,12 @@ import Foundation
 final class SettingsViewModel {
 
     enum SectionID: Hashable {
-        case account, about
+        case account, data, about
     }
 
     enum RowID: Hashable {
         case account
+        case deleteAllItems
         case version, privacyPolicy, contactSupport, rateApp
     }
 
@@ -24,6 +25,10 @@ final class SettingsViewModel {
         case link
         /// Read-only value.
         case info
+        /// Red text, asks for confirmation first.
+        case destructive
+        /// Work in progress: shows a spinner and can't be tapped.
+        case busy
     }
 
     struct Row: Equatable {
@@ -40,7 +45,13 @@ final class SettingsViewModel {
         var rows: [Row]
     }
 
+    /// Called when in-progress state (not settings) changes, so the screen
+    /// re-renders, e.g. to show the Delete All spinner.
+    var onStateChange: (() -> Void)?
+
     private let settingsStore: SettingsStore
+    private let itemRepository: ItemRepository
+    private let notificationService: NotificationServiceProtocol
     private let config: AppConfig
     private let infoDictionary: [String: Any]
     private var account: ProfileViewModel
@@ -48,10 +59,14 @@ final class SettingsViewModel {
     init(
         user: AuthUser,
         settingsStore: SettingsStore,
+        itemRepository: ItemRepository,
+        notificationService: NotificationServiceProtocol,
         config: AppConfig = .current,
         infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]
     ) {
         self.settingsStore = settingsStore
+        self.itemRepository = itemRepository
+        self.notificationService = notificationService
         self.config = config
         self.infoDictionary = infoDictionary
         self.account = ProfileViewModel(user: user, infoDictionary: infoDictionary)
@@ -75,8 +90,16 @@ final class SettingsViewModel {
     var sections: [Section] {
         [
             Section(id: .account, rows: [Row(id: .account, title: accountTitle, value: accountSubtitle, kind: .account)]),
+            dataSection,
             aboutSection,
         ]
+    }
+
+    private var dataSection: Section {
+        let deleteAll = isDeletingAllItems
+            ? Row(id: .deleteAllItems, title: "Deleting Items…", kind: .busy)
+            : Row(id: .deleteAllItems, title: "Delete All Items", kind: .destructive)
+        return Section(id: .data, header: "Data", rows: [deleteAll])
     }
 
     private var aboutSection: Section {
@@ -98,6 +121,34 @@ final class SettingsViewModel {
         let version = infoDictionary["CFBundleShortVersionString"] as? String ?? "–"
         guard let build = infoDictionary["CFBundleVersion"] as? String, !build.isEmpty else { return version }
         return "\(version) (\(build))"
+    }
+
+    // MARK: Delete All Items
+
+    static let deleteAllConfirmationTitle = "Delete All Items?"
+    static let deleteAllConfirmationMessage =
+        "This removes every item, its photo and reminders. Your account stays."
+    static let nothingToDeleteMessage = "No items to delete."
+
+    private(set) var isDeletingAllItems = false {
+        didSet { onStateChange?() }
+    }
+
+    /// Deletes every item, then its reminders. Returns how many items were
+    /// deleted (0 = there was nothing to delete, nothing was touched).
+    /// Reminders are only cancelled once the items are gone, so a failed
+    /// delete never leaves items without their reminders.
+    @discardableResult
+    func deleteAllItems() async throws -> Int {
+        guard !isDeletingAllItems else { return 0 }
+        isDeletingAllItems = true
+        defer { isDeletingAllItems = false }
+
+        let count = try await itemRepository.fetchAll().count
+        guard count > 0 else { return 0 }
+        try await itemRepository.deleteAll()
+        notificationService.cancelAll()
+        return count
     }
 
     // MARK: About links

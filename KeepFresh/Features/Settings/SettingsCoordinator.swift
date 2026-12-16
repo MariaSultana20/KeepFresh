@@ -51,7 +51,10 @@ final class SettingsCoordinator: NSObject {
         )
         navigationController.tabBarItem.tag = 4
 
-        let viewModel = SettingsViewModel(user: user, settingsStore: settingsStore, config: config)
+        let viewModel = SettingsViewModel(
+            user: user, settingsStore: settingsStore, itemRepository: itemRepository,
+            notificationService: notificationService, config: config
+        )
         let settingsViewController = SettingsViewController(viewModel: viewModel)
         settingsViewController.onRowSelected = { [weak self] row, sourceView in
             self?.handle(row, from: sourceView)
@@ -74,7 +77,9 @@ final class SettingsCoordinator: NSObject {
         case .rateApp:
             guard let url = config.writeReviewURL else { return }
             UIApplication.shared.open(url)
-        case .version:
+        case .version, .deleteAllItems:
+            // Version is read-only; Delete All confirms and runs on the
+            // Settings screen itself, like Delete Account on Account.
             break
         }
     }
