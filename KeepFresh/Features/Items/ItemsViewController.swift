@@ -6,9 +6,10 @@ import UIKit
 /// what picks up an item saved from the Add Item modal, or an edit/delete
 /// made from Item Details after popping back.
 ///
-/// A diffable data source drives the list so inserts/removals animate and a
-/// trailing swipe deletes a row in place (cancelling its reminders, mirroring
-/// Item Details' own delete). Search and a status filter sit above the list,
+/// A diffable data source drives the list so inserts/removals animate. A
+/// leading swipe marks a row Used; a trailing swipe offers Thrown Away and
+/// Delete (VoiceOver gets the same as custom actions). Long press stays
+/// reserved for selection mode, so there's no context menu here. Search and a status filter sit above the list,
 /// and a nav-bar filter menu adds category + sort order on top; its icon
 /// fills in when a category/sort filter is active. Each row pushes through to
 /// Item Details.
@@ -196,13 +197,18 @@ final class ItemsViewController: UIViewController {
     private lazy var noResultsBackground = noResultsView.makeCenteredContainer()
 
     private var collectionView: UICollectionView!
+    /// Used / Thrown Away from a row. Nil hides those actions (screenshot
+    /// harness).
+    private let consumptionActions: ItemConsumptionActions?
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item.ID>!
 
     init(
         itemRepository: ItemRepository,
         notificationService: NotificationServiceProtocol,
+        consumptionActions: ItemConsumptionActions? = nil,
         expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
+        self.consumptionActions = consumptionActions
         self.itemRepository = itemRepository
         self.notificationService = notificationService
         self.expiryPolicy = expiryPolicy
@@ -224,6 +230,15 @@ final class ItemsViewController: UIViewController {
         configureDataSource()
         layout()
         emptyStateView.onActionTapped = { [weak self] in self?.onAddItemTapped?() }
+        // Undo from the toast restores items while this list may be on screen.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(itemsDidChange), name: .itemsDidChange, object: nil
+        )
+    }
+
+    @objc private func itemsDidChange() {
+        guard viewIfLoaded?.window != nil else { return }
+        Task { await refresh() }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -251,13 +266,35 @@ final class ItemsViewController: UIViewController {
         // the list's full-width separators and grouped background are off.
         config.showsSeparators = false
         config.backgroundColor = .clear
+        // Leading: Used (the common outcome, full swipe allowed). Trailing:
+        // Thrown Away, then Delete at the edge. Swipes always act on the
+        // whole item; Details asks how much.
+        config.leadingSwipeActionsConfigurationProvider = { [weak self] indexPath in
+            guard let self, self.consumptionActions != nil,
+                  let id = self.dataSource.itemIdentifier(for: indexPath) else { return nil }
+            let used = UIContextualAction(style: .normal, title: "Used") { [weak self] _, _, completion in
+                self?.consumeItem(id: id, kind: .used, completion: completion)
+            }
+            used.image = UIImage(systemName: "checkmark.circle")
+            used.backgroundColor = AppTheme.Color.primary
+            return UISwipeActionsConfiguration(actions: [used])
+        }
         config.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
             guard let self, let id = self.dataSource.itemIdentifier(for: indexPath) else { return nil }
             let delete = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, completion in
                 self?.deleteItem(id: id, completion: completion)
             }
             delete.image = UIImage(systemName: "trash")
-            return UISwipeActionsConfiguration(actions: [delete])
+            guard self.consumptionActions != nil else { return UISwipeActionsConfiguration(actions: [delete]) }
+            let thrownAway = UIContextualAction(style: .normal, title: "Thrown Away") { [weak self] _, _, completion in
+                self?.consumeItem(id: id, kind: .discarded, completion: completion)
+            }
+            thrownAway.image = UIImage(systemName: "trash.slash")
+            thrownAway.backgroundColor = AppTheme.Color.expiringSoon
+            // Delete is a mistake-fixer, so a full swipe shouldn't trigger it.
+            let configuration = UISwipeActionsConfiguration(actions: [delete, thrownAway])
+            configuration.performsFirstActionWithFullSwipe = false
+            return configuration
         }
         let layout = UICollectionViewCompositionalLayout.list(using: config)
 
@@ -277,7 +314,10 @@ final class ItemsViewController: UIViewController {
     private func configureDataSource() {
         let registration = UICollectionView.CellRegistration<ItemListCell, Item.ID> { [weak self] cell, _, id in
             guard let item = self?.itemsByID[id] else { return }
-            cell.configure(with: item, policy: self?.currentPolicy ?? .default)
+            cell.configure(
+                with: item, policy: self?.currentPolicy ?? .default,
+                customActions: self?.accessibilityActions(for: item.id) ?? []
+            )
             // The leading selection circle that slides in while the list is
             // editing; it alone signals selection, so the cell keeps its clear
             // background rather than the list's grey selection fill.
@@ -372,6 +412,43 @@ final class ItemsViewController: UIViewController {
                 feedbackGenerator.notificationOccurred(.error)
                 completion(false)
                 presentError(title: "Couldn't Delete", error)
+            }
+        }
+    }
+
+    /// VoiceOver's equivalent of the swipe actions.
+    private func accessibilityActions(for id: Item.ID) -> [UIAccessibilityCustomAction] {
+        var actions: [UIAccessibilityCustomAction] = []
+        if consumptionActions != nil {
+            actions.append(UIAccessibilityCustomAction(name: "Mark as Used") { [weak self] _ in
+                self?.consumeItem(id: id, kind: .used) { _ in }
+                return true
+            })
+            actions.append(UIAccessibilityCustomAction(name: "Mark as Thrown Away") { [weak self] _ in
+                self?.consumeItem(id: id, kind: .discarded) { _ in }
+                return true
+            })
+        }
+        actions.append(UIAccessibilityCustomAction(name: "Delete") { [weak self] _ in
+            self?.deleteItem(id: id) { _ in }
+            return true
+        })
+        return actions
+    }
+
+    private func consumeItem(id: Item.ID, kind: ItemEvent.Kind, completion: @escaping (Bool) -> Void) {
+        guard let consumptionActions, let item = itemsByID[id] else { completion(false); return }
+        Task { @MainActor in
+            do {
+                try await consumptionActions.consume(item, kind: kind)
+                feedbackGenerator.notificationOccurred(.success)
+                allItems.removeAll { $0.id == id }
+                completion(true)
+                render()
+            } catch {
+                feedbackGenerator.notificationOccurred(.error)
+                completion(false)
+                presentError(title: kind == .used ? "Couldn't Mark as Used" : "Couldn't Mark as Thrown Away", error)
             }
         }
     }
@@ -624,12 +701,13 @@ private final class ItemListCell: UICollectionViewListCell {
 
     private var row: ItemRowView?
 
-    func configure(with item: Item, policy: ExpiryPolicy) {
+    func configure(with item: Item, policy: ExpiryPolicy, customActions: [UIAccessibilityCustomAction]) {
         row?.removeFromSuperview()
         // Keep the card's own look: no list selection fill or separators, just
         // the leading multiselect accessory the list draws while editing.
         backgroundConfiguration = .clear()
         let row = ItemRowView(item: item, policy: policy)
+        row.accessibilityCustomActions = customActions
         // The collection view owns selection (didSelectItemAt); the row is
         // display-only here.
         row.isUserInteractionEnabled = false

@@ -37,7 +37,8 @@ final class ItemsCoordinator {
             title: "Items", image: UIImage(systemName: "list.bullet"), tag: 1
         )
         let itemsViewController = ItemsViewController(
-            itemRepository: itemRepository, notificationService: notificationService, expiryPolicy: expiryPolicy
+            itemRepository: itemRepository, notificationService: notificationService,
+            consumptionActions: consumptionActions, expiryPolicy: expiryPolicy
         )
         itemsViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }
         itemsViewController.onItemSelected = { [weak self] item in self?.showItemDetails(for: item) }
