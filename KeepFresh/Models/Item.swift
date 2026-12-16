@@ -24,6 +24,15 @@ struct Item: Identifiable, Equatable, Codable {
 
         var id: String { rawValue }
         var displayName: String { rawValue }
+
+        /// Counted things (pieces, packs, boxes) rather than a weight or
+        /// volume. Only these can be used one at a time or split.
+        var isCounted: Bool {
+            switch self {
+            case .piece, .pack, .box: return true
+            case .gram, .kilogram, .milliliter, .liter: return false
+            }
+        }
     }
 
     var id: UUID
@@ -104,6 +113,12 @@ struct Item: Identifiable, Equatable, Codable {
     /// Quantity formatted for display: whole numbers show no decimals, and
     /// fractional values up to two places, locale-aware. One definition so
     /// the row and Item Details can't disagree on how a quantity reads.
+    /// Opening one of several sealed counted units ("1 of 6 yogurts")
+    /// splits it into its own batch; a weight or volume never splits.
+    var canSplitOnOpening: Bool {
+        unit.isCounted && quantity >= 2 && !isOpened
+    }
+
     var formattedQuantity: String {
         Item.formatQuantity(quantity)
     }

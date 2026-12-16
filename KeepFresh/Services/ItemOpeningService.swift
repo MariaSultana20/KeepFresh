@@ -5,12 +5,26 @@ import Foundation
 struct OpeningReceipt: Equatable {
     /// The item exactly as it was before it was opened.
     let original: Item
-    /// The opened item's `updatedAt`; Undo compares it with the stored item
-    /// to spot later edits.
+    /// The original item's `updatedAt` after opening (it holds the opened
+    /// info, or for a split the remaining sealed units). Undo compares it
+    /// with the stored item to spot later edits.
     let resultingUpdatedAt: Date
+    /// For a split, the new batch holding the one opened unit.
+    let split: Split?
 
-    /// Toast text: "Milk marked as opened".
-    var confirmationMessage: String { "\(original.name) marked as opened" }
+    struct Split: Equatable {
+        let openedItemID: UUID
+        let openedUpdatedAt: Date
+    }
+
+    /// The item that is now opened: the split-off unit, or the original.
+    var openedItemID: UUID { split?.openedItemID ?? original.id }
+
+    /// Toast text: "Milk marked as opened" / "Opened 1 of 6 Yogurt".
+    var confirmationMessage: String {
+        guard split != nil else { return "\(original.name) marked as opened" }
+        return "Opened 1 of \(original.formattedQuantity) \(original.name)"
+    }
 }
 
 enum OpeningError: LocalizedError, Equatable {
@@ -61,27 +75,56 @@ final class ItemOpeningService {
         shelfLife.suggestedDays(for: item)
     }
 
+    /// Re-reads an item, e.g. the unit a split just created.
+    func item(id: UUID) async throws -> Item? {
+        try await itemRepository.item(id: id)
+    }
+
     /// Opens `item` on `date`; it then lasts `days` days (clamped to
     /// `OpenedShelfLife.range`). Opening an expired or already-opened item
     /// is allowed: the new values simply replace the old ones.
-    func open(_ item: Item, days: Int, on date: Date) async throws -> OpeningReceipt {
+    ///
+    /// With `splitOne` and an item that `canSplitOnOpening` (say 6 yogurts),
+    /// one unit becomes its own opened batch and the other 5 keep the
+    /// printed date and their reminder.
+    func open(_ item: Item, days: Int, on date: Date, splitOne: Bool = false) async throws -> OpeningReceipt {
         let days = OpenedShelfLife.clamped(days)
-        var opened = item
-        opened.openedAt = date
-        opened.openedShelfLifeDays = days
-        opened.updatedAt = now()
-        try await saveRescheduling(opened, previous: item)
+        let timestamp = now()
+        let receipt: OpeningReceipt
+        if splitOne, item.canSplitOnOpening {
+            receipt = try await openOneOf(item, days: days, on: date, timestamp: timestamp)
+        } else {
+            var opened = item
+            opened.openedAt = date
+            opened.openedShelfLifeDays = days
+            opened.updatedAt = timestamp
+            try await saveRescheduling(opened, previous: item)
+            receipt = OpeningReceipt(original: item, resultingUpdatedAt: timestamp, split: nil)
+        }
         rememberDays(days, for: item)
-        return OpeningReceipt(original: item, resultingUpdatedAt: opened.updatedAt)
+        return receipt
     }
 
-    /// Toast Undo: puts the item back as it was before `open`. Refused with
-    /// `.itemChanged` if it changed since.
+    /// Toast Undo: puts the item back as it was before `open`, merging a
+    /// split-off unit back in. Refused with `.itemChanged` if either batch
+    /// changed since.
     func undo(_ receipt: OpeningReceipt) async throws {
         guard let current = try await itemRepository.item(id: receipt.original.id),
               current.updatedAt == receipt.resultingUpdatedAt
         else { throw OpeningError.itemChanged }
+
+        guard let split = receipt.split else {
+            try await saveRescheduling(receipt.original, previous: current)
+            return
+        }
+        guard let opened = try await itemRepository.item(id: split.openedItemID),
+              opened.updatedAt == split.openedUpdatedAt
+        else { throw OpeningError.itemChanged }
+        // Restore the full pack first: if deleting the split unit then
+        // fails, the user sees one unit too many rather than one missing.
         try await saveRescheduling(receipt.original, previous: current)
+        try await itemRepository.delete(id: opened.id)
+        notificationService.cancel(identifiers: opened.notificationIdentifiers)
     }
 
     /// "Undo Opened" from the menu: drops the opened info so the printed
@@ -95,6 +138,42 @@ final class ItemOpeningService {
     }
 
     // MARK: Private
+
+    /// Splits one opened unit off `item` into a new batch.
+    private func openOneOf(_ item: Item, days: Int, on date: Date, timestamp: Date) async throws -> OpeningReceipt {
+        var opened = item
+        opened.id = UUID()
+        opened.quantity = 1
+        opened.openedAt = date
+        opened.openedShelfLifeDays = days
+        opened.notificationIdentifiers = []
+        opened.createdAt = timestamp
+        opened.updatedAt = timestamp
+        opened.notificationIdentifiers = await notificationService.reschedule(for: opened)
+        do {
+            try await itemRepository.save(opened)
+        } catch {
+            notificationService.cancel(identifiers: opened.notificationIdentifiers)
+            throw error
+        }
+
+        var remainder = item
+        remainder.quantity -= 1
+        remainder.updatedAt = timestamp
+        do {
+            try await itemRepository.save(remainder)
+        } catch {
+            // Take the new unit back out so the count stays right. If that
+            // fails too, the original error is still the one to report.
+            notificationService.cancel(identifiers: opened.notificationIdentifiers)
+            try? await itemRepository.delete(id: opened.id)
+            throw error
+        }
+        return OpeningReceipt(
+            original: item, resultingUpdatedAt: timestamp,
+            split: .init(openedItemID: opened.id, openedUpdatedAt: timestamp)
+        )
+    }
 
     /// Saves `item` with a reminder for its (new) effective date, replacing
     /// `previous`'s. If the save fails, `previous`'s reminder is put back

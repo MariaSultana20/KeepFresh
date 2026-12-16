@@ -584,24 +584,54 @@ final class ItemDetailsViewController: UIViewController {
 
     // MARK: Opened
 
+    /// A multi-pack ("6 pcs") first asks whether one unit or the whole
+    /// pack was opened; one unit becomes its own batch.
     private func markOpenedTapped() {
+        guard item.canSplitOnOpening else {
+            presentMarkOpenedSheet(splitOne: false)
+            return
+        }
+        let count = item.formattedQuantity
+        let alert = UIAlertController(
+            title: "Open 1 of \(count)?",
+            message: "The opened one gets its own date. The others keep the printed date.",
+            preferredStyle: .actionSheet
+        )
+        alert.addAction(UIAlertAction(title: "Open 1", style: .default) { [weak self] _ in
+            self?.presentMarkOpenedSheet(splitOne: true)
+        })
+        alert.addAction(UIAlertAction(title: "Open All \(count)", style: .default) { [weak self] _ in
+            self?.presentMarkOpenedSheet(splitOne: false)
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.popoverPresentationController?.sourceView = markOpenedButton
+        present(alert, animated: true)
+    }
+
+    private func presentMarkOpenedSheet(splitOne: Bool) {
         guard let openingActions else { return }
         let viewModel = MarkOpenedViewModel(item: item, suggestedDays: openingActions.suggestedDays(for: item))
         let sheet = MarkOpenedViewController(viewModel: viewModel) { [weak self] choice in
-            Task { await self?.performOpen(days: choice.days, on: choice.openedDate) }
+            Task { await self?.performOpen(days: choice.days, on: choice.openedDate, splitOne: splitOne) }
         }
         present(sheet.embeddedInSheet(), animated: true)
     }
 
     @MainActor
-    private func performOpen(days: Int, on date: Date) async {
+    private func performOpen(days: Int, on date: Date, splitOne: Bool) async {
         guard let openingActions else { return }
         setActionsEnabled(false)
         defer { setActionsEnabled(true) }
         do {
-            try await openingActions.open(item, days: days, on: date)
+            let receipt = try await openingActions.open(item, days: days, on: date, splitOne: splitOne)
             feedbackGenerator.notificationOccurred(.success)
-            await reloadItem()
+            // A split leaves this screen on the sealed rest; show the opened
+            // unit instead, since that's the one the user is holding.
+            if receipt.split != nil, let opened = try? await openingActions.item(id: receipt.openedItemID) {
+                showBatch(opened)
+            } else {
+                await reloadItem()
+            }
         } catch {
             showOpeningError(title: "Couldn't Mark as Opened", error: error)
         }

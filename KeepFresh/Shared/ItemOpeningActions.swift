@@ -27,13 +27,17 @@ final class ItemOpeningActions {
     }
 
     @discardableResult
-    func open(_ item: Item, days: Int, on date: Date) async throws -> OpeningReceipt {
-        let receipt = try await service.open(item, days: days, on: date)
+    func open(_ item: Item, days: Int, on date: Date, splitOne: Bool = false) async throws -> OpeningReceipt {
+        let receipt = try await service.open(item, days: days, on: date, splitOne: splitOne)
         notificationCenter.post(name: .itemsDidChange, object: self)
         toastPresenter.show(message: receipt.confirmationMessage, actionTitle: "Undo") { [weak self] in
             Task { await self?.undo(receipt) }
         }
         return receipt
+    }
+
+    func item(id: UUID) async throws -> Item? {
+        try await service.item(id: id)
     }
 
     /// "Undo Opened" from the menu. Returns the saved item.

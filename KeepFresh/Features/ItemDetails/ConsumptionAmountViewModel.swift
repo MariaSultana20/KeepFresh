@@ -48,10 +48,7 @@ final class ConsumptionAmountViewModel {
     }
 
     static func isCountUnit(_ unit: Item.Unit) -> Bool {
-        switch unit {
-        case .piece, .pack, .box: return true
-        case .gram, .kilogram, .milliliter, .liter: return false
-        }
+        unit.isCounted
     }
 
     var input: Input { Self.isCountUnit(item.unit) ? .stepper : .number }

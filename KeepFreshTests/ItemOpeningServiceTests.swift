@@ -189,3 +189,109 @@ final class ItemOpeningServiceTests: XCTestCase {
         XCTAssertEqual(notifications.scheduledIdentifiers, [NotificationScheduling.identifier(for: item)])
     }
 }
+
+// MARK: - Multi-pack split
+
+@MainActor
+final class ItemOpeningSplitTests: XCTestCase {
+
+    private var clock = Date(timeIntervalSince1970: 1_800_000_000)
+    private var items: InMemoryItemRepository!
+    private var notifications: InMemoryNotificationService!
+    private var service: ItemOpeningService!
+
+    private func setUp(quantity: Double, unit: Item.Unit = .piece) async throws -> Item {
+        items = InMemoryItemRepository(seedItems: [])
+        notifications = InMemoryNotificationService()
+        var item = Item(name: "Yogurt", category: "Dairy", quantity: quantity, unit: unit,
+                        expiryDate: clock.addingTimeInterval(20 * 86_400), reminderDaysBefore: 3,
+                        createdAt: clock.addingTimeInterval(-86_400), updatedAt: clock.addingTimeInterval(-86_400))
+        item.notificationIdentifiers = await notifications.reschedule(for: item)
+        try await items.save(item)
+        service = ItemOpeningService(
+            itemRepository: items, notificationService: notifications,
+            settingsStore: InMemorySettingsStore(), catalog: ProductCatalog(entries: []),
+            now: { [unowned self] in self.clock }
+        )
+        return item
+    }
+
+    func test_canSplitOnOpening_onlyCountedMultiPacks() {
+        func item(_ quantity: Double, _ unit: Item.Unit) -> Item {
+            Item(name: "X", category: "Dairy", quantity: quantity, unit: unit, expiryDate: clock)
+        }
+        XCTAssertTrue(item(6, .piece).canSplitOnOpening)
+        XCTAssertTrue(item(2, .pack).canSplitOnOpening)
+        XCTAssertFalse(item(1, .piece).canSplitOnOpening)
+        XCTAssertFalse(item(1.5, .box).canSplitOnOpening)
+        XCTAssertFalse(item(500, .gram).canSplitOnOpening)
+        XCTAssertFalse(item(2, .liter).canSplitOnOpening)
+        var opened = item(6, .piece)
+        opened.openedAt = clock
+        opened.openedShelfLifeDays = 3
+        XCTAssertFalse(opened.canSplitOnOpening)
+    }
+
+    func test_splitOne_createsOpenedUnitAndKeepsRestSealed() async throws {
+        let pack = try await setUp(quantity: 6)
+        let printedID = NotificationScheduling.identifier(for: pack)
+        clock += 60
+        let receipt = try await service.open(pack, days: 3, on: clock, splitOne: true)
+
+        let all = try await items.fetchAll()
+        XCTAssertEqual(all.count, 2)
+        let rest = try XCTUnwrap(all.first { $0.id == pack.id })
+        let opened = try XCTUnwrap(all.first { $0.id == receipt.openedItemID })
+        XCTAssertEqual(rest.quantity, 5)
+        XCTAssertFalse(rest.isOpened)
+        XCTAssertEqual(rest.expiryDate, pack.expiryDate)
+        XCTAssertEqual(opened.quantity, 1)
+        XCTAssertEqual(opened.openedShelfLifeDays, 3)
+        XCTAssertEqual(opened.expiryDate, pack.expiryDate, "The printed date is kept on the unit too")
+        XCTAssertEqual(opened.name, pack.name)
+        XCTAssertEqual(
+            notifications.scheduledIdentifiers,
+            [printedID, NotificationScheduling.identifier(for: opened)]
+        )
+        XCTAssertEqual(receipt.confirmationMessage, "Opened 1 of 6 Yogurt")
+    }
+
+    func test_splitOne_onWeight_opensWholeItem() async throws {
+        let cheese = try await setUp(quantity: 500, unit: .gram)
+        let receipt = try await service.open(cheese, days: 3, on: clock, splitOne: true)
+        XCTAssertNil(receipt.split)
+        let all = try await items.fetchAll()
+        XCTAssertEqual(all.count, 1)
+        XCTAssertTrue(all[0].isOpened)
+        XCTAssertEqual(all[0].quantity, 500)
+    }
+
+    func test_undoSplit_restoresPackAndRemovesUnit() async throws {
+        let pack = try await setUp(quantity: 6)
+        clock += 60
+        let receipt = try await service.open(pack, days: 3, on: clock, splitOne: true)
+        try await service.undo(receipt)
+
+        let all = try await items.fetchAll()
+        XCTAssertEqual(all, [pack])
+        XCTAssertEqual(notifications.scheduledIdentifiers, [NotificationScheduling.identifier(for: pack)])
+    }
+
+    func test_undoSplit_afterOpenedUnitChanged_isRefused() async throws {
+        let pack = try await setUp(quantity: 6)
+        let receipt = try await service.open(pack, days: 3, on: clock, splitOne: true)
+        let unit = try await items.item(id: receipt.openedItemID)
+        var edited = try XCTUnwrap(unit)
+        edited.updatedAt = clock + 300
+        try await items.save(edited)
+
+        do {
+            try await service.undo(receipt)
+            XCTFail("Expected itemChanged")
+        } catch let error as OpeningError {
+            XCTAssertEqual(error, .itemChanged)
+        }
+        let count = try await items.fetchAll().count
+        XCTAssertEqual(count, 2)
+    }
+}
