@@ -71,6 +71,10 @@ final class AddItemCoordinator {
         viewModel.onCancel = { [weak self] in
             self?.finish()
         }
+        viewModel.onAskMerge = { [weak self, weak viewModel] existing, quantity, unit in
+            guard let self, let viewModel else { return }
+            showMergePrompt(existing: existing, quantity: quantity, unit: unit, viewModel: viewModel)
+        }
         let editorViewController = ItemEditorViewController(viewModel: viewModel)
         let navigationController = UINavigationController(rootViewController: editorViewController)
         viewModel.onChooseCategory = { [weak self] current, focusSearch in
@@ -99,6 +103,31 @@ final class AddItemCoordinator {
             navigationController?.popViewController(animated: true)
         }
         navigationController?.pushViewController(picker, animated: true)
+    }
+
+    /// "You already have Milk expiring Dec 20": add to that batch, keep a
+    /// separate one, or go back to the form. Shown by Save in Add mode
+    /// when the new item matches a batch by name, expiry day and unit.
+    private func showMergePrompt(existing: Item, quantity: Double, unit: Item.Unit, viewModel: ItemEditorViewModel) {
+        let date = ItemsGroup.shortDate(existing.expiryDate)
+        let alert = UIAlertController(
+            title: "You already have \(existing.name) expiring \(date)",
+            message: "Add this to it, or keep it as a separate batch with its own reminder.",
+            preferredStyle: .alert
+        )
+        let amount = "\(Item.formatQuantity(quantity)) \(unit.displayName)"
+        let merge = UIAlertAction(title: "Add \(amount) to It", style: .default) { _ in
+            viewModel.mergePendingSave()
+        }
+        alert.addAction(merge)
+        alert.addAction(UIAlertAction(title: "Keep Separate", style: .default) { _ in
+            viewModel.savePendingSeparately()
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in
+            viewModel.cancelPendingSave()
+        })
+        alert.preferredAction = merge
+        navigationController?.present(alert, animated: true)
     }
 
     /// Single exit path for both Save and Cancel. Dismisses first, runs

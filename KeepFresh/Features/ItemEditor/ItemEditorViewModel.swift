@@ -28,6 +28,15 @@ enum ItemPhotoSource: Equatable {
     case library
 }
 
+/// What Save should do with a new item. Add mode asks before creating a
+/// second batch that's indistinguishable from one the user already has.
+enum ItemSaveDecision: Equatable {
+    case save
+    /// `existing` has the same name key, expiry day and unit: offer to add
+    /// the new quantity to it instead.
+    case askMerge(existing: Item)
+}
+
 @MainActor
 final class ItemEditorViewModel {
 
@@ -55,6 +64,14 @@ final class ItemEditorViewModel {
 
     /// Set by the coordinator; called once `save` succeeds.
     var onSaved: ((Item) -> Void)?
+    /// Set by the coordinator to ask whether to add the new item to
+    /// `existing` (see `ItemSaveDecision`). The coordinator answers with
+    /// `mergePendingSave()`, `savePendingSeparately()` or
+    /// `cancelPendingSave()`. Left nil, Save always creates a new batch.
+    var onAskMerge: ((_ existing: Item, _ quantity: Double, _ unit: Item.Unit) -> Void)?
+    /// The Save waiting on the merge question.
+    private var pendingSave: (quantity: Double, existing: Item, saveSeparately: () -> Void)?
+
     /// Set by the coordinator; called when the user taps Cancel. Routing
     /// cancellation through here (rather than the view controller calling
     /// `dismiss` on itself directly) keeps the coordinator as the single
@@ -238,6 +255,87 @@ final class ItemEditorViewModel {
 
         return result
     }
+
+    // MARK: Merge
+
+    /// `.askMerge` when, in Add mode, a saved item has the same
+    /// `ItemNameKey`, the same expiry day and the same unit: two such
+    /// batches would look identical in the list, so most likely it's more
+    /// of the same purchase. Anything else differs enough to stay separate.
+    func saveDecision(name: String, unit: Item.Unit, expiryDate: Date, calendar: Calendar = .current) -> ItemSaveDecision {
+        guard !isEditing else { return .save }
+        let match = ItemGrouping.batches(named: name, in: existingItems).first {
+            $0.unit == unit && calendar.isDate($0.expiryDate, inSameDayAs: expiryDate)
+        }
+        return match.map { .askMerge(existing: $0) } ?? .save
+    }
+
+    /// Save as the user tapped it: asks through `onAskMerge` first when
+    /// `saveDecision` says so, otherwise saves straight away. Same inputs
+    /// as `save`.
+    func requestSave(
+        name: String,
+        category: String,
+        quantity: Double,
+        unit: Item.Unit,
+        purchaseDate: Date,
+        expiryDate: Date,
+        note: String,
+        reminderDaysBefore: Int
+    ) {
+        let saveSeparately: () -> Void = { [weak self] in
+            guard let self else { return }
+            save(
+                name: name, category: category, quantity: quantity, unit: unit, purchaseDate: purchaseDate,
+                expiryDate: expiryDate, note: note, reminderDaysBefore: reminderDaysBefore
+            )
+        }
+        guard let onAskMerge,
+              case .askMerge(let existing) = saveDecision(name: name, unit: unit, expiryDate: expiryDate)
+        else {
+            saveSeparately()
+            return
+        }
+        pendingSave = (quantity, existing, saveSeparately)
+        onAskMerge(existing, quantity, unit)
+    }
+
+    /// Adds the pending quantity to the existing batch. Its note, photo,
+    /// dates and reminder stay as they are, so its scheduled notification
+    /// is still right and isn't touched.
+    func mergePendingSave() {
+        guard let pending = pendingSave else { return }
+        pendingSave = nil
+        var merged = pending.existing
+        merged.quantity += pending.quantity
+        merged.updatedAt = Date()
+
+        errorMessage = nil
+        isLoading = true
+        Task {
+            defer { isLoading = false }
+            do {
+                try await itemRepository.save(merged)
+                onSaved?(merged)
+            } catch {
+                errorMessage = "Couldn't add to \(merged.name): \(error.localizedDescription)"
+            }
+        }
+    }
+
+    /// Saves the pending item as its own batch after all.
+    func savePendingSeparately() {
+        guard let pending = pendingSave else { return }
+        pendingSave = nil
+        pending.saveSeparately()
+    }
+
+    /// Drops the pending Save; the form stays open as it was.
+    func cancelPendingSave() {
+        pendingSave = nil
+    }
+
+    // MARK: Save
 
     /// Builds the record from the form's current values and persists it.
     /// Callers are expected to have already validated the form — this

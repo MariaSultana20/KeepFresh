@@ -581,4 +581,130 @@ final class ItemEditorViewModelTests: XCTestCase {
         XCTAssertTrue(viewModel.existingItems.isEmpty)
         XCTAssertNil(viewModel.batchHint(forName: "Milk"))
     }
+
+    // MARK: Merge on save
+
+    func test_saveDecision_asksToMergeOnlyWhenNameDayAndUnitMatch() async {
+        let existing = milk(expiring: day(12, 20))
+        let viewModel = await loadedAddViewModel(with: [existing])
+        // Same key (case/spacing folded), same day at another hour, same unit.
+        let sameDayLater = day(12, 20).addingTimeInterval(3 * 3600)
+        XCTAssertEqual(viewModel.saveDecision(name: " MILK", unit: .liter, expiryDate: sameDayLater, calendar: utc), .askMerge(existing: existing))
+        XCTAssertEqual(viewModel.saveDecision(name: "Milk", unit: .milliliter, expiryDate: day(12, 20), calendar: utc), .save)
+        XCTAssertEqual(viewModel.saveDecision(name: "Milk", unit: .liter, expiryDate: day(12, 21), calendar: utc), .save)
+        XCTAssertEqual(viewModel.saveDecision(name: "Oat Milk", unit: .liter, expiryDate: day(12, 20), calendar: utc), .save)
+    }
+
+    func test_saveDecision_isAlwaysSaveInEditMode() async {
+        let existing = milk(expiring: day(12, 20))
+        let twin = milk(expiring: day(12, 20))
+        let viewModel = ItemEditorViewModel(
+            itemRepository: InMemoryItemRepository(seedItems: [existing, twin]),
+            notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService(),
+            existingItem: existing
+        )
+        await viewModel.loadExistingItems()
+        XCTAssertEqual(viewModel.saveDecision(name: "Milk", unit: .liter, expiryDate: day(12, 20), calendar: utc), .save)
+    }
+
+    /// An Add-mode view model that has loaded a repository holding `existing`.
+    private func mergeScenario(existing: Item) async -> (ItemEditorViewModel, InMemoryItemRepository) {
+        let repository = InMemoryItemRepository(seedItems: [existing])
+        let viewModel = ItemEditorViewModel(
+            itemRepository: repository, notificationService: InMemoryNotificationService(),
+            productImageService: InMemoryProductImageService()
+        )
+        await viewModel.loadExistingItems()
+        return (viewModel, repository)
+    }
+
+    private func requestMilkSave(_ viewModel: ItemEditorViewModel, quantity: Double, expiring date: Date) {
+        viewModel.requestSave(
+            name: "milk", category: "Dairy", quantity: quantity, unit: .liter, purchaseDate: Date(),
+            expiryDate: date, note: "new note", reminderDaysBefore: 0
+        )
+    }
+
+    func test_mergePendingSave_addsTheQuantityAndKeepsTheExistingBatch() async throws {
+        let date = expiryDate()
+        var existing = milk(expiring: date)
+        existing.quantity = 2
+        existing.note = "top shelf"
+        existing.notificationIdentifiers = ["expiry.kept"]
+        let (viewModel, repository) = await mergeScenario(existing: existing)
+
+        var asked: (Item, Double, Item.Unit)?
+        viewModel.onAskMerge = { asked = ($0, $1, $2) }
+        let didSave = expectation(description: "onSaved")
+        var savedItem: Item?
+        viewModel.onSaved = { savedItem = $0; didSave.fulfill() }
+
+        requestMilkSave(viewModel, quantity: 1.5, expiring: date)
+        XCTAssertEqual(asked?.0, existing)
+        XCTAssertEqual(asked?.1, 1.5)
+        XCTAssertEqual(asked?.2, .liter)
+
+        viewModel.mergePendingSave()
+        await fulfillment(of: [didSave], timeout: 1)
+
+        let merged = try XCTUnwrap(savedItem)
+        XCTAssertEqual(merged.id, existing.id)
+        XCTAssertEqual(merged.quantity, 3.5)
+        XCTAssertEqual(merged.note, "top shelf")
+        XCTAssertEqual(merged.reminderDaysBefore, existing.reminderDaysBefore)
+        XCTAssertEqual(merged.notificationIdentifiers, ["expiry.kept"])
+        let stored = try await repository.fetchAll()
+        XCTAssertEqual(stored, [merged])
+    }
+
+    func test_savePendingSeparately_addsANewBatch() async throws {
+        let date = expiryDate()
+        let existing = milk(expiring: date)
+        let (viewModel, repository) = await mergeScenario(existing: existing)
+        viewModel.onAskMerge = { _, _, _ in }
+        let didSave = expectation(description: "onSaved")
+        var savedItem: Item?
+        viewModel.onSaved = { savedItem = $0; didSave.fulfill() }
+
+        requestMilkSave(viewModel, quantity: 1, expiring: date)
+        viewModel.savePendingSeparately()
+        await fulfillment(of: [didSave], timeout: 1)
+
+        let saved = try XCTUnwrap(savedItem)
+        XCTAssertNotEqual(saved.id, existing.id)
+        let stored = try await repository.fetchAll()
+        XCTAssertEqual(stored.count, 2)
+    }
+
+    func test_cancelPendingSave_savesNothing() async throws {
+        let date = expiryDate()
+        let existing = milk(expiring: date)
+        let (viewModel, repository) = await mergeScenario(existing: existing)
+        viewModel.onAskMerge = { _, _, _ in }
+        viewModel.onSaved = { _ in XCTFail("Cancel must not save") }
+
+        requestMilkSave(viewModel, quantity: 1, expiring: date)
+        viewModel.cancelPendingSave()
+        // Answering again after Cancel does nothing either.
+        viewModel.mergePendingSave()
+        viewModel.savePendingSeparately()
+
+        let stored = try await repository.fetchAll()
+        XCTAssertEqual(stored, [existing])
+        XCTAssertFalse(viewModel.isLoading)
+    }
+
+    func test_requestSave_withoutAMatch_savesWithoutAsking() async throws {
+        let (viewModel, repository) = await mergeScenario(existing: milk(expiring: expiryDate(daysFromNow: 9)))
+        viewModel.onAskMerge = { _, _, _ in XCTFail("Different day: no question") }
+        let didSave = expectation(description: "onSaved")
+        viewModel.onSaved = { _ in didSave.fulfill() }
+
+        requestMilkSave(viewModel, quantity: 1, expiring: expiryDate(daysFromNow: 5))
+        await fulfillment(of: [didSave], timeout: 1)
+
+        let stored = try await repository.fetchAll()
+        XCTAssertEqual(stored.count, 2)
+    }
 }

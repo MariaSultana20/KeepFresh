@@ -604,7 +604,7 @@ final class ItemEditorViewController: UIViewController {
             // to "on the expiry day" rather than force-indexing with -1.
             reminderDays = 0
         }
-        viewModel.save(
+        viewModel.requestSave(
             name: nameField.text ?? "",
             category: selectedCategory,
             quantity: Double(quantityField.text ?? "") ?? 1,
