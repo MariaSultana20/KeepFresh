@@ -122,7 +122,18 @@ final class HomeViewController: UIViewController {
         return constraint
     }()
 
-    init(user: AuthUser, itemRepository: ItemRepository, expiryPolicy: @escaping ExpiryPolicyProvider = { .default }) {
+    /// Used / Thrown Away from a row's context menu. Nil hides them
+    /// (screenshot harness).
+    private let consumptionActions: ItemConsumptionActions?
+    private let feedbackGenerator = UINotificationFeedbackGenerator()
+
+    init(
+        user: AuthUser,
+        itemRepository: ItemRepository,
+        consumptionActions: ItemConsumptionActions? = nil,
+        expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
+    ) {
+        self.consumptionActions = consumptionActions
         self.user = user
         self.itemRepository = itemRepository
         self.expiryPolicy = expiryPolicy
@@ -136,6 +147,15 @@ final class HomeViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = AppTheme.Color.background
         layout()
+        // Undo from the toast can bring an item back while Home is showing.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(itemsDidChange), name: .itemsDidChange, object: nil
+        )
+    }
+
+    @objc private func itemsDidChange() {
+        guard viewIfLoaded?.window != nil else { return }
+        Task { await refresh() }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -254,7 +274,38 @@ final class HomeViewController: UIViewController {
             for item in items.prefix(5) {
                 let row = ItemRowView(item: item, policy: policy)
                 row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
+                if consumptionActions != nil {
+                    row.addInteraction(UIContextMenuInteraction(delegate: self))
+                    row.accessibilityCustomActions = [
+                        UIAccessibilityCustomAction(name: "Mark as Used") { [weak self] _ in
+                            self?.consume(item, kind: .used); return true
+                        },
+                        UIAccessibilityCustomAction(name: "Mark as Thrown Away") { [weak self] _ in
+                            self?.consume(item, kind: .discarded); return true
+                        },
+                    ]
+                }
                 expiringSoonStack.addArrangedSubview(row)
+            }
+        }
+    }
+
+    /// Acts on the whole item, like the Items swipes; Details asks how much.
+    private func consume(_ item: Item, kind: ItemEvent.Kind) {
+        guard let consumptionActions else { return }
+        Task { @MainActor in
+            do {
+                try await consumptionActions.consume(item, kind: kind)
+                // The itemsDidChange post reloads the cards and rows.
+                feedbackGenerator.notificationOccurred(.success)
+            } catch {
+                feedbackGenerator.notificationOccurred(.error)
+                let alert = UIAlertController(
+                    title: kind == .used ? "Couldn't Mark as Used" : "Couldn't Mark as Thrown Away",
+                    message: error.localizedDescription, preferredStyle: .alert
+                )
+                alert.addAction(UIAlertAction(title: "OK", style: .default))
+                present(alert, animated: true)
             }
         }
     }
@@ -341,4 +392,23 @@ private final class SummaryCard: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+}
+
+extension HomeViewController: UIContextMenuInteractionDelegate {
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        configurationForMenuAtLocation location: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        guard let item = (interaction.view as? ItemRowView)?.item else { return nil }
+        return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
+            UIMenu(children: [
+                UIAction(title: "Mark as Used", image: UIImage(systemName: "checkmark.circle")) { _ in
+                    self?.consume(item, kind: .used)
+                },
+                UIAction(title: "Mark as Thrown Away", image: UIImage(systemName: "trash.slash")) { _ in
+                    self?.consume(item, kind: .discarded)
+                },
+            ])
+        })
+    }
 }

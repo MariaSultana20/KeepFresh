@@ -43,7 +43,8 @@ final class HomeCoordinator {
             title: "Home", image: UIImage(systemName: "house.fill"), tag: 0
         )
         let homeViewController = HomeViewController(
-            user: _initialUser, itemRepository: itemRepository, expiryPolicy: expiryPolicy
+            user: _initialUser, itemRepository: itemRepository,
+            consumptionActions: consumptionActions, expiryPolicy: expiryPolicy
         )
         homeViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }
         homeViewController.onItemSelected = { [weak self] item in self?.showItemDetails(for: item) }
