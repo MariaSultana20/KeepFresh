@@ -14,6 +14,7 @@ final class HomeCoordinator {
     private let navigationController: UINavigationController
     private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
+    private let settingsStore: SettingsStore
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     private let expiryPolicy: ExpiryPolicyProvider
@@ -23,6 +24,7 @@ final class HomeCoordinator {
     init(
         navigationController: UINavigationController, user: AuthUser,
         itemRepository: ItemRepository, eventRepository: ItemEventRepository,
+        settingsStore: SettingsStore,
         notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
         consumptionActions: ItemConsumptionActions,
@@ -33,6 +35,7 @@ final class HomeCoordinator {
         self.navigationController = navigationController
         self.itemRepository = itemRepository
         self.eventRepository = eventRepository
+        self.settingsStore = settingsStore
         self.notificationService = notificationService
         self.productImageService = productImageService
         self._initialUser = user
@@ -46,7 +49,7 @@ final class HomeCoordinator {
         )
         let homeViewController = HomeViewController(
             user: _initialUser, itemRepository: itemRepository, eventRepository: eventRepository,
-            consumptionActions: consumptionActions, expiryPolicy: expiryPolicy
+            settingsStore: settingsStore, consumptionActions: consumptionActions, expiryPolicy: expiryPolicy
         )
         homeViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }
         homeViewController.onItemSelected = { [weak self] item in self?.showItemDetails(for: item) }

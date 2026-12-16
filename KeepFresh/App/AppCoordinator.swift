@@ -172,7 +172,7 @@ final class AppCoordinator: NSObject {
         let homeCoordinator = HomeCoordinator(
             navigationController: homeNavigationController, user: user,
             itemRepository: itemRepository, eventRepository: eventRepository,
-            notificationService: notificationService,
+            settingsStore: settingsStore, notificationService: notificationService,
             productImageService: productImageService, consumptionActions: consumptionActions,
             expiryPolicy: expiryPolicy
         )

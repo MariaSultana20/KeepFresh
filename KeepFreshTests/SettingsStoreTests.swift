@@ -65,6 +65,21 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertEqual(settings.expiringSoonDays, 5)
     }
 
+    func test_progressPeriod_defaultsToMonthAndRoundTrips() throws {
+        XCTAssertEqual(AppSettings().progressPeriod, .month)
+
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"expiringSoonDays": 5}"#.utf8))
+        XCTAssertEqual(old.progressPeriod, .month)
+
+        let unknown = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"progressPeriod": "decade"}"#.utf8))
+        XCTAssertEqual(unknown.progressPeriod, .month)
+
+        var settings = AppSettings()
+        settings.progressPeriod = .year
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        XCTAssertEqual(decoded.progressPeriod, .year)
+    }
+
     func test_corruptBlob_startsFromDefaults() {
         defaults.set(Data("not json".utf8), forKey: UserDefaultsSettingsStore.defaultKey)
 

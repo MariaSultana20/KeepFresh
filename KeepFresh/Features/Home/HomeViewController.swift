@@ -18,6 +18,8 @@ final class HomeViewController: UIViewController {
     private var user: AuthUser
     private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
+    /// Remembers the Progress card's period.
+    private let settingsStore: SettingsStore
     private let expiryPolicy: ExpiryPolicyProvider
 
     /// Guards the first-load spinner so it shows once on initial appearance,
@@ -132,6 +134,7 @@ final class HomeViewController: UIViewController {
         user: AuthUser,
         itemRepository: ItemRepository,
         eventRepository: ItemEventRepository = InMemoryItemEventRepository(),
+        settingsStore: SettingsStore? = nil,
         consumptionActions: ItemConsumptionActions? = nil,
         expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
@@ -139,6 +142,7 @@ final class HomeViewController: UIViewController {
         self.user = user
         self.itemRepository = itemRepository
         self.eventRepository = eventRepository
+        self.settingsStore = settingsStore ?? InMemorySettingsStore()
         self.expiryPolicy = expiryPolicy
         super.init(nibName: nil, bundle: nil)
     }
@@ -258,7 +262,8 @@ final class HomeViewController: UIViewController {
         let hasItems = !items.isEmpty
         let hasEvents = !events.isEmpty
         stockHealthCard.update(makeStockHealthCard(stats.stockHealth(items)))
-        progressCard.update(makeProgressCard(stats.progress(events, period: .month), hasAnyEvents: hasEvents))
+        let period = settingsStore.settings.progressPeriod
+        progressCard.update(makeProgressCard(stats.progress(events, period: period), hasAnyEvents: hasEvents))
         let upNext = HomeUpNext(items: items, selectedDay: selectedDay, stats: stats)
         weekStrip.update(makeWeekStrip(days: upNext.strip, selectedDay: upNext.selectedDay))
 
@@ -282,7 +287,17 @@ final class HomeViewController: UIViewController {
     }
 
     private func makeProgressCard(_ progress: PeriodProgress, hasAnyEvents: Bool) -> ProgressCard {
-        ProgressCard(progress: progress, hasAnyEvents: hasAnyEvents)
+        ProgressCard(
+            progress: progress, hasAnyEvents: hasAnyEvents,
+            onPeriodChange: { [weak self] period in self?.setProgressPeriod(period) }
+        )
+    }
+
+    /// Persists the choice and re-renders from the cached events; no refetch.
+    private func setProgressPeriod(_ period: ProgressPeriod) {
+        guard period != settingsStore.settings.progressPeriod else { return }
+        settingsStore.update { $0.progressPeriod = period }
+        render()
     }
 
     private func makeWeekStrip(days: [WeekStripDay], selectedDay: Date?) -> WeekStrip {

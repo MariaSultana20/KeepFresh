@@ -15,6 +15,8 @@ struct AppSettings: Codable, Equatable {
     /// Unit pre-selected for new items.
     var defaultUnit: Item.Unit = .piece
     var appearance: Appearance = .system
+    /// The period Home's Progress card summarises.
+    var progressPeriod: ProgressPeriod = .month
 
     static let defaultReminderOptions = [0, 1, 3, 7, 14, 30]
     static let expiringSoonOptions = [3, 5, 7, 14]
@@ -26,7 +28,7 @@ struct AppSettings: Codable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case defaultReminderDaysBefore, reminderTime, expiringSoonDays, defaultUnit, appearance
+        case defaultReminderDaysBefore, reminderTime, expiringSoonDays, defaultUnit, appearance, progressPeriod
     }
 
     init(from decoder: Decoder) throws {
@@ -41,6 +43,8 @@ struct AppSettings: Codable, Equatable {
         // An unknown raw value (e.g. a unit removed in a later build) falls back too.
         defaultUnit = (try? container.decodeIfPresent(Item.Unit.self, forKey: .defaultUnit)) ?? defaults.defaultUnit
         appearance = (try? container.decodeIfPresent(Appearance.self, forKey: .appearance)) ?? defaults.appearance
+        progressPeriod = (try? container.decodeIfPresent(ProgressPeriod.self, forKey: .progressPeriod))
+            ?? defaults.progressPeriod
     }
 }
 

@@ -80,7 +80,7 @@ struct ProgressCard: View {
         } else if progress.total == 0 {
             EmptyStateRepresentable(
                 symbolName: "chart.pie",
-                title: "Nothing marked \(progress.period.title.lowercased())",
+                title: "Nothing marked this \(progress.period.noun)",
                 message: "Items you mark as Used or Thrown Away show up here.",
                 isInsideCard: true
             )
