@@ -283,6 +283,9 @@ enum DemoSupport {
             Item(name: "Fresh Milk", category: "Dairy", quantity: 2, unit: .liter,
                  purchaseDate: daysFromNow(-1), expiryDate: daysFromNow(3),
                  note: "For chai after Fajr.", reminderDaysBefore: 1),
+            // A second batch, so Items shows a same-name group.
+            Item(name: "Fresh Milk", category: "Dairy", quantity: 1, unit: .liter,
+                 purchaseDate: daysFromNow(0), expiryDate: daysFromNow(10), reminderDaysBefore: 1),
             Item(name: "Naan Bread", category: "Bakery", quantity: 4, unit: .piece,
                  purchaseDate: daysFromNow(0), expiryDate: daysFromNow(4), reminderDaysBefore: 1),
             Item(name: "Halal Lamb Chops", category: "Meat & Seafood", quantity: 800, unit: .gram,
