@@ -13,6 +13,7 @@ final class HomeCoordinator {
 
     private let navigationController: UINavigationController
     private let itemRepository: ItemRepository
+    private let eventRepository: ItemEventRepository
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     private let expiryPolicy: ExpiryPolicyProvider
@@ -21,7 +22,8 @@ final class HomeCoordinator {
 
     init(
         navigationController: UINavigationController, user: AuthUser,
-        itemRepository: ItemRepository, notificationService: NotificationServiceProtocol,
+        itemRepository: ItemRepository, eventRepository: ItemEventRepository,
+        notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
         consumptionActions: ItemConsumptionActions,
         expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
@@ -30,6 +32,7 @@ final class HomeCoordinator {
         self.expiryPolicy = expiryPolicy
         self.navigationController = navigationController
         self.itemRepository = itemRepository
+        self.eventRepository = eventRepository
         self.notificationService = notificationService
         self.productImageService = productImageService
         self._initialUser = user
@@ -42,7 +45,7 @@ final class HomeCoordinator {
             title: "Home", image: UIImage(systemName: "house.fill"), tag: 0
         )
         let homeViewController = HomeViewController(
-            user: _initialUser, itemRepository: itemRepository,
+            user: _initialUser, itemRepository: itemRepository, eventRepository: eventRepository,
             consumptionActions: consumptionActions, expiryPolicy: expiryPolicy
         )
         homeViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }

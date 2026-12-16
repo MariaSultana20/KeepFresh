@@ -257,7 +257,7 @@ enum DemoSupport {
         return AppCoordinator(
             window: window,
             itemRepository: InMemoryItemRepository(seedItems: seed),
-            eventRepository: InMemoryItemEventRepository(),
+            eventRepository: InMemoryItemEventRepository(seedEvents: seedEvents()),
             authService: DemoAuthService(user: user),
             notificationService: notifications,
             productImageService: BundledProductImageService(),
@@ -310,6 +310,44 @@ enum DemoSupport {
 
     private static func daysFromNow(_ days: Int) -> Date {
         Calendar.current.date(byAdding: .day, value: days, to: Date()) ?? Date()
+    }
+
+    /// About four months of Used / Thrown Away history so Home's Progress
+    /// card and Insights have something to show. Deterministic: the same
+    /// pattern repeats every 30 days, slightly better each month.
+    private static func seedEvents() -> [ItemEvent] {
+        // (name, category, days ago within the cycle, used?, days from expiry)
+        let pattern: [(String, String, Int, Bool, Int)] = [
+            ("Fresh Milk", "Dairy", 1, true, 2),
+            ("Naan Bread", "Bakery", 2, true, 0),
+            ("Halal Chicken Breast", "Meat & Seafood", 4, true, 1),
+            ("Bread", "Bakery", 5, false, -2),
+            ("Hummus", "Pantry", 7, true, 3),
+            ("Plain Yogurt (Dahi)", "Dairy", 9, false, -1),
+            ("Spinach", "Produce", 11, false, -4),
+            ("Mango Juice", "Beverages", 13, true, 6),
+            ("Fresh Milk", "Dairy", 15, true, 1),
+            ("Bread", "Bakery", 18, false, 0),
+            ("Halal Lamb Chops", "Meat & Seafood", 20, true, 2),
+            ("Coriander", "Produce", 23, false, -3),
+            ("Samosas", "Frozen", 26, true, 12),
+        ]
+        var events: [ItemEvent] = []
+        for cycle in 0..<4 {
+            for (index, entry) in pattern.enumerated() {
+                let (name, category, daysAgo, used, daysFromExpiry) = entry
+                // Older months throw away a little more.
+                let isUsed = used && !(cycle >= 2 && index % 4 == 0)
+                let event = ItemEvent(
+                    itemID: UUID(), itemName: name, category: category, quantity: 1, unit: .piece,
+                    kind: isUsed ? .used : .discarded, date: daysFromNow(-(daysAgo + cycle * 30)),
+                    statusAtEvent: daysFromExpiry < 0 ? .expired : (daysFromExpiry <= 3 ? .expiringSoon : .good),
+                    daysFromExpiry: daysFromExpiry
+                )
+                events.append(event)
+            }
+        }
+        return events.filter { $0.date <= Date() }.sorted { $0.date > $1.date }
     }
 }
 

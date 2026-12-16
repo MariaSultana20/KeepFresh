@@ -171,12 +171,13 @@ final class AppCoordinator: NSObject {
         let homeNavigationController = UINavigationController()
         let homeCoordinator = HomeCoordinator(
             navigationController: homeNavigationController, user: user,
-            itemRepository: itemRepository, notificationService: notificationService,
+            itemRepository: itemRepository, eventRepository: eventRepository,
+            notificationService: notificationService,
             productImageService: productImageService, consumptionActions: consumptionActions,
             expiryPolicy: expiryPolicy
         )
         homeCoordinator.onAddItemTapped = { [weak self] in self?.presentAddItem() }
-        // Home's "See all" jumps to the Items tab (index 1 in the tab order
+        // Home's shortcuts jump to the Items tab (index 1 in the tab order
         // below). AppCoordinator owns the tab bar, so the switch lives here.
         homeCoordinator.onShowItems = { [weak self] filter in self?.showItems(filter: filter) }
         homeCoordinator.start()

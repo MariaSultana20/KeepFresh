@@ -5,7 +5,8 @@ import UIKit
 /// legend opens Items filtered to that status), a week strip of the next
 /// seven days, and Up Next — expired items pinned as one "Review" row, then
 /// the next items to expire grouped by day (or one day's items, when a day
-/// is picked in the strip). Everything reloads when the screen appears,
+/// is picked in the strip) — and a Progress card of what was used versus
+/// thrown away this month. Everything reloads when the screen appears,
 /// when items change, and when the day changes.
 final class HomeViewController: UIViewController {
 
@@ -16,6 +17,7 @@ final class HomeViewController: UIViewController {
 
     private var user: AuthUser
     private let itemRepository: ItemRepository
+    private let eventRepository: ItemEventRepository
     private let expiryPolicy: ExpiryPolicyProvider
 
     /// Guards the first-load spinner so it shows once on initial appearance,
@@ -24,6 +26,7 @@ final class HomeViewController: UIViewController {
     private var hasLoadedOnce = false
     /// The last fetch, so picking a day re-renders without refetching.
     private var items: [Item] = []
+    private var events: [ItemEvent] = []
     /// The day picked in the week strip; cleared when Home reappears.
     private var selectedDay: Date?
 
@@ -70,6 +73,10 @@ final class HomeViewController: UIViewController {
 
     private lazy var weekStrip = HostedSwiftUIView(makeWeekStrip(days: [], selectedDay: nil))
 
+    private lazy var progressCard = HostedSwiftUIView(makeProgressCard(
+        HomeStatsCalculator().progress([], period: .month), hasAnyEvents: false
+    ))
+
     /// The pinned Review row, day captions and item rows, rebuilt on every
     /// render.
     private let upNextStack: UIStackView = {
@@ -80,7 +87,7 @@ final class HomeViewController: UIViewController {
     }()
 
     /// Shown in place of everything below the greeting when there are no
-    /// items at all.
+    /// items and nothing was ever marked Used or Thrown Away.
     private let noItemsView = EmptyStateView(
         symbolName: "shippingbox",
         title: "No items yet",
@@ -124,12 +131,14 @@ final class HomeViewController: UIViewController {
     init(
         user: AuthUser,
         itemRepository: ItemRepository,
+        eventRepository: ItemEventRepository = InMemoryItemEventRepository(),
         consumptionActions: ItemConsumptionActions? = nil,
         expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
         self.consumptionActions = consumptionActions
         self.user = user
         self.itemRepository = itemRepository
+        self.eventRepository = eventRepository
         self.expiryPolicy = expiryPolicy
         super.init(nibName: nil, bundle: nil)
     }
@@ -176,13 +185,16 @@ final class HomeViewController: UIViewController {
 
         stockHealthCard.attach(to: self)
         weekStrip.attach(to: self)
+        progressCard.attach(to: self)
         let contentStack = UIStackView(arrangedSubviews: [
-            greetingLabel, stockHealthCard.view, weekHeader, weekStrip.view, upNextStack, emptyStateContainer,
+            greetingLabel, stockHealthCard.view, weekHeader, weekStrip.view, upNextStack,
+            progressCard.view, emptyStateContainer,
         ])
         contentStack.axis = .vertical
         contentStack.spacing = AppTheme.Spacing.xl
         contentStack.setCustomSpacing(AppTheme.Spacing.xxl, after: stockHealthCard.view)
         contentStack.setCustomSpacing(AppTheme.Spacing.md, after: weekHeader)
+        contentStack.setCustomSpacing(AppTheme.Spacing.xxl, after: upNextStack)
         contentStack.translatesAutoresizingMaskIntoConstraints = false
 
         // Scrollable so nothing clips at large Dynamic Type.
@@ -209,6 +221,7 @@ final class HomeViewController: UIViewController {
         ])
         stockHealthCard.didAttach(to: self)
         weekStrip.didAttach(to: self)
+        progressCard.didAttach(to: self)
     }
 
     @MainActor
@@ -218,7 +231,9 @@ final class HomeViewController: UIViewController {
             scrollView.isHidden = true
         }
         do {
-            items = try await itemRepository.fetchAll()
+            async let fetchedItems = itemRepository.fetchAll()
+            async let fetchedEvents = eventRepository.allEvents()
+            (items, events) = try await (fetchedItems, fetchedEvents)
             render()
         } catch {
             presentFetchError(error)
@@ -241,15 +256,22 @@ final class HomeViewController: UIViewController {
     private func render() {
         let stats = HomeStatsCalculator(policy: expiryPolicy())
         let hasItems = !items.isEmpty
+        let hasEvents = !events.isEmpty
         stockHealthCard.update(makeStockHealthCard(stats.stockHealth(items)))
+        progressCard.update(makeProgressCard(stats.progress(events, period: .month), hasAnyEvents: hasEvents))
         let upNext = HomeUpNext(items: items, selectedDay: selectedDay, stats: stats)
         weekStrip.update(makeWeekStrip(days: upNext.strip, selectedDay: upNext.selectedDay))
 
-        for view in [stockHealthCard.view, weekHeader, weekStrip.view, upNextStack] {
+        for view in [stockHealthCard.view, weekHeader, weekStrip.view] {
             view.isHidden = !hasItems
         }
-        emptyStateContainer.isHidden = hasItems
-        emptyStateBottomConstraint.isActive = !hasItems
+        // With history but no items, Up Next shows its own empty state above
+        // the Progress card; with neither, one screen-wide empty state.
+        let isEmpty = !hasItems && !hasEvents
+        upNextStack.isHidden = isEmpty
+        progressCard.view.isHidden = isEmpty
+        emptyStateContainer.isHidden = !isEmpty
+        emptyStateBottomConstraint.isActive = isEmpty
         renderUpNext(upNext)
     }
 
@@ -257,6 +279,10 @@ final class HomeViewController: UIViewController {
         StockHealthCard(health: health) { [weak self] status in
             self?.onShowItems?(.status(status))
         }
+    }
+
+    private func makeProgressCard(_ progress: PeriodProgress, hasAnyEvents: Bool) -> ProgressCard {
+        ProgressCard(progress: progress, hasAnyEvents: hasAnyEvents)
     }
 
     private func makeWeekStrip(days: [WeekStripDay], selectedDay: Date?) -> WeekStrip {
