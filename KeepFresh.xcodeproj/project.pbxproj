@@ -136,6 +136,9 @@
 		86482F6A92AA3CCFF9591838 /* ExpiryCalendarViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7D14CA78D781A2ABF3FD5CB /* ExpiryCalendarViewModelTests.swift */; };
 		C46EBDFC9840B176DC958AF9 /* ItemGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = D71F3556594B1453CAAD8CF3 /* ItemGrouping.swift */; };
 		B859E144CA1C7DBC208A71F0 /* ItemGroupingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A646043B9A1DF1BF7ABA145 /* ItemGroupingTests.swift */; };
+		E8510C0739C7D14A89299C2D /* InsightsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD423B6814739A11E93348B8 /* InsightsViewModel.swift */; };
+		68F4879B8574D959B108B82B /* InsightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89D570108299C3EF85C793DD /* InsightsView.swift */; };
+		EC372C893F59A0A18A344AA7 /* InsightsViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B0EE9917EB75B8B87168753 /* InsightsViewModelTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -284,6 +287,9 @@
 		F7D14CA78D781A2ABF3FD5CB /* ExpiryCalendarViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryCalendarViewModelTests.swift; sourceTree = "<group>"; };
 		D71F3556594B1453CAAD8CF3 /* ItemGrouping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemGrouping.swift; sourceTree = "<group>"; };
 		4A646043B9A1DF1BF7ABA145 /* ItemGroupingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemGroupingTests.swift; sourceTree = "<group>"; };
+		AD423B6814739A11E93348B8 /* InsightsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsViewModel.swift; sourceTree = "<group>"; };
+		89D570108299C3EF85C793DD /* InsightsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsView.swift; sourceTree = "<group>"; };
+		7B0EE9917EB75B8B87168753 /* InsightsViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsViewModelTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -488,6 +494,7 @@
 				22314333509455A94E1F47B5 /* Settings */,
 				CC61D7D577C0026D9C8344FE /* History */,
 				D2B3671B7DF6D747E2EDCE3F /* Calendar */,
+				28640F9C230F956BF5B14BF5 /* Insights */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -561,6 +568,7 @@
 				4E85D63FFFB7214E7A3EAB50 /* HomeUpNextTests.swift */,
 				F7D14CA78D781A2ABF3FD5CB /* ExpiryCalendarViewModelTests.swift */,
 				4A646043B9A1DF1BF7ABA145 /* ItemGroupingTests.swift */,
+				7B0EE9917EB75B8B87168753 /* InsightsViewModelTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -638,6 +646,15 @@
 				A75AC02A4BD62A39829ABB15 /* ExpiryCalendarViewController.swift */,
 			);
 			path = Calendar;
+			sourceTree = "<group>";
+		};
+		28640F9C230F956BF5B14BF5 /* Insights */ = {
+			isa = PBXGroup;
+			children = (
+				AD423B6814739A11E93348B8 /* InsightsViewModel.swift */,
+				89D570108299C3EF85C793DD /* InsightsView.swift */,
+			);
+			path = Insights;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -770,6 +787,7 @@
 				90DC47A47822696125A76CB5 /* HomeUpNextTests.swift in Sources */,
 				86482F6A92AA3CCFF9591838 /* ExpiryCalendarViewModelTests.swift in Sources */,
 				B859E144CA1C7DBC208A71F0 /* ItemGroupingTests.swift in Sources */,
+				EC372C893F59A0A18A344AA7 /* InsightsViewModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -875,6 +893,8 @@
 				218FF15288BC37150B08158C /* ExpiryCalendarViewModel.swift in Sources */,
 				8E17CD47717C6BDD478429EF /* ExpiryCalendarViewController.swift in Sources */,
 				C46EBDFC9840B176DC958AF9 /* ItemGrouping.swift in Sources */,
+				E8510C0739C7D14A89299C2D /* InsightsViewModel.swift in Sources */,
+				68F4879B8574D959B108B82B /* InsightsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

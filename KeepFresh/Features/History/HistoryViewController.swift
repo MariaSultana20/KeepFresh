@@ -16,10 +16,10 @@ final class HistoryViewController: UIViewController {
         return indicator
     }()
 
-    private let emptyStateView = EmptyStateView(
+    private lazy var emptyStateView = EmptyStateView(
         symbolName: "clock.arrow.circlepath",
-        title: HistoryViewModel.emptyTitle,
-        message: HistoryViewModel.emptyMessage
+        title: viewModel.emptyStateTitle,
+        message: viewModel.emptyStateMessage
     )
     private lazy var emptyBackground = emptyStateView.makeCenteredContainer()
 
@@ -33,7 +33,7 @@ final class HistoryViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "History"
+        title = viewModel.title
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = AppTheme.Color.groupedBackground
         configureCollectionView()

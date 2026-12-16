@@ -47,6 +47,9 @@ struct ActivityCalendarGrid: View {
                 cell(day)
             }
         }
+        // Seven columns can't grow with the text: past AX1 two-digit days
+        // run into each other. VoiceOver still reads every day in full.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     @ViewBuilder

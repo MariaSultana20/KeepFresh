@@ -84,4 +84,20 @@ final class HistoryViewModelTests: XCTestCase {
         XCTAssertTrue(viewModel.hasLoaded)
         XCTAssertTrue(viewModel.isEmpty)
     }
+
+    func test_dayFilter_showsOnlyThatDay() async throws {
+        let repository = InMemoryItemEventRepository(seedEvents: [
+            event("Milk", on: date(2026, 12, 9)),
+            event("Bread", kind: .discarded, on: date(2026, 12, 9)),
+            event("Eggs", on: date(2026, 12, 10)),
+        ])
+        let viewModel = HistoryViewModel(
+            repository: repository, day: date(2026, 12, 9), calendar: calendar, locale: Locale(identifier: "en_US")
+        )
+        try await viewModel.load()
+        XCTAssertEqual(viewModel.title, "December 9")
+        XCTAssertEqual(Set(viewModel.sections.flatMap(\.rows).map(\.title)), ["Milk", "Bread"])
+        XCTAssertEqual(viewModel.emptyStateTitle, "Nothing marked on December 9")
+        XCTAssertNil(viewModel.emptyStateMessage)
+    }
 }
