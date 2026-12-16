@@ -1,7 +1,9 @@
+import SwiftUI
 import UIKit
 
-/// Home, wired to real data: a greeting header, three summary cards (All
-/// Items / Expired / Expiring Soon), and an "Expiring Soon" section showing
+/// Home, wired to real data: a greeting header, a stock health card (a
+/// stacked status bar whose legend opens Items filtered to that status),
+/// and an "Expiring Soon" section showing
 /// up to the five soonest-expiring active items — per the design spec, both
 /// read from the same `ItemRepository` and refresh every time this screen
 /// becomes visible (`viewWillAppear`), which is what picks up an item saved
@@ -17,6 +19,8 @@ final class HomeViewController: UIViewController {
     var onItemSelected: ((Item) -> Void)?
     /// Bubbled up so the "See all" header action can switch to the Items tab.
     var onSeeAllTapped: (() -> Void)?
+    /// Opens the Items tab narrowed to a status or dates.
+    var onShowItems: ((ItemsFilter) -> Void)?
 
     private var user: AuthUser
     private let itemRepository: ItemRepository
@@ -65,13 +69,8 @@ final class HomeViewController: UIViewController {
         return button
     }()
 
-    private let summaryStack: UIStackView = {
-        let stack = UIStackView()
-        stack.axis = .horizontal
-        stack.distribution = .fillEqually
-        stack.spacing = 12
-        return stack
-    }()
+    /// Stacked expired / expiring soon / good bar; hidden with no items.
+    private lazy var stockHealthCard = HostedSwiftUIView(makeStockHealthCard(StockHealth()))
 
     /// Holds either the "Expiring Soon" empty state or up to five
     /// `ItemRowView`s, swapped out on every `refresh()`.
@@ -164,10 +163,6 @@ final class HomeViewController: UIViewController {
     }
 
     private func layout() {
-        [SummaryCard.Kind.allItems, .expired, .expiringSoon].forEach { kind in
-            summaryStack.addArrangedSubview(SummaryCard(kind: kind, count: 0))
-        }
-
         emptyStateView.onActionTapped = { [weak self] in self?.onAddItemTapped?() }
         expiringSoonStack.addArrangedSubview(emptyStateContainer)
 
@@ -189,10 +184,11 @@ final class HomeViewController: UIViewController {
             self.updateSectionHeaderAxis(sectionHeader)
         }
 
-        let contentStack = UIStackView(arrangedSubviews: [greetingLabel, summaryStack, sectionHeader, expiringSoonStack])
+        stockHealthCard.attach(to: self)
+        let contentStack = UIStackView(arrangedSubviews: [greetingLabel, stockHealthCard.view, sectionHeader, expiringSoonStack])
         contentStack.axis = .vertical
         contentStack.spacing = AppTheme.Spacing.xl
-        contentStack.setCustomSpacing(AppTheme.Spacing.xxl, after: summaryStack)
+        contentStack.setCustomSpacing(AppTheme.Spacing.xxl, after: stockHealthCard.view)
         contentStack.setCustomSpacing(AppTheme.Spacing.md, after: sectionHeader)
         contentStack.translatesAutoresizingMaskIntoConstraints = false
 
@@ -220,6 +216,7 @@ final class HomeViewController: UIViewController {
             loadingIndicator.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             loadingIndicator.centerYAnchor.constraint(equalTo: view.centerYAnchor),
         ])
+        stockHealthCard.didAttach(to: self)
     }
 
     @MainActor
@@ -230,7 +227,7 @@ final class HomeViewController: UIViewController {
         }
         do {
             let items = try await itemRepository.fetchAll()
-            updateSummaryCards(with: items)
+            updateStockHealth(with: items)
             updateExpiringSoonSection(with: items)
         } catch {
             presentFetchError(error)
@@ -250,14 +247,17 @@ final class HomeViewController: UIViewController {
         present(alert, animated: true)
     }
 
-    private func updateSummaryCards(with items: [Item]) {
-        summaryStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let policy = expiryPolicy()
-        let expiredCount = items.filter { $0.status(policy: policy) == .expired }.count
-        let expiringSoonCount = items.filter { $0.status(policy: policy) == .expiringSoon }.count
-        summaryStack.addArrangedSubview(SummaryCard(kind: .allItems, count: items.count))
-        summaryStack.addArrangedSubview(SummaryCard(kind: .expired, count: expiredCount))
-        summaryStack.addArrangedSubview(SummaryCard(kind: .expiringSoon, count: expiringSoonCount))
+    private func updateStockHealth(with items: [Item]) {
+        let stats = HomeStatsCalculator(policy: expiryPolicy())
+        stockHealthCard.update(makeStockHealthCard(stats.stockHealth(items)))
+        // The empty state below covers a screen with no items.
+        stockHealthCard.view.isHidden = items.isEmpty
+    }
+
+    private func makeStockHealthCard(_ health: StockHealth) -> StockHealthCard {
+        StockHealthCard(health: health) { [weak self] status in
+            self?.onShowItems?(.status(status))
+        }
     }
 
     private func updateExpiringSoonSection(with items: [Item]) {
@@ -340,69 +340,6 @@ final class HomeViewController: UIViewController {
         let name = user.displayName ?? user.email ?? "there"
         return "Hi, \(name) 👋"
     }
-}
-
-/// One of the three tappable summary cards at the top of Home.
-private final class SummaryCard: UIView {
-    enum Kind {
-        case allItems, expired, expiringSoon
-
-        var title: String {
-            switch self {
-            case .allItems: return "All Items"
-            case .expired: return "Expired"
-            case .expiringSoon: return "Expiring Soon"
-            }
-        }
-
-        var color: UIColor {
-            switch self {
-            case .allItems: return AppTheme.Color.textPrimary
-            case .expired: return ExpiryStatus.expired.textColor
-            case .expiringSoon: return ExpiryStatus.expiringSoon.textColor
-            }
-        }
-    }
-
-    init(kind: Kind, count: Int) {
-        super.init(frame: .zero)
-        AppTheme.applyCardStyle(to: self)
-
-        let countLabel = UILabel()
-        countLabel.text = "\(count)"
-        countLabel.font = AppTheme.Font.statLabel()
-        countLabel.textColor = kind.color
-        countLabel.adjustsFontForContentSizeCategory = true
-
-        let titleLabel = UILabel()
-        titleLabel.text = kind.title
-        titleLabel.font = AppTheme.Font.caption()
-        titleLabel.textColor = AppTheme.Color.textSecondary
-        titleLabel.numberOfLines = 2
-        titleLabel.adjustsFontForContentSizeCategory = true
-
-        let stack = UIStackView(arrangedSubviews: [countLabel, titleLabel])
-        stack.axis = .vertical
-        stack.spacing = AppTheme.Spacing.xs
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        stack.isUserInteractionEnabled = false
-        addSubview(stack)
-
-        NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: AppTheme.Spacing.lg),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -AppTheme.Spacing.lg),
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: AppTheme.Spacing.md),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -AppTheme.Spacing.md),
-        ])
-
-        // Read the whole card as one unit ("12, All Items") rather than two
-        // separate fragments.
-        isAccessibilityElement = true
-        accessibilityLabel = "\(count) \(kind.title)"
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
 extension HomeViewController: UIContextMenuInteractionDelegate {

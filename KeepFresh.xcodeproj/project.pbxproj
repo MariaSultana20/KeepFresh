@@ -125,6 +125,8 @@
 		1730BDEF71ADAD9B365F78CD /* EmptyStateRepresentable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E21D012A507C9875FC70AC1 /* EmptyStateRepresentable.swift */; };
 		A3B7F9FB776A5C4AAD20D216 /* ItemsFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDCA55A3B73448780BF7ADF2 /* ItemsFilter.swift */; };
 		6D661645A47E3564929F7C14 /* ItemsFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4467763C42C660BFD79B7B4 /* ItemsFilterTests.swift */; };
+		05041B06F385AD01725300CE /* StockHealthCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8BAB35907267BD71BEAEBD4 /* StockHealthCard.swift */; };
+		C1619DF42F307F25863A931E /* HostedSwiftUIView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4CE24F317C31A7111A0ECF6 /* HostedSwiftUIView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -262,6 +264,8 @@
 		0E21D012A507C9875FC70AC1 /* EmptyStateRepresentable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateRepresentable.swift; sourceTree = "<group>"; };
 		EDCA55A3B73448780BF7ADF2 /* ItemsFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemsFilter.swift; sourceTree = "<group>"; };
 		B4467763C42C660BFD79B7B4 /* ItemsFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemsFilterTests.swift; sourceTree = "<group>"; };
+		C8BAB35907267BD71BEAEBD4 /* StockHealthCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockHealthCard.swift; sourceTree = "<group>"; };
+		A4CE24F317C31A7111A0ECF6 /* HostedSwiftUIView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostedSwiftUIView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -345,6 +349,7 @@
 			children = (
 				13102C6D22CB4B298989386C /* HomeCoordinator.swift */,
 				090EE6DF333E4426844252BA /* HomeViewController.swift */,
+				282E3E986F8C5FA10266D62A /* Stats */,
 			);
 			path = Home;
 			sourceTree = "<group>";
@@ -368,6 +373,7 @@
 				ABAF77153BC7B46F20E42284 /* ItemConsumptionActions.swift */,
 				DC1845E0756CEDD2B13B7E24 /* Charts */,
 				0E21D012A507C9875FC70AC1 /* EmptyStateRepresentable.swift */,
+				A4CE24F317C31A7111A0ECF6 /* HostedSwiftUIView.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -589,6 +595,14 @@
 				E80B08EF522F07F40031EBFB /* ActivityCalendarGrid.swift */,
 			);
 			path = Charts;
+			sourceTree = "<group>";
+		};
+		282E3E986F8C5FA10266D62A /* Stats */ = {
+			isa = PBXGroup;
+			children = (
+				C8BAB35907267BD71BEAEBD4 /* StockHealthCard.swift */,
+			);
+			path = Stats;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -815,6 +829,8 @@
 				C4809F8ACDA5D8B410D54C96 /* ActivityCalendarGrid.swift in Sources */,
 				1730BDEF71ADAD9B365F78CD /* EmptyStateRepresentable.swift in Sources */,
 				A3B7F9FB776A5C4AAD20D216 /* ItemsFilter.swift in Sources */,
+				05041B06F385AD01725300CE /* StockHealthCard.swift in Sources */,
+				C1619DF42F307F25863A931E /* HostedSwiftUIView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

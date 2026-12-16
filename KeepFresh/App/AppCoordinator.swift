@@ -179,6 +179,7 @@ final class AppCoordinator: NSObject {
         // Home's "See all" jumps to the Items tab (index 1 in the tab order
         // below). AppCoordinator owns the tab bar, so the switch lives here.
         homeCoordinator.onSeeAllItemsTapped = { [weak self] in self?.tabBarController?.selectedIndex = 1 }
+        homeCoordinator.onShowItems = { [weak self] filter in self?.showItems(filter: filter) }
         homeCoordinator.start()
         self.homeCoordinator = homeCoordinator
 
@@ -250,6 +251,12 @@ final class AppCoordinator: NSObject {
     /// the Add Item tab intercept and by Home's/Items' own "Add an item"
     /// buttons so there's exactly one place that knows how that modal gets
     /// presented.
+    /// Switches to the Items tab narrowed to `filter` (from Home).
+    private func showItems(filter: ItemsFilter) {
+        tabBarController?.selectedIndex = 1
+        itemsCoordinator?.show(filter: filter)
+    }
+
     private func presentAddItem() {
         guard let tabBarController else { return }
         let coordinator = AddItemCoordinator(
