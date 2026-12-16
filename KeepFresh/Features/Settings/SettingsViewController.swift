@@ -31,6 +31,7 @@ final class SettingsViewController: UIViewController {
         configureTableView()
         sections = viewModel.sections
         viewModel.onStateChange = { [weak self] in self?.reload() }
+        viewModel.onError = { [weak self] title, message in self?.presentAlert(title: title, message: message) }
         observeSettings()
     }
 
@@ -71,11 +72,51 @@ final class SettingsViewController: UIViewController {
     func reload() {
         guard isViewLoaded else { return }
         let selected = tableView.indexPathForSelectedRow
+        let old = sections
         sections = viewModel.sections
+        if Self.sameLayout(old, sections) {
+            // Same rows, headers and footers: refresh cells in place so an
+            // open time picker isn't torn down mid-edit.
+            tableView.reconfigureRows(at: tableView.indexPathsForVisibleRows ?? [])
+            return
+        }
         tableView.reloadData()
         if let selected, selected.section < sections.count, selected.row < sections[selected.section].rows.count {
             tableView.selectRow(at: selected, animated: false, scrollPosition: .none)
         }
+    }
+
+    private static func sameLayout(_ a: [SettingsViewModel.Section], _ b: [SettingsViewModel.Section]) -> Bool {
+        a.count == b.count && zip(a, b).allSatisfy { lhs, rhs in
+            lhs.id == rhs.id && lhs.header == rhs.header && lhs.footer == rhs.footer
+                && lhs.rows.map(\.id) == rhs.rows.map(\.id)
+        }
+    }
+
+    // MARK: Reminder time
+
+    private func timePicker(reusing existing: UIView?) -> UIDatePicker {
+        let picker = existing as? UIDatePicker ?? {
+            let picker = UIDatePicker()
+            picker.datePickerMode = .time
+            picker.preferredDatePickerStyle = .compact
+            picker.minuteInterval = 15
+            picker.accessibilityLabel = "Reminder Time"
+            picker.accessibilityIdentifier = "settings-reminder-time-picker"
+            picker.addTarget(self, action: #selector(reminderTimeChanged(_:)), for: .valueChanged)
+            return picker
+        }()
+        let time = viewModel.reminderTime
+        if let date = Calendar.current.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: Date()),
+           picker.date != date {
+            picker.setDate(date, animated: false)
+        }
+        return picker
+    }
+
+    @objc private func reminderTimeChanged(_ picker: UIDatePicker) {
+        let components = Calendar.current.dateComponents([.hour, .minute], from: picker.date)
+        viewModel.setReminderTime(hour: components.hour ?? 9, minute: components.minute ?? 0)
     }
 
     func update(user: AuthUser) {
@@ -176,6 +217,7 @@ extension SettingsViewController: UITableViewDataSource {
         var content = UIListContentConfiguration.valueCell()
         content.text = row.title
         content.secondaryText = row.value
+        let previousAccessory = cell.accessoryView
         cell.accessoryType = .none
         cell.accessoryView = nil
         cell.selectionStyle = .default
@@ -198,6 +240,10 @@ extension SettingsViewController: UITableViewDataSource {
             spinner.startAnimating()
             cell.accessoryView = spinner
             cell.selectionStyle = .none
+        case .time:
+            cell.selectionStyle = .none
+            content.secondaryTextProperties.color = AppTheme.Color.textSecondary
+            cell.accessoryView = timePicker(reusing: previousAccessory)
         case .account:
             break
         }
@@ -210,7 +256,7 @@ extension SettingsViewController: UITableViewDataSource {
 extension SettingsViewController: UITableViewDelegate {
     func tableView(_ tableView: UITableView, willSelectRowAt indexPath: IndexPath) -> IndexPath? {
         switch row(at: indexPath).kind {
-        case .info, .busy: nil
+        case .info, .busy, .time: nil
         default: indexPath
         }
     }

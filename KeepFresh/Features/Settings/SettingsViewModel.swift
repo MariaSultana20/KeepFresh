@@ -7,11 +7,12 @@ import Foundation
 final class SettingsViewModel {
 
     enum SectionID: Hashable {
-        case account, items, data, about
+        case account, reminders, items, data, about
     }
 
     enum RowID: Hashable {
         case account
+        case reminderTime
         case defaultReminder, defaultUnit
         case deleteAllItems
         case version, privacyPolicy, contactSupport, rateApp
@@ -30,6 +31,8 @@ final class SettingsViewModel {
         case destructive
         /// Work in progress: shows a spinner and can't be tapped.
         case busy
+        /// An inline time picker (`SettingsViewModel.reminderTime`).
+        case time
     }
 
     struct Row: Equatable {
@@ -49,10 +52,14 @@ final class SettingsViewModel {
     /// Called when in-progress state (not settings) changes, so the screen
     /// re-renders, e.g. to show the Delete All spinner.
     var onStateChange: (() -> Void)?
+    /// A background job failed; the message is ready to show in an alert.
+    var onError: ((_ title: String, _ message: String) -> Void)?
 
     private let settingsStore: SettingsStore
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
+    private let reminderResync: ReminderResyncService
+    private var resyncTask: Task<Void, Never>?
     private let config: AppConfig
     private let infoDictionary: [String: Any]
     private var account: ProfileViewModel
@@ -62,9 +69,12 @@ final class SettingsViewModel {
         settingsStore: SettingsStore,
         itemRepository: ItemRepository,
         notificationService: NotificationServiceProtocol,
+        reminderResync: ReminderResyncService? = nil,
         config: AppConfig = .current,
         infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]
     ) {
+        self.reminderResync = reminderResync
+            ?? ReminderResyncService(itemRepository: itemRepository, notificationService: notificationService)
         self.settingsStore = settingsStore
         self.itemRepository = itemRepository
         self.notificationService = notificationService
@@ -91,10 +101,23 @@ final class SettingsViewModel {
     var sections: [Section] {
         [
             Section(id: .account, rows: [Row(id: .account, title: accountTitle, value: accountSubtitle, kind: .account)]),
+            remindersSection,
             itemsSection,
             dataSection,
             aboutSection,
         ]
+    }
+
+    private var remindersSection: Section {
+        Section(
+            id: .reminders,
+            header: "Reminders",
+            footer: "Reminders arrive at this time on their reminder day.",
+            rows: [
+                Row(id: .reminderTime, title: "Reminder Time",
+                    value: isResyncingReminders ? "Updating…" : nil, kind: .time),
+            ]
+        )
     }
 
     private var itemsSection: Section {
@@ -138,6 +161,41 @@ final class SettingsViewModel {
         let version = infoDictionary["CFBundleShortVersionString"] as? String ?? "–"
         guard let build = infoDictionary["CFBundleVersion"] as? String, !build.isEmpty else { return version }
         return "\(version) (\(build))"
+    }
+
+    // MARK: Reminder time
+
+    var reminderTime: ReminderTime { settingsStore.settings.reminderTime }
+
+    private(set) var isResyncingReminders = false {
+        didSet { if oldValue != isResyncingReminders { onStateChange?() } }
+    }
+
+    /// Saves the new time, then moves every pending reminder to it. Spinning
+    /// the picker fires many changes; each one cancels the previous resync
+    /// so only the last time wins.
+    func setReminderTime(hour: Int, minute: Int) {
+        let time = ReminderTime(hour: hour, minute: minute)
+        guard time != reminderTime else { return }
+        settingsStore.update { $0.reminderTime = time }
+
+        resyncTask?.cancel()
+        isResyncingReminders = true
+        resyncTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await reminderResync.resyncAll()
+            } catch {
+                onError?("Couldn't Update Reminders", error.localizedDescription)
+            }
+            guard !Task.isCancelled else { return }
+            isResyncingReminders = false
+        }
+    }
+
+    /// Waits for the current resync, if any (tests).
+    func waitForReminderResync() async {
+        await resyncTask?.value
     }
 
     // MARK: Option lists

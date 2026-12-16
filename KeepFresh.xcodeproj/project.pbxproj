@@ -93,6 +93,8 @@
 		F29C8C569BAD4A2C17A2F610 /* SettingsAccountCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C11945FD8914F37B26AA51F /* SettingsAccountCell.swift */; };
 		49CE6A2B60E76E6DC4570FEF /* SettingsViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96FAAEC92A8D21AC1BFECD7 /* SettingsViewModelTests.swift */; };
 		B80E0B980A9E2028F3901FAA /* SettingsOptionListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A898C523727A3349D9C812D /* SettingsOptionListViewController.swift */; };
+		3DFB173A86F055B25F43B5AC /* ReminderResyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49D7BA873E3B65C63F25CA98 /* ReminderResyncService.swift */; };
+		3399F3697FD825493831665F /* ReminderResyncServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCD9FC86BC5BCEE95170C233 /* ReminderResyncServiceTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -198,6 +200,8 @@
 		2C11945FD8914F37B26AA51F /* SettingsAccountCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAccountCell.swift; sourceTree = "<group>"; };
 		D96FAAEC92A8D21AC1BFECD7 /* SettingsViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModelTests.swift; sourceTree = "<group>"; };
 		1A898C523727A3349D9C812D /* SettingsOptionListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsOptionListViewController.swift; sourceTree = "<group>"; };
+		49D7BA873E3B65C63F25CA98 /* ReminderResyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderResyncService.swift; sourceTree = "<group>"; };
+		FCD9FC86BC5BCEE95170C233 /* ReminderResyncServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderResyncServiceTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -354,6 +358,7 @@
 				08E3675BF4E345B482BB796B /* ItemPhotoProcessor.swift */,
 				12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */,
 				556F47E1F603C2B0313398C3 /* SettingsStore.swift */,
+				49D7BA873E3B65C63F25CA98 /* ReminderResyncService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -443,6 +448,7 @@
 				B91E9073839AF873D9D6D8B7 /* SettingsStoreTests.swift */,
 				860E8B7B9FC82359086D9B5B /* ItemNameKeyTests.swift */,
 				D96FAAEC92A8D21AC1BFECD7 /* SettingsViewModelTests.swift */,
+				FCD9FC86BC5BCEE95170C233 /* ReminderResyncServiceTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -599,6 +605,7 @@
 				83B1B0E331C00AB9742F82D8 /* SettingsStoreTests.swift in Sources */,
 				B475D6936AE4E6CE30C6B280 /* ItemNameKeyTests.swift in Sources */,
 				49CE6A2B60E76E6DC4570FEF /* SettingsViewModelTests.swift in Sources */,
+				3399F3697FD825493831665F /* ReminderResyncServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -671,6 +678,7 @@
 				7911B3C9D2F481269E0896F4 /* SettingsViewController.swift in Sources */,
 				F29C8C569BAD4A2C17A2F610 /* SettingsAccountCell.swift in Sources */,
 				B80E0B980A9E2028F3901FAA /* SettingsOptionListViewController.swift in Sources */,
+				3DFB173A86F055B25F43B5AC /* ReminderResyncService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

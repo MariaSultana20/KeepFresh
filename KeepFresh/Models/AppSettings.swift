@@ -9,7 +9,7 @@ struct AppSettings: Codable, Equatable {
     /// Reminder lead time pre-selected for new items (0 = on the expiry day).
     var defaultReminderDaysBefore = 7
     /// Time of day every expiry reminder fires.
-    var reminderTime = ReminderTime(hour: 9, minute: 0)
+    var reminderTime = ReminderTime.default
     /// Items expiring within this many days count as "Expiring Soon".
     var expiringSoonDays = 7
     /// Unit pre-selected for new items.
@@ -53,4 +53,7 @@ struct ReminderTime: Codable, Equatable, Hashable {
         self.hour = min(max(hour, 0), 23)
         self.minute = min(max(minute, 0), 59)
     }
+
+    /// 9:00 AM.
+    static let `default` = ReminderTime(hour: 9, minute: 0)
 }

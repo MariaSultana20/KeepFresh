@@ -40,11 +40,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
 
         let itemRepository = SwiftDataItemRepository(modelContext: appDelegate.modelContainer.mainContext)
+        let settingsStore = UserDefaultsSettingsStore()
         let coordinator = AppCoordinator(
             window: window,
             itemRepository: itemRepository,
             authService: FirebaseAuthService(),
-            settingsStore: UserDefaultsSettingsStore()
+            notificationService: LocalNotificationService { [settingsStore] in settingsStore.settings.reminderTime },
+            settingsStore: settingsStore
         )
         appCoordinator = coordinator
         coordinator.start()

@@ -91,9 +91,9 @@ final class SettingsCoordinator: NSObject {
             UIApplication.shared.open(url)
         case .defaultReminder, .defaultUnit:
             showOptionList(for: row)
-        case .version, .deleteAllItems:
-            // Version is read-only; Delete All confirms and runs on the
-            // Settings screen itself, like Delete Account on Account.
+        case .version, .deleteAllItems, .reminderTime:
+            // Version is read-only; Reminder Time is an inline picker; Delete
+            // All confirms and runs on the Settings screen itself.
             break
         }
     }

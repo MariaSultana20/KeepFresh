@@ -159,4 +159,32 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(SettingsViewModel.reminderTitle(daysBefore: 1), "1 Day Before")
         XCTAssertEqual(SettingsViewModel.reminderTitle(daysBefore: 14), "14 Days Before")
     }
+
+    // MARK: Reminder time
+
+    func test_setReminderTime_savesAndReschedulesEveryItem() async {
+        let store = InMemorySettingsStore()
+        let notifications = InMemoryNotificationService()
+        let repository = InMemoryItemRepository(seedItems: [makeItem("Milk"), makeItem("Eggs")])
+        let viewModel = makeViewModel(store: store, repository: repository, notifications: notifications)
+
+        viewModel.setReminderTime(hour: 18, minute: 15)
+        XCTAssertTrue(viewModel.isResyncingReminders)
+        await viewModel.waitForReminderResync()
+
+        XCTAssertEqual(store.settings.reminderTime, ReminderTime(hour: 18, minute: 15))
+        XCTAssertEqual(notifications.rescheduleCallCount, 2)
+        XCTAssertFalse(viewModel.isResyncingReminders)
+    }
+
+    func test_setReminderTime_sameTime_doesNothing() async {
+        let notifications = InMemoryNotificationService()
+        let viewModel = makeViewModel(repository: InMemoryItemRepository(seedItems: [makeItem("Milk")]), notifications: notifications)
+
+        viewModel.setReminderTime(hour: 9, minute: 0)
+        await viewModel.waitForReminderResync()
+
+        XCTAssertEqual(notifications.rescheduleCallCount, 0)
+        XCTAssertFalse(viewModel.isResyncingReminders)
+    }
 }
