@@ -130,3 +130,7 @@ Newest entries at the bottom. Long-lived context lives in `CLAUDE.md`, `docs/STA
 ### 2026-12-15 — Fix Name row staying highlighted after Edit Profile Cancel
 - `ProfileViewController.didSelectRowAt`: deselect the Name row before presenting Edit Profile. A page sheet doesn't trigger Profile's `viewWillAppear` on dismiss, so the row stayed grey after Cancel.
 - Built; checked in the Simulator (tap Name → Cancel → row not highlighted). Not committed yet.
+
+### 2026-12-15 — Commit working tree
+- `da35fd9` fix (Name row deselect) · `17720cf` chore (demo route in `SceneDelegate`) · `67b7613` docs (`CLAUDE.md`, `docs/DECISIONS.md`, `docs/STATUS.md`, `progress.md`, `.claude/settings.json`) on `feat/profile-redesign`. Not pushed.
+- Left untracked: `docs/media/keepfresh-demo.mp4` (4 MB, public repo).
