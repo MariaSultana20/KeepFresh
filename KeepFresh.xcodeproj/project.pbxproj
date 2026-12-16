@@ -97,6 +97,10 @@
 		3399F3697FD825493831665F /* ReminderResyncServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCD9FC86BC5BCEE95170C233 /* ReminderResyncServiceTests.swift */; };
 		8081F5B009564653D6EA1EDB /* NotificationPermissionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF0BB40BC52C6B3FDE10A0BC /* NotificationPermissionProvider.swift */; };
 		B51F958ED4A5B9B8275BDAB1 /* ExpiryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D24B2802E7928E7D8B42FF8 /* ExpiryPolicy.swift */; };
+		033F90F49C9E78DB8AF3663D /* ItemEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3073DCDDE1CB5DFB4FDD1F6C /* ItemEvent.swift */; };
+		DA8209EE056CADA72C1A4C2F /* ItemEventRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7897975DB7700A99AF560A02 /* ItemEventRepository.swift */; };
+		0598EE7949C7728A745C9A4F /* ItemEventEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A06AC340B79B3C31B8B6803 /* ItemEventEntity.swift */; };
+		94FC704F9D30F5E24EE66651 /* ItemEventRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26F4D1B6E86E3DF34593D007 /* ItemEventRepositoryTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -206,6 +210,10 @@
 		FCD9FC86BC5BCEE95170C233 /* ReminderResyncServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderResyncServiceTests.swift; sourceTree = "<group>"; };
 		AF0BB40BC52C6B3FDE10A0BC /* NotificationPermissionProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPermissionProvider.swift; sourceTree = "<group>"; };
 		5D24B2802E7928E7D8B42FF8 /* ExpiryPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryPolicy.swift; sourceTree = "<group>"; };
+		3073DCDDE1CB5DFB4FDD1F6C /* ItemEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEvent.swift; sourceTree = "<group>"; };
+		7897975DB7700A99AF560A02 /* ItemEventRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEventRepository.swift; sourceTree = "<group>"; };
+		2A06AC340B79B3C31B8B6803 /* ItemEventEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEventEntity.swift; sourceTree = "<group>"; };
+		26F4D1B6E86E3DF34593D007 /* ItemEventRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEventRepositoryTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -240,6 +248,7 @@
 				14553EE80938D6A03DC9B919 /* AppSettings.swift */,
 				8199182A0553985A75F84E83 /* ItemNameKey.swift */,
 				5D24B2802E7928E7D8B42FF8 /* ExpiryPolicy.swift */,
+				3073DCDDE1CB5DFB4FDD1F6C /* ItemEvent.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -365,6 +374,8 @@
 				556F47E1F603C2B0313398C3 /* SettingsStore.swift */,
 				49D7BA873E3B65C63F25CA98 /* ReminderResyncService.swift */,
 				AF0BB40BC52C6B3FDE10A0BC /* NotificationPermissionProvider.swift */,
+				7897975DB7700A99AF560A02 /* ItemEventRepository.swift */,
+				2A06AC340B79B3C31B8B6803 /* ItemEventEntity.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -455,6 +466,7 @@
 				860E8B7B9FC82359086D9B5B /* ItemNameKeyTests.swift */,
 				D96FAAEC92A8D21AC1BFECD7 /* SettingsViewModelTests.swift */,
 				FCD9FC86BC5BCEE95170C233 /* ReminderResyncServiceTests.swift */,
+				26F4D1B6E86E3DF34593D007 /* ItemEventRepositoryTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -612,6 +624,7 @@
 				B475D6936AE4E6CE30C6B280 /* ItemNameKeyTests.swift in Sources */,
 				49CE6A2B60E76E6DC4570FEF /* SettingsViewModelTests.swift in Sources */,
 				3399F3697FD825493831665F /* ReminderResyncServiceTests.swift in Sources */,
+				94FC704F9D30F5E24EE66651 /* ItemEventRepositoryTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -687,6 +700,9 @@
 				3DFB173A86F055B25F43B5AC /* ReminderResyncService.swift in Sources */,
 				8081F5B009564653D6EA1EDB /* NotificationPermissionProvider.swift in Sources */,
 				B51F958ED4A5B9B8275BDAB1 /* ExpiryPolicy.swift in Sources */,
+				033F90F49C9E78DB8AF3663D /* ItemEvent.swift in Sources */,
+				DA8209EE056CADA72C1A4C2F /* ItemEventRepository.swift in Sources */,
+				0598EE7949C7728A745C9A4F /* ItemEventEntity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

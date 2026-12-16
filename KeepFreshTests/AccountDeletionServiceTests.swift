@@ -43,6 +43,20 @@ final class AccountDeletionServiceTests: XCTestCase {
         XCTAssertEqual(store.settings, AppSettings())
     }
 
+    func test_deleteAccount_wipesHistory() async throws {
+        let event = ItemEvent(
+            item: Item(name: "Milk", category: "Dairy", expiryDate: Date()), amount: 1, kind: .used, date: Date()
+        )
+        let events = InMemoryItemEventRepository(seedEvents: [event])
+        let service = AccountDeletionService(
+            authService: MockAuthService(), itemRepository: InMemoryItemRepository(seedItems: []),
+            notificationService: InMemoryNotificationService(), eventRepository: events
+        )
+        try await service.deleteAccount()
+        let remaining = try await events.allEvents()
+        XCTAssertTrue(remaining.isEmpty)
+    }
+
     func test_deleteAccount_whenProviderRefuses_keepsSettings() async {
         let store = InMemorySettingsStore()
         store.update { $0.expiringSoonDays = 3 }

@@ -19,6 +19,7 @@ final class AppCoordinator: NSObject {
     private let window: UIWindow
     private let authService: AuthServiceProtocol
     private let itemRepository: ItemRepository
+    private let eventRepository: ItemEventRepository
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     private let settingsStore: SettingsStore
@@ -59,6 +60,7 @@ final class AppCoordinator: NSObject {
     init(
         window: UIWindow,
         itemRepository: ItemRepository,
+        eventRepository: ItemEventRepository,
         authService: AuthServiceProtocol = FirebaseAuthService(),
         notificationService: NotificationServiceProtocol = LocalNotificationService(),
         productImageService: ProductImageServiceProtocol = BundledProductImageService(),
@@ -66,6 +68,7 @@ final class AppCoordinator: NSObject {
     ) {
         self.window = window
         self.itemRepository = itemRepository
+        self.eventRepository = eventRepository
         self.authService = authService
         self.notificationService = notificationService
         self.productImageService = productImageService
@@ -192,6 +195,7 @@ final class AppCoordinator: NSObject {
             user: user,
             authService: authService,
             itemRepository: itemRepository,
+            eventRepository: eventRepository,
             notificationService: notificationService,
             settingsStore: settingsStore
         )

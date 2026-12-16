@@ -40,10 +40,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
 
         let itemRepository = SwiftDataItemRepository(modelContext: appDelegate.modelContainer.mainContext)
+        let eventRepository = SwiftDataItemEventRepository(modelContext: appDelegate.modelContainer.mainContext)
         let settingsStore = UserDefaultsSettingsStore()
         let coordinator = AppCoordinator(
             window: window,
             itemRepository: itemRepository,
+            eventRepository: eventRepository,
             authService: FirebaseAuthService(),
             notificationService: LocalNotificationService { [settingsStore] in settingsStore.settings.reminderTime },
             settingsStore: settingsStore
@@ -183,7 +185,8 @@ enum ScreenshotRouter {
         let settings = UINavigationController()
         let settingsCoordinator = SettingsCoordinator(
             navigationController: settings, user: user, authService: MockAuthService(),
-            itemRepository: repository, notificationService: notifications, settingsStore: InMemorySettingsStore()
+            itemRepository: repository, eventRepository: InMemoryItemEventRepository(),
+            notificationService: notifications, settingsStore: InMemorySettingsStore()
         )
         settingsCoordinator.start()
 
@@ -247,6 +250,7 @@ enum DemoSupport {
         return AppCoordinator(
             window: window,
             itemRepository: InMemoryItemRepository(seedItems: seed),
+            eventRepository: InMemoryItemEventRepository(),
             authService: DemoAuthService(user: user),
             notificationService: notifications,
             productImageService: BundledProductImageService(),

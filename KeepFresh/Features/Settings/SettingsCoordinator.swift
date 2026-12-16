@@ -16,6 +16,7 @@ final class SettingsCoordinator: NSObject {
     private let navigationController: UINavigationController
     private let authService: AuthServiceProtocol
     private let itemRepository: ItemRepository
+    private let eventRepository: ItemEventRepository
     private let notificationService: NotificationServiceProtocol
     private let settingsStore: SettingsStore
     private let permissionProvider: NotificationPermissionProvider
@@ -31,6 +32,7 @@ final class SettingsCoordinator: NSObject {
         user: AuthUser,
         authService: AuthServiceProtocol,
         itemRepository: ItemRepository,
+        eventRepository: ItemEventRepository,
         notificationService: NotificationServiceProtocol,
         settingsStore: SettingsStore,
         permissionProvider: NotificationPermissionProvider = SystemNotificationPermissionProvider(),
@@ -41,6 +43,7 @@ final class SettingsCoordinator: NSObject {
         self.user = user
         self.authService = authService
         self.itemRepository = itemRepository
+        self.eventRepository = eventRepository
         self.notificationService = notificationService
         self.settingsStore = settingsStore
         self.config = config
@@ -121,7 +124,8 @@ final class SettingsCoordinator: NSObject {
             authService: authService,
             itemRepository: itemRepository,
             notificationService: notificationService,
-            settingsStore: settingsStore
+            settingsStore: settingsStore,
+            eventRepository: eventRepository
         )
         let accountViewController = AccountViewController(
             viewModel: ProfileViewModel(user: user, accountDeletionService: accountDeletionService)
