@@ -431,8 +431,19 @@ final class ItemDetailsViewController: UIViewController {
         consume(.discarded)
     }
 
+    /// A single counted thing is used whole straight away; anything else
+    /// asks how much first.
     private func consume(_ kind: ItemEvent.Kind) {
-        Task { await performConsume(kind: kind, amount: nil) }
+        guard ConsumptionAmountViewModel.needsAmount(for: item) else {
+            Task { await performConsume(kind: kind, amount: nil) }
+            return
+        }
+        let sheet = ConsumptionAmountViewController(
+            viewModel: ConsumptionAmountViewModel(item: item, kind: kind)
+        ) { [weak self] amount in
+            Task { await self?.performConsume(kind: kind, amount: amount) }
+        }
+        present(sheet.embeddedInSheet(), animated: true)
     }
 
     @MainActor

@@ -106,6 +106,9 @@
 		E78657119D7E847B2875B595 /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4323B07980024A5EF313CC4A /* ToastView.swift */; };
 		49D538C45271B289590898DB /* ToastPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71FFEE6DFE4B384422139691 /* ToastPresenter.swift */; };
 		777DB9B7D169104270CBCC51 /* ItemConsumptionActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABAF77153BC7B46F20E42284 /* ItemConsumptionActions.swift */; };
+		2E18CE5AC1263CF48BCCC900 /* ConsumptionAmountViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C706C97964A5F3189D5708E /* ConsumptionAmountViewModel.swift */; };
+		C64BA7F96DD713219958B4DA /* ConsumptionAmountViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D99A39D7B27CEFA1A5DC751C /* ConsumptionAmountViewModelTests.swift */; };
+		EED6FFB09645E7169961B97F /* ConsumptionAmountViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74A3588D58DABF600D0E2A4B /* ConsumptionAmountViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -224,6 +227,9 @@
 		4323B07980024A5EF313CC4A /* ToastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastView.swift; sourceTree = "<group>"; };
 		71FFEE6DFE4B384422139691 /* ToastPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastPresenter.swift; sourceTree = "<group>"; };
 		ABAF77153BC7B46F20E42284 /* ItemConsumptionActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemConsumptionActions.swift; sourceTree = "<group>"; };
+		9C706C97964A5F3189D5708E /* ConsumptionAmountViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsumptionAmountViewModel.swift; sourceTree = "<group>"; };
+		D99A39D7B27CEFA1A5DC751C /* ConsumptionAmountViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsumptionAmountViewModelTests.swift; sourceTree = "<group>"; };
+		74A3588D58DABF600D0E2A4B /* ConsumptionAmountViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsumptionAmountViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -456,6 +462,8 @@
 			children = (
 				6A27CAA9BC88A07F68247961 /* ItemDetailsViewController.swift */,
 				2605D4CFCA3F48B1A6A2F3E8 /* ItemPhotoUpdater.swift */,
+				9C706C97964A5F3189D5708E /* ConsumptionAmountViewModel.swift */,
+				74A3588D58DABF600D0E2A4B /* ConsumptionAmountViewController.swift */,
 			);
 			path = ItemDetails;
 			sourceTree = "<group>";
@@ -482,6 +490,7 @@
 				FCD9FC86BC5BCEE95170C233 /* ReminderResyncServiceTests.swift */,
 				26F4D1B6E86E3DF34593D007 /* ItemEventRepositoryTests.swift */,
 				C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */,
+				D99A39D7B27CEFA1A5DC751C /* ConsumptionAmountViewModelTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -641,6 +650,7 @@
 				3399F3697FD825493831665F /* ReminderResyncServiceTests.swift in Sources */,
 				94FC704F9D30F5E24EE66651 /* ItemEventRepositoryTests.swift in Sources */,
 				0BD88AE1BC48942B66305E34 /* ItemConsumptionServiceTests.swift in Sources */,
+				C64BA7F96DD713219958B4DA /* ConsumptionAmountViewModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -723,6 +733,8 @@
 				E78657119D7E847B2875B595 /* ToastView.swift in Sources */,
 				49D538C45271B289590898DB /* ToastPresenter.swift in Sources */,
 				777DB9B7D169104270CBCC51 /* ItemConsumptionActions.swift in Sources */,
+				2E18CE5AC1263CF48BCCC900 /* ConsumptionAmountViewModel.swift in Sources */,
+				EED6FFB09645E7169961B97F /* ConsumptionAmountViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
