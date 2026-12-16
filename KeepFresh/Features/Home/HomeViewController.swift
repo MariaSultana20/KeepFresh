@@ -180,9 +180,14 @@ final class HomeViewController: UIViewController {
             return label
         }()
         let sectionHeader = UIStackView(arrangedSubviews: [sectionTitle, seeAllButton])
-        sectionHeader.axis = .horizontal
-        sectionHeader.alignment = .firstBaseline
         sectionHeader.spacing = AppTheme.Spacing.sm
+        updateSectionHeaderAxis(sectionHeader)
+        // At accessibility sizes "Expiring Soon" fills the row and squeezes
+        // "See all" into a one-letter-wide column, so stack them instead.
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
+            (self: HomeViewController, _: UITraitCollection) in
+            self.updateSectionHeaderAxis(sectionHeader)
+        }
 
         let contentStack = UIStackView(arrangedSubviews: [greetingLabel, summaryStack, sectionHeader, expiringSoonStack])
         contentStack.axis = .vertical
@@ -312,6 +317,12 @@ final class HomeViewController: UIViewController {
 
     @objc private func rowTapped(_ sender: ItemRowView) {
         onItemSelected?(sender.item)
+    }
+
+    private func updateSectionHeaderAxis(_ header: UIStackView) {
+        let isAccessibilitySize = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        header.axis = isAccessibilitySize ? .vertical : .horizontal
+        header.alignment = isAccessibilitySize ? .leading : .firstBaseline
     }
 
     @objc private func seeAllTapped() {
