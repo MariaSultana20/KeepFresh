@@ -7,13 +7,14 @@ import Foundation
 final class SettingsViewModel {
 
     enum SectionID: Hashable {
-        case account, reminders, items, data, about
+        case account, reminders, items, display, data, about
     }
 
     enum RowID: Hashable {
         case account
         case notifications, reminderTime
         case defaultReminder, defaultUnit
+        case appearance
         case deleteAllItems
         case version, privacyPolicy, contactSupport, rateApp
     }
@@ -106,6 +107,7 @@ final class SettingsViewModel {
             Section(id: .account, rows: [Row(id: .account, title: accountTitle, value: accountSubtitle, kind: .account)]),
             remindersSection,
             itemsSection,
+            displaySection,
             dataSection,
             aboutSection,
         ]
@@ -140,6 +142,13 @@ final class SettingsViewModel {
                     value: Self.unitTitle(settings.defaultUnit), kind: .navigation),
             ]
         )
+    }
+
+    private var displaySection: Section {
+        Section(id: .display, header: "Display", rows: [
+            Row(id: .appearance, title: "Appearance",
+                value: Self.appearanceTitle(settingsStore.settings.appearance), kind: .navigation),
+        ])
     }
 
     private var dataSection: Section {
@@ -273,6 +282,14 @@ final class SettingsViewModel {
                 options: units.map(Self.unitTitle),
                 selectedIndex: units.firstIndex(of: settings.defaultUnit)
             )
+        case .appearance:
+            let options = AppSettings.Appearance.allCases
+            return OptionList(
+                title: "Appearance",
+                footer: "Automatic follows your iPhone's Light or Dark setting.",
+                options: options.map(Self.appearanceTitle),
+                selectedIndex: options.firstIndex(of: settings.appearance)
+            )
         default:
             return nil
         }
@@ -289,6 +306,10 @@ final class SettingsViewModel {
             let units = Item.Unit.allCases
             guard units.indices.contains(index) else { return }
             settingsStore.update { $0.defaultUnit = units[index] }
+        case .appearance:
+            let options = AppSettings.Appearance.allCases
+            guard options.indices.contains(index) else { return }
+            settingsStore.update { $0.appearance = options[index] }
         default:
             return
         }
@@ -299,6 +320,14 @@ final class SettingsViewModel {
         case 0: "On the Day"
         case 1: "1 Day Before"
         default: "\(days) Days Before"
+        }
+    }
+
+    static func appearanceTitle(_ appearance: AppSettings.Appearance) -> String {
+        switch appearance {
+        case .system: "Automatic"
+        case .light: "Light"
+        case .dark: "Dark"
         }
     }
 

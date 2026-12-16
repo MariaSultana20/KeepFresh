@@ -46,6 +46,10 @@ final class AppCoordinator: NSObject {
     /// selection never actually moves onto it.
     private let addItemTabPlaceholder = UIViewController()
 
+    /// Applies app-wide settings (appearance) as they change; lives as long
+    /// as the coordinator.
+    private var settingsObservation: Task<Void, Never>?
+
     init(
         window: UIWindow,
         itemRepository: ItemRepository,
@@ -71,6 +75,8 @@ final class AppCoordinator: NSObject {
         // the (normally near-instant, no network involved) gap while
         // that's in flight, so there's no flash of Sign In before
         // snapping to Home when a session does exist.
+        applyAppearance(settingsStore.settings.appearance)
+        observeSettings()
         window.rootViewController = launchPlaceholder()
         window.makeKeyAndVisible()
         Task {
@@ -80,6 +86,26 @@ final class AppCoordinator: NSObject {
                 showAuthFlow()
             }
         }
+    }
+
+    private func observeSettings() {
+        settingsObservation = Task { [weak self] in
+            guard let stream = self?.settingsStore.changes() else { return }
+            for await settings in stream {
+                self?.applyAppearance(settings.appearance)
+            }
+        }
+    }
+
+    /// Sets the whole window's light/dark style, sheets and alerts included.
+    private func applyAppearance(_ appearance: AppSettings.Appearance) {
+        let style: UIUserInterfaceStyle = switch appearance {
+        case .system: .unspecified
+        case .light: .light
+        case .dark: .dark
+        }
+        guard window.overrideUserInterfaceStyle != style else { return }
+        window.overrideUserInterfaceStyle = style
     }
 
     /// Shown only for the brief window `restoreSession()` takes to check

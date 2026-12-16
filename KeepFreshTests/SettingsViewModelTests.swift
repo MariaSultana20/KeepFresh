@@ -227,4 +227,20 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(notificationsRow(viewModel)?.value, "Off")
         XCTAssertTrue(reminders?.footer?.contains("Notifications are off") == true)
     }
+
+    // MARK: Appearance
+
+    func test_selectOption_savesAppearance() {
+        let store = InMemorySettingsStore()
+        let viewModel = makeViewModel(store: store)
+        let list = viewModel.optionList(for: .appearance)
+        XCTAssertEqual(list?.options, ["Automatic", "Light", "Dark"])
+        XCTAssertEqual(list?.selectedIndex, 0)
+
+        viewModel.selectOption(at: 2, for: .appearance)
+
+        XCTAssertEqual(store.settings.appearance, .dark)
+        let row = viewModel.sections.flatMap(\.rows).first { $0.id == .appearance }
+        XCTAssertEqual(row?.value, "Dark")
+    }
 }
