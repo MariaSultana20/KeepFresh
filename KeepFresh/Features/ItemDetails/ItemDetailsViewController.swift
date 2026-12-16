@@ -140,7 +140,9 @@ final class ItemDetailsViewController: UIViewController {
         }
         let button = UIButton(configuration: configuration)
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.heightAnchor.constraint(equalToConstant: AppTheme.Metrics.buttonHeight).isActive = true
+        // A minimum, not a fixed height: at accessibility text sizes the
+        // title wraps to two lines and a fixed height clips it.
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: AppTheme.Metrics.buttonHeight).isActive = true
         button.accessibilityLabel = "Mark as Thrown Away"
         button.accessibilityUserInputLabels = ["Thrown Away", "Mark as Thrown Away"]
         button.accessibilityIdentifier = "details.thrownAway"
