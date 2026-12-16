@@ -11,8 +11,8 @@ These override the original blueprint (which assumed Google+Facebook auth and Fi
 7. **Reminders**: default 7 days before expiry at 09:00 local (both changeable in Settings; changing the time reschedules every reminder); options 0/1/3/7/14/30 days; never schedule a past alert; deterministic identifiers.
 8. **Status rules**: see `ExpiryStatusCalculator` (expired <today; expiring soon today…+N; good >N). N comes from an `ExpiryPolicy`: 7 by default, 3/5/7/14 in Settings. Date-only values.
 9. **Palette intent**: primary green `#16A34A`, expired red `#FF3B30`, expiring orange `#FF9500` (implemented through `AppTheme`).
+10. **Used / Thrown Away**: in v1. Items leave stock as Used or Thrown Away (Details buttons, Items swipes, Home context menu, batch Mark Used); each writes an `ItemEvent` to a local history that outlives the item and feeds the stats. Details asks how much for multi-quantity items; swipes and menus act on the whole item. Every action has a 5 s Undo toast (10 s with VoiceOver). Delete stays for mistakes and records nothing; Delete All Items keeps history; deleting the account wipes it. Settings › Data › History lists and edits the records.
 
 ## Still open (ask the user before building)
 - iPhone-only (current)
 - Is the Notifications tab's "currently scheduled" view enough for v1, or build a persisted read/unread history log?
-- Mockup's "Mark as Used" action (distinct from Delete) in scope for v1?
