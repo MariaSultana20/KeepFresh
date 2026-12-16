@@ -6,25 +6,25 @@
 
 **An iOS app that tracks the shelf life of packaged products and reminds you before they expire.**
 
-Built end-to-end in Swift/UIKit with a real Firebase authentication backend, local-first persistence via SwiftData, and scheduled local notifications — architected around MVVM-C for testability and a clean separation between UI, business logic, and data.
+Built end-to-end in Swift and UIKit (with SwiftUI and Swift Charts for the statistics), with a real Firebase authentication backend, local-first persistence via SwiftData, and scheduled local notifications — architected around MVVM-C for testability and a clean separation between UI, business logic, and data.
 
 ![Platform](https://img.shields.io/badge/platform-iOS%2017%2B-lightgrey)
 ![Swift](https://img.shields.io/badge/Swift-5.9-orange)
-![UI](https://img.shields.io/badge/UI-UIKit%20(programmatic)-blue)
+![UI](https://img.shields.io/badge/UI-UIKit%20%2B%20SwiftUI%20charts-blue)
 ![Architecture](https://img.shields.io/badge/architecture-MVVM--C-informational)
 
 ---
 
 ## Overview
 
-KeepFresh solves a simple, everyday problem: packaged food and household products get pushed to the back of a cupboard and forgotten until they've expired. The app lets a user log what they own — name, category, quantity, purchase date, expiry date — and get a local notification before each item goes bad, with a traffic-light status system (Good / Expiring Soon / Expired) driving the UI throughout.
+KeepFresh solves a simple, everyday problem: packaged food and household products get pushed to the back of a cupboard and forgotten until they've expired. The app lets a user log what they own — name, category, quantity, purchase date, expiry date — and get a local notification before each item goes bad, with a traffic-light status system (Good / Expiring Soon / Expired) driving the UI throughout. When something leaves the cupboard, the user marks it Used or Thrown Away, and the app shows how much they use and how much they waste.
 
 The project is built as a portfolio-quality reference for iOS engineering practices: no storyboards, no third-party UI kits, a protocol-first service layer that swaps real implementations in behind mocks, and a growing suite of unit tests around the pieces that carry real logic (expiry-status math, repository contracts, form validation).
 
 ## Demo
 
 <p align="center">
-  <img src="docs/media/keepfresh-demo.gif" width="280" alt="KeepFresh core flow: sign in, add an item, set a reminder, see it scheduled" />
+  <img src="docs/media/keepfresh-demo.gif" width="360" alt="KeepFresh demo: tap a day in This Week to filter what's due, open a product grouped into batches with different expiry dates, then see the progress ring and Insights charts" />
 </p>
 
 ## Screenshots
@@ -47,50 +47,67 @@ The project is built as a portfolio-quality reference for iOS engineering practi
 <table>
   <tr>
     <td align="center"><sub><b>Sign In</b></sub><br><img src="docs/media/screenshots/signIn-light.png" width="170" alt="Sign in with Apple, Google, or email"></td>
-    <td align="center"><sub><b>Add / Edit Item</b></sub><br><img src="docs/media/screenshots/addItem-light.png" width="170" alt="Item editor with reminder-window validation"></td>
-    <td align="center"><sub><b>Item Details</b></sub><br><img src="docs/media/screenshots/itemDetails-light.png" width="170" alt="Item details with status badge"></td>
+    <td align="center"><sub><b>Edit Item</b></sub><br><img src="docs/media/screenshots/addItem-light.png" width="170" alt="Item editor with reminder-window validation"></td>
+    <td align="center"><sub><b>Item Details</b></sub><br><img src="docs/media/screenshots/itemDetails-light.png" width="170" alt="Item details with status badge and other batches"></td>
     <td align="center"><sub><b>Notifications</b></sub><br><img src="docs/media/screenshots/notifications-light.png" width="170" alt="Scheduled expiry reminders"></td>
-    <td align="center"><sub><b>Profile</b></sub><br><img src="docs/media/screenshots/profile-light.png" width="170" alt="Profile screen"></td>
+    <td align="center"><sub><b>Settings</b></sub><br><img src="docs/media/screenshots/profile-light.png" width="170" alt="Settings with account, reminder and default options"></td>
   </tr>
 </table>
 
-<sub>The Add / Edit screen above shows the <b>reminder-window validation</b> in action — lead-time options that would fire before the purchase date are disabled, with an inline explanation.</sub>
+<sub>The Edit Item screen above shows the <b>reminder-window validation</b> in action — lead-time options that would fire before the purchase date are disabled, with an inline explanation.</sub>
 
 ## Features
 
-- **Authentication** — Sign in with Apple, Google Sign-In, and email/password, all backed by Firebase Auth (`AuthServiceProtocol`, with `FirebaseAuthService` as the production conformer and `MockAuthService` kept for previews/tests). Sessions persist across launches; signing out requires confirmation.
-- **Item tracking** — Add and edit items with name, category, quantity + unit (a closed set, not free text), purchase date, expiry date, an optional note, and a configurable reminder lead time (presets plus a free-form "Custom" value).
-- **Smart reminder window** — reminder lead-time options that would schedule a notification *before* the item was purchased are automatically disabled, with an inline explanation; an out-of-range custom value is rejected with a clear message — so every reminder that's saved is guaranteed to actually fire.
-- **Home dashboard** — A greeting header, three summary cards (All Items / Expired / Expiring Soon), and a live "Expiring Soon" preview of the five soonest-expiring items.
-- **Items list** — Full inventory with search, a status-filter segmented control, and a category filter + sort menu.
-- **Item details** — Full detail view per item, with edit and delete (delete also cancels that item's scheduled notification).
-- **Local notifications** — Expiry reminders scheduled via `UNUserNotificationCenter`, with deterministic identifiers so rescheduling never leaks duplicates; the Notifications tab lists everything currently scheduled.
-- **Profile** — Edit display name (changes propagate live to the Home greeting), sign out (with confirmation).
-- **Accessibility & Dark Mode** — Dynamic Type throughout (fonts routed through `UIFontMetrics`), VoiceOver labels on primary controls, and full Dark Mode via dynamic system colors — no hardcoded palette.
+**Know what expires**
+
+- **Home** — A seven-day strip with a dot for each item due; tap a day to filter Up Next, tap it again to clear. Below it are stock health and a Progress card for the week, month or year.
+- **Expiry Calendar** — The whole month at a glance; tap a day to see what is due.
+- **Local reminders** — Scheduled on the device with `UNUserNotificationCenter`. Lead times that would fire before the purchase date are disabled, with an explanation. The Notifications tab lists everything scheduled.
+
+**Keep track of what you have**
+
+- **Add and edit** — Name, category, quantity and unit, purchase and expiry dates, reminder and note. Common products get a bundled picture with no network call, and you can use your own photo instead.
+- **Same product, different dates** — Items with the same name are grouped in the list, and every batch keeps its own expiry date. The editor tells you when you already have a product, and offers to add to the existing batch when it matches. Use Oldest takes from the batch that expires first.
+- **Items list** — Search, status filter, category filter and sort, swipe actions, and multi-select.
+- **Item Details** — Status, dates, note and the product's other batches, with Buy Again to log it once more.
+
+**See what you waste**
+
+- **Used / Thrown Away** — From Item Details, a swipe, Home or multi-select, each with an Undo toast. Delete is kept for mistakes and records nothing.
+- **Insights** — Charts of when things are thrown away, waste by category, the six-month trend and the most wasted products.
+- **History** — Review and correct past records from Settings.
+
+**Account and settings**
+
+- **Authentication** — Sign in with Apple, Google, or email and password, all through Firebase Auth. Sessions persist across launches.
+- **Settings** — Reminder time and lead time, the "expiring soon" window, item defaults and appearance.
+- **Account** — Edit your name, sign out, or delete the account together with its local data.
+- **Accessibility and Dark Mode** — Dynamic Type, VoiceOver labels and actions, and dynamic system colors throughout.
 
 ## Engineering highlights
 
 The parts a reviewer is most likely to care about:
 
-- **Protocol-first dependency injection, no singletons.** Three cross-cutting seams — `AuthServiceProtocol`, `ItemRepository`, `NotificationServiceProtocol` — are each injected via initializer, with a production implementation *and* an in-memory fake. The entire app runs, and is tested, with zero network or disk.
+- **Protocol-first dependency injection, no singletons.** Auth, items, history, reminders, settings and product images each sit behind a protocol injected via initializer, with a production implementation *and* a fake. The entire app runs, and is tested, with zero network or disk.
 - **MVVM-C with UIKit-free ViewModels.** Coordinators own all navigation; ViewModels hold presentation logic and import no UIKit, so they're unit-tested in isolation (e.g. `ItemEditorViewModel`'s validation and reminder-window math).
 - **Single source of truth for domain rules.** Expiry status (Good / Expiring Soon / Expired) lives only in a pure `ExpiryStatusCalculator` that takes an injected `Date`/`Calendar`/`TimeZone` — no date logic duplicated in views, and DST/boundary cases are covered by tests.
 - **Deterministic local notifications.** Reminder identifiers are derived (`expiry.<uuid>.<date>`) so an edit or delete always cancels/replaces the exact right pending request — rescheduling never leaks duplicates.
 - **Considered UIKit control work.** The reminder picker is a small `UISegmentedControl` subclass (`ReselectableSegmentedControl`) that reports re-taps on the already-selected segment — the stock control swallows them — to drive a custom-value editor, alongside purchase-date-aware option disabling.
+- **SwiftUI where it pays off.** Screens and navigation are UIKit; the Home statistics and Insights are SwiftUI with Swift Charts, hosted in UIKit, so all chart code lives in one framework.
 - **Reproducible, seeded screenshots.** A launch-flag screenshot mode renders any screen against seeded fakes, and `scripts/capture-screenshots.sh` drives the simulator to capture the light/dark grid above — the same media that ships in this README.
-- **40+ unit tests** across expiry-status logic, the repository contract, and item-editor validation.
+- **260+ unit tests** across expiry rules, grouping and batches, statistics, history, settings, the repositories and the editor.
 
 ## Tech stack
 
 | Layer | Choice |
 |---|---|
 | Language | Swift 5.9 |
-| UI | UIKit, 100% programmatic (no Storyboards/XIBs) |
+| UI | UIKit, programmatic (no Storyboards/XIBs); SwiftUI + Swift Charts for Home statistics and Insights |
 | Architecture | MVVM-C (Model–View–ViewModel–Coordinator — ViewModels hold presentation logic and are unit-testable in isolation; Coordinators own navigation so view controllers don't push/present each other directly) |
 | Persistence | SwiftData (local-only for v1) |
 | Auth | Firebase Auth + GoogleSignIn-iOS SDK (Apple / Google / email-password) |
 | Notifications | `UserNotifications` (local, on-device scheduling) |
-| Testing | XCTest — 40+ unit tests across expiry-status logic, the repository contract, and item-editor validation |
+| Testing | XCTest — 260+ unit tests |
 | Minimum target | iOS 17.0 |
 
 ## Architecture notes
@@ -99,6 +116,9 @@ Every cross-cutting concern is defined as a protocol and injected, not reached f
 
 - `AuthServiceProtocol` → `FirebaseAuthService` (production) / `MockAuthService` (tests, previews)
 - `ItemRepository` → `SwiftDataItemRepository` (production) / `InMemoryItemRepository` (tests)
+- `ItemEventRepository` → the Used / Thrown Away history, with SwiftData and in-memory versions
+- `SettingsStore` → user preferences, observable from several screens at once
+- `ProductImageServiceProtocol` → `BundledProductImageService` (production) / `InMemoryProductImageService` (tests)
 - `NotificationServiceProtocol` → `LocalNotificationService` (production) / `InMemoryNotificationService` (tests)
 
 This keeps the ViewModel and view-controller layers free of Firebase/SwiftData imports, and means the whole app can run — and be tested — against fakes with zero network or disk dependency.
@@ -108,10 +128,11 @@ This keeps the ViewModel and view-controller layers free of Firebase/SwiftData i
 ```
 KeepFresh/
   App/          AppDelegate, SceneDelegate, AppCoordinator, AppTheme
-  Features/     Auth, Home, Items, AddItem, ItemEditor, ItemDetails, Notifications, Profile
-  Models/       Item, ExpiryStatus, ExpiryStatusCalculator, CategoryIcon
-  Services/     Auth, persistence, and notification protocols + implementations
-  Shared/       Reusable views (PrimaryButton, ItemRowView, EmptyStateView, ...)
+  Features/     Auth, Home, Calendar, Insights, Items, AddItem, ItemEditor,
+                ItemDetails, History, Notifications, Settings, Profile (Account)
+  Models/       Item, ItemEvent, expiry rules, grouping, statistics, product catalog
+  Services/     Service protocols with production and in-memory implementations
+  Shared/       Reusable views (PrimaryButton, ItemRowView, EmptyStateView, Charts, ...)
   Resources/    Assets.xcassets
 KeepFreshTests/ Unit tests
 ```
@@ -136,7 +157,6 @@ xcodebuild test -project KeepFresh.xcodeproj -scheme KeepFresh -destination 'pla
 
 ## Roadmap
 
-- Account deletion (local data + Firebase user)
 - Persisted notification history (read/unread, clear history)
 - Optional Firestore/Storage sync for multi-device support
 - TestFlight release

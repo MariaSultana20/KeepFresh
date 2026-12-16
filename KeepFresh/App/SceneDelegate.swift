@@ -283,9 +283,28 @@ enum DemoSupport {
             Item(name: "Fresh Milk", category: "Dairy", quantity: 2, unit: .liter,
                  purchaseDate: daysFromNow(-1), expiryDate: daysFromNow(3),
                  note: "For chai after Fajr.", reminderDaysBefore: 1),
-            // A second batch, so Items shows a same-name group.
+            // More batches of the same product, so Items shows groups.
             Item(name: "Fresh Milk", category: "Dairy", quantity: 1, unit: .liter,
                  purchaseDate: daysFromNow(0), expiryDate: daysFromNow(10), reminderDaysBefore: 1),
+            Item(name: "Fresh Milk", category: "Dairy", quantity: 1, unit: .liter,
+                 purchaseDate: daysFromNow(0), expiryDate: daysFromNow(17), reminderDaysBefore: 2),
+            Item(name: "Halal Chicken Breast", category: "Meat & Seafood", quantity: 500, unit: .gram,
+                 purchaseDate: daysFromNow(0), expiryDate: daysFromNow(6), reminderDaysBefore: 1),
+            Item(name: "Basmati Rice", category: "Pantry", quantity: 2, unit: .kilogram,
+                 purchaseDate: daysFromNow(-2), expiryDate: daysFromNow(300), reminderDaysBefore: 30),
+            // One item today and three on day 2, so the week strip has busy
+            // and quiet days.
+            Item(name: "Orange Juice", category: "Beverages", quantity: 1, unit: .liter,
+                 purchaseDate: daysFromNow(-6), expiryDate: daysFromNow(0), reminderDaysBefore: 1),
+            Item(name: "Paneer", category: "Dairy", quantity: 250, unit: .gram,
+                 purchaseDate: daysFromNow(-4), expiryDate: daysFromNow(2), reminderDaysBefore: 1),
+            Item(name: "Pita Bread", category: "Bakery", quantity: 1, unit: .pack,
+                 purchaseDate: daysFromNow(-2), expiryDate: daysFromNow(2), reminderDaysBefore: 1),
+            // Calendar dots beyond this week.
+            Item(name: "Cheddar Cheese", category: "Dairy", quantity: 400, unit: .gram,
+                 purchaseDate: daysFromNow(-3), expiryDate: daysFromNow(22), reminderDaysBefore: 3),
+            Item(name: "Eggs", category: "Dairy", quantity: 12, unit: .piece,
+                 purchaseDate: daysFromNow(-1), expiryDate: daysFromNow(27), reminderDaysBefore: 3),
             Item(name: "Naan Bread", category: "Bakery", quantity: 4, unit: .piece,
                  purchaseDate: daysFromNow(0), expiryDate: daysFromNow(4), reminderDaysBefore: 1),
             Item(name: "Halal Lamb Chops", category: "Meat & Seafood", quantity: 800, unit: .gram,
