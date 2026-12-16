@@ -47,7 +47,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             itemRepository: itemRepository,
             eventRepository: eventRepository,
             authService: FirebaseAuthService(),
-            notificationService: LocalNotificationService { [settingsStore] in settingsStore.settings.reminderTime },
+            notificationService: LocalNotificationService(),
             settingsStore: settingsStore,
             notificationResponses: appDelegate.notificationResponseHandler
         )
@@ -141,7 +141,7 @@ enum ScreenshotRouter {
                 purchaseDate: daysFromNow(0), expiryDate: daysFromNow(3), reminderDaysBefore: 1
             )
             let viewModel = ItemEditorViewModel(
-                itemRepository: repository, notificationService: notifications,
+                itemRepository: repository,
                 productImageService: productImages, existingItem: sample
             )
             return wrappedInNavigation(ItemEditorViewController(viewModel: viewModel))
@@ -156,7 +156,7 @@ enum ScreenshotRouter {
 
         case "itemDetails":
             let details = ItemDetailsViewController(
-                item: seed[1], itemRepository: repository, notificationService: notifications,
+                item: seed[1], itemRepository: repository,
                 productImageService: productImages,
                 consumptionActions: ItemConsumptionActions(
                     service: ItemConsumptionService(
@@ -183,7 +183,7 @@ enum ScreenshotRouter {
         let home = UINavigationController(rootViewController: HomeViewController(user: user, itemRepository: repository))
         home.tabBarItem = UITabBarItem(title: "Home", image: UIImage(systemName: "house.fill"), tag: 0)
 
-        let items = UINavigationController(rootViewController: ItemsViewController(itemRepository: repository, notificationService: notifications))
+        let items = UINavigationController(rootViewController: ItemsViewController(itemRepository: repository))
         items.tabBarItem = UITabBarItem(title: "Items", image: UIImage(systemName: "list.bullet"), tag: 1)
 
         let addPlaceholder = UIViewController()
@@ -419,7 +419,7 @@ private final class AddItemHostViewController: UIViewController {
         guard coordinator == nil else { return }
         let coordinator = AddItemCoordinator(
             presentingViewController: self, itemRepository: repository,
-            notificationService: notifications, productImageService: productImages
+            productImageService: productImages
         )
         coordinator.onFinished = { [weak self] in self?.coordinator = nil }
         self.coordinator = coordinator

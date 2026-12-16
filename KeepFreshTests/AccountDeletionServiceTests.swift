@@ -18,7 +18,7 @@ final class AccountDeletionServiceTests: XCTestCase {
         let auth = MockAuthService()
         let repository = InMemoryItemRepository(seedItems: [item])
         let notifications = InMemoryNotificationService()
-        _ = await notifications.reschedule(for: item)
+        notifications.preload([item])
         XCTAssertFalse(notifications.scheduled.isEmpty, "precondition")
 
         let service = AccountDeletionService(
@@ -76,7 +76,7 @@ final class AccountDeletionServiceTests: XCTestCase {
         auth.deleteAccountError = .requiresRecentLogin
         let repository = InMemoryItemRepository(seedItems: [item])
         let notifications = InMemoryNotificationService()
-        _ = await notifications.reschedule(for: item)
+        notifications.preload([item])
 
         let service = AccountDeletionService(
             authService: auth, itemRepository: repository, notificationService: notifications

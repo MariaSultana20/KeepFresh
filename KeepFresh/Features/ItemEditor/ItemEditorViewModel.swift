@@ -63,14 +63,13 @@ enum ItemSaveDecision: Equatable {
 @MainActor
 final class ItemEditorViewModel {
 
-    /// Nil for Add mode. For Edit mode, only this item's `id`, `createdAt`,
-    /// and `notificationIdentifiers` survive into the saved record — every
+    /// Nil for Add mode. For Edit mode, only this item's `id` and
+    /// `createdAt` survive into the saved record — every
     /// other field is replaced by whatever the form currently holds.
     private let existingItem: Item?
     /// Add mode's starting values in place of the blank defaults.
     private let prefill: ItemPrefill?
     private let itemRepository: ItemRepository
-    private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     /// Supplies Add mode's defaults (unit, reminder); Edit keeps the item's.
     private let settings: AppSettings
@@ -151,7 +150,6 @@ final class ItemEditorViewModel {
 
     init(
         itemRepository: ItemRepository,
-        notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
         existingItem: Item? = nil,
         prefill: ItemPrefill? = nil,
@@ -163,7 +161,6 @@ final class ItemEditorViewModel {
         // Edit mode shows the item as saved; a prefill only seeds Add.
         self.prefill = existingItem == nil ? prefill : nil
         self.itemRepository = itemRepository
-        self.notificationService = notificationService
         self.productImageService = productImageService
         self.existingItem = existingItem
         if let existingItem {
@@ -429,7 +426,6 @@ final class ItemEditorViewModel {
             expiryDate: expiryDate,
             note: trimmedNote.isEmpty ? nil : trimmedNote,
             reminderDaysBefore: reminderDaysBefore,
-            notificationIdentifiers: existingItem?.notificationIdentifiers ?? [],
             // Filled in below: the user's own photo, else the automatic one.
             imageData: userPhotoData,
             hasUserPhoto: userPhotoData != nil,

@@ -143,7 +143,6 @@ final class ItemOpeningService {
         opened.quantity = 1
         opened.openedAt = date
         opened.openedShelfLifeDays = days
-        opened.notificationIdentifiers = []
         opened.createdAt = timestamp
         opened.updatedAt = timestamp
         try await itemRepository.save(opened)

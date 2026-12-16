@@ -44,7 +44,6 @@ struct Item: Identifiable, Equatable, Codable {
     var expiryDate: Date
     var note: String?
     var reminderDaysBefore: Int
-    var notificationIdentifiers: [String]
     /// Optional product picture bytes (PNG), resolved from the item's name
     /// against the bundled product catalog when the item is saved (see
     /// `BundledProductImageService`). Nil when the name matches no catalog
@@ -79,7 +78,6 @@ struct Item: Identifiable, Equatable, Codable {
         expiryDate: Date,
         note: String? = nil,
         reminderDaysBefore: Int = 7,
-        notificationIdentifiers: [String] = [],
         imageData: Data? = nil,
         hasUserPhoto: Bool = false,
         openedAt: Date? = nil,
@@ -97,7 +95,6 @@ struct Item: Identifiable, Equatable, Codable {
         self.expiryDate = expiryDate
         self.note = note
         self.reminderDaysBefore = reminderDaysBefore
-        self.notificationIdentifiers = notificationIdentifiers
         self.imageData = imageData
         self.hasUserPhoto = hasUserPhoto
         self.openedAt = openedAt

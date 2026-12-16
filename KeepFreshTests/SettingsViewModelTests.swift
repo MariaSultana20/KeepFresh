@@ -102,7 +102,7 @@ final class SettingsViewModelTests: XCTestCase {
         let items = [makeItem("Milk"), makeItem("Yogurt")]
         let repository = InMemoryItemRepository(seedItems: items)
         let notifications = InMemoryNotificationService()
-        for item in items { _ = await notifications.reschedule(for: item) }
+        notifications.preload(items)
         let viewModel = makeViewModel(repository: repository, notifications: notifications)
 
         let deleted = try await viewModel.deleteAllItems()

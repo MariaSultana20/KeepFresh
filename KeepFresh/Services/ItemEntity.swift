@@ -23,6 +23,10 @@ final class ItemEntity {
     var expiryDate: Date
     var note: String?
     var reminderDaysBefore: Int
+    /// Deprecated: reminder ids used to be stored per item. They are now
+    /// derived from a full plan on every sync (`ReminderPlanner`), so this
+    /// is always written empty and never read. Kept so existing stores open
+    /// without a schema migration.
     var notificationIdentifiers: [String]
     /// Product photo bytes, stored outside the main store file.
     /// `.externalStorage` writes larger blobs as separate files SwiftData
@@ -53,7 +57,7 @@ final class ItemEntity {
         expiryDate = item.expiryDate
         note = item.note
         reminderDaysBefore = item.reminderDaysBefore
-        notificationIdentifiers = item.notificationIdentifiers
+        notificationIdentifiers = []
         imageData = item.imageData
         hasUserPhoto = item.hasUserPhoto
         openedAt = item.openedAt
@@ -75,7 +79,7 @@ final class ItemEntity {
         expiryDate = item.expiryDate
         note = item.note
         reminderDaysBefore = item.reminderDaysBefore
-        notificationIdentifiers = item.notificationIdentifiers
+        notificationIdentifiers = []
         imageData = item.imageData
         hasUserPhoto = item.hasUserPhoto
         openedAt = item.openedAt
@@ -95,7 +99,6 @@ final class ItemEntity {
             expiryDate: expiryDate,
             note: note,
             reminderDaysBefore: reminderDaysBefore,
-            notificationIdentifiers: notificationIdentifiers,
             imageData: imageData,
             hasUserPhoto: hasUserPhoto ?? false,
             openedAt: openedAt,

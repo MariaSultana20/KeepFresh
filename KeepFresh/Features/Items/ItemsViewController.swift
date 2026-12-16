@@ -87,7 +87,6 @@ final class ItemsViewController: UIViewController {
     var onItemSelected: ((Item) -> Void)?
 
     private let itemRepository: ItemRepository
-    private let notificationService: NotificationServiceProtocol
     private let expiryPolicy: ExpiryPolicyProvider
     /// Read once per render so every row and the status filter agree.
     private var currentPolicy = ExpiryPolicy.default
@@ -285,13 +284,11 @@ final class ItemsViewController: UIViewController {
 
     init(
         itemRepository: ItemRepository,
-        notificationService: NotificationServiceProtocol,
         consumptionActions: ItemConsumptionActions? = nil,
         expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
         self.consumptionActions = consumptionActions
         self.itemRepository = itemRepository
-        self.notificationService = notificationService
         self.expiryPolicy = expiryPolicy
         super.init(nibName: nil, bundle: nil)
     }

@@ -220,7 +220,7 @@ final class AppCoordinator: NSObject {
         let homeCoordinator = HomeCoordinator(
             navigationController: homeNavigationController, user: user,
             itemRepository: itemRepository, eventRepository: eventRepository,
-            settingsStore: settingsStore, notificationService: notificationService,
+            settingsStore: settingsStore,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )
@@ -235,7 +235,7 @@ final class AppCoordinator: NSObject {
         let itemsNavigationController = UINavigationController()
         let itemsCoordinator = ItemsCoordinator(
             navigationController: itemsNavigationController,
-            itemRepository: itemRepository, notificationService: notificationService,
+            itemRepository: itemRepository,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )
@@ -318,7 +318,7 @@ final class AppCoordinator: NSObject {
         guard let tabBarController else { return }
         let coordinator = AddItemCoordinator(
             presentingViewController: tabBarController,
-            itemRepository: itemRepository, notificationService: notificationService,
+            itemRepository: itemRepository,
             productImageService: productImageService,
             settings: settingsStore.settings
         ) { [weak self] item in
@@ -337,7 +337,7 @@ final class AppCoordinator: NSObject {
     private func showItemDetails(for item: Item) {
         guard let navigationController = tabBarController?.selectedViewController as? UINavigationController else { return }
         let detailsViewController = ItemDetailsViewController(
-            item: item, itemRepository: itemRepository, notificationService: notificationService,
+            item: item, itemRepository: itemRepository,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )

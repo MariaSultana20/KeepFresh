@@ -12,7 +12,6 @@ final class ItemsCoordinator {
 
     private let navigationController: UINavigationController
     private let itemRepository: ItemRepository
-    private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     private let expiryPolicy: ExpiryPolicyProvider
     private let consumptionActions: ItemConsumptionActions
@@ -21,7 +20,7 @@ final class ItemsCoordinator {
 
     init(
         navigationController: UINavigationController,
-        itemRepository: ItemRepository, notificationService: NotificationServiceProtocol,
+        itemRepository: ItemRepository,
         productImageService: ProductImageServiceProtocol,
         consumptionActions: ItemConsumptionActions,
         openingActions: ItemOpeningActions? = nil,
@@ -32,7 +31,6 @@ final class ItemsCoordinator {
         self.expiryPolicy = expiryPolicy
         self.navigationController = navigationController
         self.itemRepository = itemRepository
-        self.notificationService = notificationService
         self.productImageService = productImageService
     }
 
@@ -41,7 +39,7 @@ final class ItemsCoordinator {
             title: "Items", image: UIImage(systemName: "list.bullet"), tag: 1
         )
         let itemsViewController = ItemsViewController(
-            itemRepository: itemRepository, notificationService: notificationService,
+            itemRepository: itemRepository,
             consumptionActions: consumptionActions, expiryPolicy: expiryPolicy
         )
         itemsViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }
@@ -58,7 +56,7 @@ final class ItemsCoordinator {
 
     private func showItemDetails(for item: Item) {
         let detailsViewController = ItemDetailsViewController(
-            item: item, itemRepository: itemRepository, notificationService: notificationService,
+            item: item, itemRepository: itemRepository,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )

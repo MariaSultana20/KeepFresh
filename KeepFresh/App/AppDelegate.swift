@@ -64,7 +64,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         let context = modelContainer.mainContext
         let itemRepository = SwiftDataItemRepository(modelContext: context)
         let settingsStore = settingsStore
-        let notifications = LocalNotificationService { [settingsStore] in settingsStore.settings.reminderTime }
+        let notifications = LocalNotificationService()
         return ReminderActionService(
             itemRepository: itemRepository,
             consumption: ItemConsumptionService(

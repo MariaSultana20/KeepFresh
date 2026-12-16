@@ -23,7 +23,6 @@ final class ItemDetailsViewController: UIViewController {
 
     private var item: Item
     private let itemRepository: ItemRepository
-    private let notificationService: NotificationServiceProtocol
     private let expiryPolicy: ExpiryPolicyProvider
     private let productImageService: ProductImageServiceProtocol
     private let consumptionActions: ItemConsumptionActions
@@ -197,7 +196,6 @@ final class ItemDetailsViewController: UIViewController {
     init(
         item: Item,
         itemRepository: ItemRepository,
-        notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
         consumptionActions: ItemConsumptionActions,
         openingActions: ItemOpeningActions? = nil,
@@ -208,7 +206,6 @@ final class ItemDetailsViewController: UIViewController {
         self.expiryPolicy = expiryPolicy
         self.item = item
         self.itemRepository = itemRepository
-        self.notificationService = notificationService
         self.productImageService = productImageService
         super.init(nibName: nil, bundle: nil)
     }
@@ -404,7 +401,7 @@ final class ItemDetailsViewController: UIViewController {
     /// batch on another, so Back still returns to where the user came from.
     private func showBatch(_ batch: Item) {
         let details = ItemDetailsViewController(
-            item: batch, itemRepository: itemRepository, notificationService: notificationService,
+            item: batch, itemRepository: itemRepository,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )
@@ -744,7 +741,7 @@ final class ItemDetailsViewController: UIViewController {
     @objc private func editTapped() {
         let coordinator = AddItemCoordinator(
             presentingViewController: self, itemRepository: itemRepository,
-            notificationService: notificationService, productImageService: productImageService,
+            productImageService: productImageService,
             existingItem: item
         ) { [weak self] updatedItem in
             self?.item = updatedItem
@@ -763,7 +760,7 @@ final class ItemDetailsViewController: UIViewController {
     private func buyAgainTapped() {
         let coordinator = AddItemCoordinator(
             presentingViewController: self, itemRepository: itemRepository,
-            notificationService: notificationService, productImageService: productImageService,
+            productImageService: productImageService,
             prefill: ItemPrefill(buyingAgain: item)
         ) { [weak self] _ in
             self?.reloadOtherBatches()
