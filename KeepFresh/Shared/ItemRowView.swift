@@ -165,7 +165,7 @@ final class ItemRowView: UIControl {
         }
         nameLabel.text = item.name
 
-        let expiryText = ExpiryStatusCalculator.displayText(for: item.expiryDate)
+        let expiryText = ExpiryStatusCalculator.displayText(for: item.effectiveExpiryDate)
         detailLabel.text = "\(item.category) · \(item.formattedQuantity) \(item.unit.displayName) · \(expiryText)"
 
         let status = item.status(policy: policy)

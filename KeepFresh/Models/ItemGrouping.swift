@@ -24,7 +24,7 @@ struct ItemsGroup: Equatable {
     /// end; the total is left out when units differ.
     func summary(calendar: Calendar = .current, locale: Locale = .current) -> String {
         var parts = [
-            "Next \(Self.shortDate(soonest.expiryDate, calendar: calendar, locale: locale))",
+            "Next \(Self.shortDate(soonest.effectiveExpiryDate(calendar: calendar), calendar: calendar, locale: locale))",
             "\(batches.count) batches",
         ]
         if let total { parts.append("\(Item.formatQuantity(total.quantity)) \(total.unit.displayName)") }
@@ -102,7 +102,8 @@ enum ItemGrouping {
     // MARK: Sorting
 
     private static func expiryAscending(_ lhs: Item, _ rhs: Item) -> Bool {
-        if lhs.expiryDate != rhs.expiryDate { return lhs.expiryDate < rhs.expiryDate }
+        let (l, r) = (lhs.effectiveExpiryDate, rhs.effectiveExpiryDate)
+        if l != r { return l < r }
         // Stable tie-break so equal dates don't swap places between refreshes.
         return lhs.createdAt < rhs.createdAt
     }
@@ -126,15 +127,15 @@ enum ItemGrouping {
 
     private static func soonestDate(_ entry: ItemsListEntry) -> Date {
         switch entry {
-        case .single(let item): return item.expiryDate
-        case .group(let group): return group.soonest.expiryDate
+        case .single(let item): return item.effectiveExpiryDate
+        case .group(let group): return group.soonest.effectiveExpiryDate
         }
     }
 
     private static func latestDate(_ entry: ItemsListEntry) -> Date {
         switch entry {
-        case .single(let item): return item.expiryDate
-        case .group(let group): return group.batches.last?.expiryDate ?? group.soonest.expiryDate
+        case .single(let item): return item.effectiveExpiryDate
+        case .group(let group): return group.batches.last?.effectiveExpiryDate ?? group.soonest.effectiveExpiryDate
         }
     }
 

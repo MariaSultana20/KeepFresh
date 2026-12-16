@@ -72,7 +72,7 @@ struct HomeUpNext: Equatable {
             let shown = Array(upcoming.prefix(Self.rowLimit))
             var groups: [UpNextGroup] = []
             for item in shown {
-                let day = calendar.startOfDay(for: item.expiryDate)
+                let day = calendar.startOfDay(for: item.effectiveExpiryDate(calendar: calendar))
                 if let last = groups.last, last.date == day {
                     groups[groups.count - 1] = UpNextGroup(date: day, title: last.title, items: last.items + [item])
                 } else {

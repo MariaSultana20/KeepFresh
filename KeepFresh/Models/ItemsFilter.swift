@@ -17,14 +17,15 @@ enum ItemsFilter: Equatable {
         switch self {
         case .status(let status):
             return ExpiryStatusCalculator.status(
-                for: item.expiryDate, referenceDate: now, policy: policy, calendar: calendar, timeZone: calendar.timeZone
+                for: item.effectiveExpiryDate(calendar: calendar), referenceDate: now, policy: policy, calendar: calendar, timeZone: calendar.timeZone
             ) == status
         case .day(let day):
-            return calendar.isDate(item.expiryDate, inSameDayAs: day)
+            return calendar.isDate(item.effectiveExpiryDate(calendar: calendar), inSameDayAs: day)
         case .nextDays(let count):
             let today = calendar.startOfDay(for: now)
             guard let end = calendar.date(byAdding: .day, value: count, to: today) else { return false }
-            return item.expiryDate >= today && item.expiryDate < end
+            let expiry = item.effectiveExpiryDate(calendar: calendar)
+            return expiry >= today && expiry < end
         }
     }
 

@@ -75,7 +75,7 @@ final class ConsumptionAmountViewModel {
     /// when the batch needs naming.
     var detailText: String {
         guard showsExpiry else { return totalText }
-        return "\(totalText) · \(ExpiryStatusCalculator.displayText(for: item.expiryDate))"
+        return "\(totalText) · \(ExpiryStatusCalculator.displayText(for: item.effectiveExpiryDate))"
     }
 
     /// "2 pcs", for the stepper's value label.

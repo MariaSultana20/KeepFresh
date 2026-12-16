@@ -141,7 +141,7 @@ struct Item: Identifiable, Equatable, Codable {
         timeZone: TimeZone = .current
     ) -> ExpiryStatus {
         ExpiryStatusCalculator.status(
-            for: expiryDate, referenceDate: referenceDate, policy: policy, calendar: calendar, timeZone: timeZone
+            for: effectiveExpiryDate(calendar: calendar), referenceDate: referenceDate, policy: policy, calendar: calendar, timeZone: timeZone
         )
     }
 }

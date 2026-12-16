@@ -189,7 +189,7 @@ final class ItemEditorViewModel {
         guard !isEditing else { return nil }
         let batches = ItemGrouping.batches(named: name, in: existingItems)
         guard let soonest = batches.first else { return nil }
-        let date = ItemsGroup.shortDate(soonest.expiryDate, calendar: calendar, locale: locale)
+        let date = ItemsGroup.shortDate(soonest.effectiveExpiryDate(calendar: calendar), calendar: calendar, locale: locale)
         if batches.count == 1 {
             return "You already have \(soonest.name) · expires \(date)"
         }
@@ -293,11 +293,14 @@ final class ItemEditorViewModel {
     /// `.askMerge` when, in Add mode, a saved item has the same
     /// `ItemNameKey`, the same expiry day and the same unit: two such
     /// batches would look identical in the list, so most likely it's more
-    /// of the same purchase. Anything else differs enough to stay separate.
+    /// of the same purchase. Anything else (including an opened batch)
+    /// differs enough to stay separate.
     func saveDecision(name: String, unit: Item.Unit, expiryDate: Date, calendar: Calendar = .current) -> ItemSaveDecision {
         guard !isEditing else { return .save }
         let match = ItemGrouping.batches(named: name, in: existingItems).first {
-            $0.unit == unit && calendar.isDate($0.expiryDate, inSameDayAs: expiryDate)
+            // An opened batch runs on its own clock, so new sealed stock
+            // never merges into it.
+            !$0.isOpened && $0.unit == unit && calendar.isDate($0.expiryDate, inSameDayAs: expiryDate)
         }
         return match.map { .askMerge(existing: $0) } ?? .save
     }

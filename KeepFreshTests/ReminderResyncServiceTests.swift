@@ -49,4 +49,35 @@ final class ReminderResyncServiceTests: XCTestCase {
         XCTAssertEqual(components.hour, 7)
         XCTAssertEqual(components.minute, 45)
     }
+
+    func test_openedItem_reminderFollowsEffectiveDate() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        var milk = item(daysFromNow: 60, reminderDaysBefore: 1)
+        let sealedFire = NotificationScheduling.fireDate(for: milk, calendar: calendar)!
+        let sealedID = NotificationScheduling.identifier(for: milk)
+
+        milk.openedAt = Date()
+        milk.openedShelfLifeDays = 5
+        let openedFire = NotificationScheduling.fireDate(for: milk, calendar: calendar)!
+
+        let today = calendar.startOfDay(for: Date())
+        XCTAssertEqual(calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: openedFire)).day, 4)
+        XCTAssertLessThan(openedFire, sealedFire)
+        XCTAssertNotEqual(NotificationScheduling.identifier(for: milk), sealedID, "the reminder is replaced, not kept")
+    }
+
+    func test_openedItem_inMemoryReschedule_movesReminder() async {
+        let service = InMemoryNotificationService()
+        var milk = item(daysFromNow: 60)
+        milk.notificationIdentifiers = await service.reschedule(for: milk)
+        milk.openedAt = Date()
+        milk.openedShelfLifeDays = 5
+        let ids = await service.reschedule(for: milk)
+
+        XCTAssertEqual(ids, [NotificationScheduling.identifier(for: milk)])
+        let pending = await service.pendingReminders()
+        XCTAssertEqual(pending.count, 1)
+        XCTAssertLessThan(pending[0].fireDate, Date().addingTimeInterval(6 * 86_400))
+    }
 }

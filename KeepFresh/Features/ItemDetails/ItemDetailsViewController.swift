@@ -351,7 +351,7 @@ final class ItemDetailsViewController: UIViewController {
                 separator.heightAnchor.constraint(equalToConstant: 1 / max(1, traitCollection.displayScale)).isActive = true
                 card.addArrangedSubview(Self.inset(separator, leading: AppTheme.Spacing.lg))
             }
-            let row = BatchRow(item: sibling, policy: policy, dateText: Self.dateFormatter.string(from: sibling.expiryDate))
+            let row = BatchRow(item: sibling, policy: policy, dateText: Self.dateFormatter.string(from: sibling.effectiveExpiryDate))
             row.addAction(UIAction { [weak self] _ in self?.showBatch(sibling) }, for: .touchUpInside)
             card.addArrangedSubview(row)
         }

@@ -199,4 +199,16 @@ final class ExpiryStatusCalculatorTests: XCTestCase {
         XCTAssertFalse(sealed.isOpened)
         XCTAssertFalse(sealed.isLimitedByOpening(calendar: calendar))
     }
+
+    /// Guard: `Item.status` must judge an opened item by its effective date,
+    /// not the printed one — otherwise colors, filters and stats disagree.
+    func test_itemStatus_usesEffectiveExpiry() {
+        let reference = date(2026, 12, 20)
+        let opened = Item(name: "Milk", category: "Dairy", expiryDate: date(2027, 3, 1),
+                          openedAt: date(2026, 12, 14), openedShelfLifeDays: 5)
+        XCTAssertEqual(opened.status(referenceDate: reference, calendar: calendar, timeZone: utc), .expired)
+        var sealed = opened
+        sealed.openedAt = nil
+        XCTAssertEqual(sealed.status(referenceDate: reference, calendar: calendar, timeZone: utc), .good)
+    }
 }

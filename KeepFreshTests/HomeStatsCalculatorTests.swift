@@ -305,4 +305,17 @@ final class HomeStatsCalculatorTests: XCTestCase {
         XCTAssertEqual(result.map(\.name), ["bread", "Apples", "Milk"])
         XCTAssertEqual(result.map(\.count), [3, 2, 2])
     }
+
+    // MARK: Opened items
+
+    func test_openedItem_countsByEffectiveDate() {
+        let now = date(2026, 12, 16)
+        var milk = item("Milk", expires: date(2027, 2, 1))
+        milk.openedAt = date(2026, 12, 10)
+        milk.openedShelfLifeDays = 3 // use by Dec 13 → expired
+        let stats = calculator(now: now)
+
+        XCTAssertEqual(stats.stockHealth([milk]).expired, 1)
+        XCTAssertEqual(stats.items([milk], expiringOn: date(2026, 12, 13)).map(\.id), [milk.id])
+    }
 }
