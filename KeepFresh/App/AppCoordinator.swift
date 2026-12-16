@@ -5,7 +5,7 @@ import UIKit
 /// `window.rootViewController` directly.
 ///
 /// Signed in, the app shell is the five-tab `UITabBarController` from the
-/// design spec: Home, Items, Add Item, Notifications, Profile. Add Item has
+/// design spec: Home, Items, Add Item, Notifications, Settings. Add Item has
 /// no screen of its own — `UITabBarControllerDelegate` intercepts its
 /// selection below and presents `AddItemCoordinator` modally instead,
 /// returning to whichever tab was active before (App Store/Music's "+" tab
@@ -21,12 +21,13 @@ final class AppCoordinator: NSObject {
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
+    private let settingsStore: SettingsStore
 
     private var authCoordinator: AuthCoordinator?
     private var homeCoordinator: HomeCoordinator?
     private var itemsCoordinator: ItemsCoordinator?
     private var notificationsCoordinator: NotificationsCoordinator?
-    private var profileCoordinator: ProfileCoordinator?
+    private var settingsCoordinator: SettingsCoordinator?
     /// Retained only while the Add Item modal is on screen — released via
     /// `onFinished` once it dismisses. Without this the coordinator
     /// deallocates before the user can ever tap Save (see
@@ -50,13 +51,15 @@ final class AppCoordinator: NSObject {
         itemRepository: ItemRepository,
         authService: AuthServiceProtocol = FirebaseAuthService(),
         notificationService: NotificationServiceProtocol = LocalNotificationService(),
-        productImageService: ProductImageServiceProtocol = BundledProductImageService()
+        productImageService: ProductImageServiceProtocol = BundledProductImageService(),
+        settingsStore: SettingsStore
     ) {
         self.window = window
         self.itemRepository = itemRepository
         self.authService = authService
         self.notificationService = notificationService
         self.productImageService = productImageService
+        self.settingsStore = settingsStore
         super.init()
     }
 
@@ -93,7 +96,7 @@ final class AppCoordinator: NSObject {
         homeCoordinator = nil
         itemsCoordinator = nil
         notificationsCoordinator = nil
-        profileCoordinator = nil
+        settingsCoordinator = nil
         tabBarController = nil
 
         let navigationController = UINavigationController()
@@ -151,27 +154,28 @@ final class AppCoordinator: NSObject {
         notificationsCoordinator.start()
         self.notificationsCoordinator = notificationsCoordinator
 
-        let profileNavigationController = UINavigationController()
-        let profileCoordinator = ProfileCoordinator(
-            navigationController: profileNavigationController,
+        let settingsNavigationController = UINavigationController()
+        let settingsCoordinator = SettingsCoordinator(
+            navigationController: settingsNavigationController,
             user: user,
             authService: authService,
             itemRepository: itemRepository,
-            notificationService: notificationService
+            notificationService: notificationService,
+            settingsStore: settingsStore
         )
-        profileCoordinator.onSignOut = { [weak self] in
+        settingsCoordinator.onSignOut = { [weak self] in
             self?.signOut()
         }
-        profileCoordinator.onAccountDeleted = { [weak self] in
+        settingsCoordinator.onAccountDeleted = { [weak self] in
             // The provider already ended the session; go straight to
             // sign-in without another signOut() round trip.
             self?.showAuthFlow()
         }
-        profileCoordinator.onUserUpdated = { [weak self] updatedUser in
+        settingsCoordinator.onUserUpdated = { [weak self] updatedUser in
             self?.homeCoordinator?.update(user: updatedUser)
         }
-        profileCoordinator.start()
-        self.profileCoordinator = profileCoordinator
+        settingsCoordinator.start()
+        self.settingsCoordinator = settingsCoordinator
 
         let tabBarController = UITabBarController()
         tabBarController.viewControllers = [
@@ -179,7 +183,7 @@ final class AppCoordinator: NSObject {
             itemsNavigationController,
             addItemTabPlaceholder,
             notificationsNavigationController,
-            profileNavigationController,
+            settingsNavigationController,
         ]
         tabBarController.tabBar.tintColor = AppTheme.Color.primary
         tabBarController.delegate = self

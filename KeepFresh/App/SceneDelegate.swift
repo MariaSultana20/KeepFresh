@@ -43,7 +43,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let coordinator = AppCoordinator(
             window: window,
             itemRepository: itemRepository,
-            authService: FirebaseAuthService()
+            authService: FirebaseAuthService(),
+            settingsStore: UserDefaultsSettingsStore()
         )
         appCoordinator = coordinator
         coordinator.start()
@@ -119,7 +120,7 @@ enum ScreenshotRouter {
         case "notifications":
             return tabBar(selectedIndex: 3, repository: repository, notifications: notifications)
 
-        case "profile":
+        case "settings", "profile":
             return tabBar(selectedIndex: 4, repository: repository, notifications: notifications)
 
         case "addItem":
@@ -159,7 +160,7 @@ enum ScreenshotRouter {
     }
 
     /// Mirrors `AppCoordinator`'s signed-in shell (Home, Items, Add,
-    /// Notifications, Profile) so tabbed screens capture with authentic
+    /// Notifications, Settings) so tabbed screens capture with authentic
     /// chrome, then selects the requested tab.
     private static func tabBar(
         selectedIndex: Int, repository: ItemRepository, notifications: NotificationServiceProtocol
@@ -177,11 +178,15 @@ enum ScreenshotRouter {
         let notificationsNav = UINavigationController(rootViewController: notificationsVC)
         notificationsNav.tabBarItem = UITabBarItem(title: "Notifications", image: UIImage(systemName: "bell.fill"), tag: 3)
 
-        let profile = UINavigationController(rootViewController: AccountViewController(user: user))
-        profile.tabBarItem = UITabBarItem(title: "Profile", image: UIImage(systemName: "person.crop.circle.fill"), tag: 4)
+        let settings = UINavigationController()
+        let settingsCoordinator = SettingsCoordinator(
+            navigationController: settings, user: user, authService: MockAuthService(),
+            itemRepository: repository, notificationService: notifications, settingsStore: InMemorySettingsStore()
+        )
+        settingsCoordinator.start()
 
         let tabBarController = UITabBarController()
-        tabBarController.viewControllers = [home, items, addPlaceholder, notificationsNav, profile]
+        tabBarController.viewControllers = [home, items, addPlaceholder, notificationsNav, settings]
         tabBarController.tabBar.tintColor = AppTheme.Color.primary
         tabBarController.selectedIndex = selectedIndex
         return tabBarController
@@ -242,7 +247,8 @@ enum DemoSupport {
             itemRepository: InMemoryItemRepository(seedItems: seed),
             authService: DemoAuthService(user: user),
             notificationService: notifications,
-            productImageService: BundledProductImageService()
+            productImageService: BundledProductImageService(),
+            settingsStore: InMemorySettingsStore()
         )
     }
 

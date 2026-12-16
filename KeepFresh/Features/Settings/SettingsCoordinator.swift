@@ -1,0 +1,157 @@
+import MessageUI
+import SafariServices
+import UIKit
+
+/// Owns the Settings tab's navigation stack: the Settings list, the Account
+/// screen it pushes, the Edit Profile sheet and the About links.
+@MainActor
+final class SettingsCoordinator: NSObject {
+
+    /// Bubbled up to AppCoordinator.
+    var onSignOut: (() -> Void)?
+    var onUserUpdated: ((AuthUser) -> Void)?
+    /// The account is gone; AppCoordinator returns to sign-in.
+    var onAccountDeleted: (() -> Void)?
+
+    private let navigationController: UINavigationController
+    private let authService: AuthServiceProtocol
+    private let itemRepository: ItemRepository
+    private let notificationService: NotificationServiceProtocol
+    private let settingsStore: SettingsStore
+    private let config: AppConfig
+    private var user: AuthUser
+
+    private weak var settingsViewController: SettingsViewController?
+    /// Held so a successful Edit Profile save can refresh Account in place.
+    private weak var accountViewController: AccountViewController?
+
+    init(
+        navigationController: UINavigationController,
+        user: AuthUser,
+        authService: AuthServiceProtocol,
+        itemRepository: ItemRepository,
+        notificationService: NotificationServiceProtocol,
+        settingsStore: SettingsStore,
+        config: AppConfig = .current
+    ) {
+        self.navigationController = navigationController
+        self.user = user
+        self.authService = authService
+        self.itemRepository = itemRepository
+        self.notificationService = notificationService
+        self.settingsStore = settingsStore
+        self.config = config
+    }
+
+    func start() {
+        navigationController.tabBarItem = UITabBarItem(
+            title: "Settings",
+            image: UIImage(systemName: "gearshape"),
+            selectedImage: UIImage(systemName: "gearshape.fill")
+        )
+        navigationController.tabBarItem.tag = 4
+
+        let viewModel = SettingsViewModel(user: user, settingsStore: settingsStore, config: config)
+        let settingsViewController = SettingsViewController(viewModel: viewModel)
+        settingsViewController.onRowSelected = { [weak self] row, sourceView in
+            self?.handle(row, from: sourceView)
+        }
+        self.settingsViewController = settingsViewController
+        navigationController.setViewControllers([settingsViewController], animated: false)
+    }
+
+    private func handle(_ row: SettingsViewModel.RowID, from sourceView: UIView) {
+        switch row {
+        case .account:
+            showAccount()
+        case .privacyPolicy:
+            guard let url = config.privacyPolicyURL else { return }
+            let safari = SFSafariViewController(url: url)
+            safari.preferredControlTintColor = AppTheme.Color.primary
+            navigationController.present(safari, animated: true)
+        case .contactSupport:
+            showContactSupport()
+        case .rateApp:
+            guard let url = config.writeReviewURL else { return }
+            UIApplication.shared.open(url)
+        case .version:
+            break
+        }
+    }
+
+    // MARK: Account
+
+    private func showAccount() {
+        let accountDeletionService = AccountDeletionService(
+            authService: authService,
+            itemRepository: itemRepository,
+            notificationService: notificationService
+        )
+        let accountViewController = AccountViewController(
+            viewModel: ProfileViewModel(user: user, accountDeletionService: accountDeletionService)
+        )
+        accountViewController.navigationItem.largeTitleDisplayMode = .never
+        accountViewController.onSignOutTapped = { [weak self] in
+            self?.onSignOut?()
+        }
+        accountViewController.onEditProfileTapped = { [weak self] in
+            self?.showEditProfile()
+        }
+        accountViewController.onAccountDeleted = { [weak self] in
+            self?.onAccountDeleted?()
+        }
+        self.accountViewController = accountViewController
+        navigationController.pushViewController(accountViewController, animated: true)
+    }
+
+    /// Edit Profile is a sheet with Cancel/Save, like the Item Editor: a
+    /// short task that ends, rather than a place to navigate to.
+    private func showEditProfile() {
+        let viewModel = EditProfileViewModel(authService: authService, user: user)
+        viewModel.onSaved = { [weak self] updatedUser in
+            guard let self else { return }
+            user = updatedUser
+            accountViewController?.update(user: updatedUser)
+            settingsViewController?.update(user: updatedUser)
+            onUserUpdated?(updatedUser)
+            navigationController.dismiss(animated: true)
+        }
+        let editProfileViewController = EditProfileViewController(viewModel: viewModel)
+        editProfileViewController.onCancel = { [weak self] in
+            self?.navigationController.dismiss(animated: true)
+        }
+        let sheet = UINavigationController(rootViewController: editProfileViewController)
+        sheet.modalPresentationStyle = .pageSheet
+        navigationController.present(sheet, animated: true)
+    }
+
+    // MARK: Contact Support
+
+    private func showContactSupport() {
+        guard let viewModel = settingsViewController?.viewModel, let email = config.supportEmail else { return }
+        let systemVersion = UIDevice.current.systemVersion
+        if MFMailComposeViewController.canSendMail() {
+            let mail = MFMailComposeViewController()
+            mail.mailComposeDelegate = self
+            mail.setToRecipients([email])
+            mail.setSubject(viewModel.supportEmailSubject)
+            mail.setMessageBody(viewModel.supportEmailBody(systemVersion: systemVersion), isHTML: false)
+            navigationController.present(mail, animated: true)
+        } else if let url = viewModel.supportMailtoURL(systemVersion: systemVersion) {
+            // No Mail account: hand off to whichever mail app is the default.
+            UIApplication.shared.open(url)
+        }
+    }
+}
+
+extension SettingsCoordinator: MFMailComposeViewControllerDelegate {
+    nonisolated func mailComposeController(
+        _ controller: MFMailComposeViewController,
+        didFinishWith result: MFMailComposeResult,
+        error: Error?
+    ) {
+        Task { @MainActor in
+            controller.dismiss(animated: true)
+        }
+    }
+}

@@ -1,0 +1,166 @@
+import UIKit
+
+/// The Settings tab: an inset-grouped list laid out like the iPhone Settings
+/// app, starting with the account card. Renders `SettingsViewModel.sections`
+/// and forwards row taps to `SettingsCoordinator`, which owns navigation.
+final class SettingsViewController: UIViewController {
+
+    /// A row was tapped; the coordinator decides what it opens.
+    var onRowSelected: ((SettingsViewModel.RowID, _ sourceView: UIView) -> Void)?
+
+    private static let valueCellIdentifier = "SettingsValueCell"
+
+    let viewModel: SettingsViewModel
+    private let tableView = UITableView(frame: .zero, style: .insetGrouped)
+    private var sections: [SettingsViewModel.Section] = []
+    private var observation: Task<Void, Never>?
+
+    init(viewModel: SettingsViewModel) {
+        self.viewModel = viewModel
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "Settings"
+        navigationController?.navigationBar.prefersLargeTitles = true
+        view.backgroundColor = AppTheme.Color.groupedBackground
+        configureTableView()
+        sections = viewModel.sections
+        observeSettings()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if let selected = tableView.indexPathForSelectedRow {
+            tableView.deselectRow(at: selected, animated: animated)
+        }
+    }
+
+    private func configureTableView() {
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.backgroundColor = AppTheme.Color.groupedBackground
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: Self.valueCellIdentifier)
+        tableView.register(SettingsAccountCell.self, forCellReuseIdentifier: SettingsAccountCell.reuseIdentifier)
+        tableView.accessibilityIdentifier = "settings-table"
+        tableView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(tableView)
+        NSLayoutConstraint.activate([
+            tableView.topAnchor.constraint(equalTo: view.topAnchor),
+            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
+    }
+
+    /// Any settings change (from this screen or elsewhere) re-renders.
+    private func observeSettings() {
+        observation = Task { [weak self] in
+            guard let stream = self?.viewModel.settingsChanges() else { return }
+            for await _ in stream {
+                self?.reload()
+            }
+        }
+    }
+
+    func reload() {
+        guard isViewLoaded else { return }
+        let selected = tableView.indexPathForSelectedRow
+        sections = viewModel.sections
+        tableView.reloadData()
+        if let selected, selected.section < sections.count, selected.row < sections[selected.section].rows.count {
+            tableView.selectRow(at: selected, animated: false, scrollPosition: .none)
+        }
+    }
+
+    func update(user: AuthUser) {
+        viewModel.update(user: user)
+        reload()
+    }
+
+    deinit {
+        observation?.cancel()
+    }
+
+    private func row(at indexPath: IndexPath) -> SettingsViewModel.Row {
+        sections[indexPath.section].rows[indexPath.row]
+    }
+}
+
+extension SettingsViewController: UITableViewDataSource {
+    func numberOfSections(in tableView: UITableView) -> Int {
+        sections.count
+    }
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        sections[section].rows.count
+    }
+
+    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        sections[section].header
+    }
+
+    func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        sections[section].footer
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let row = row(at: indexPath)
+        if row.kind == .account {
+            let cell = tableView.dequeueReusableCell(
+                withIdentifier: SettingsAccountCell.reuseIdentifier, for: indexPath
+            ) as! SettingsAccountCell
+            cell.configure(
+                initials: viewModel.accountInitials,
+                title: viewModel.accountTitle,
+                subtitle: viewModel.accountSubtitle,
+                accessibilityLabel: viewModel.accountAccessibilityLabel
+            )
+            return cell
+        }
+
+        let cell = tableView.dequeueReusableCell(withIdentifier: Self.valueCellIdentifier, for: indexPath)
+        var content = UIListContentConfiguration.valueCell()
+        content.text = row.title
+        content.secondaryText = row.value
+        cell.accessoryType = .none
+        cell.accessoryView = nil
+        cell.selectionStyle = .default
+        cell.accessibilityTraits = []
+
+        switch row.kind {
+        case .navigation:
+            cell.accessoryType = .disclosureIndicator
+        case .link:
+            content.textProperties.color = AppTheme.Color.primary
+            cell.accessibilityTraits = .link
+        case .info:
+            cell.selectionStyle = .none
+        case .account:
+            break
+        }
+        cell.contentConfiguration = content
+        cell.accessibilityIdentifier = "settings-row-\(row.id)"
+        return cell
+    }
+}
+
+extension SettingsViewController: UITableViewDelegate {
+    func tableView(_ tableView: UITableView, willSelectRowAt indexPath: IndexPath) -> IndexPath? {
+        row(at: indexPath).kind == .info ? nil : indexPath
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        let row = row(at: indexPath)
+        // Rows that push keep their highlight until the pop (deselected in
+        // viewWillAppear); everything else clears straight away.
+        if row.kind != .navigation && row.kind != .account {
+            tableView.deselectRow(at: indexPath, animated: true)
+        }
+        onRowSelected?(row.id, tableView.cellForRow(at: indexPath) ?? tableView)
+    }
+}
