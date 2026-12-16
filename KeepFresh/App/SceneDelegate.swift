@@ -221,6 +221,9 @@ enum ScreenshotRouter {
                  purchaseDate: daysFromNow(-10), expiryDate: daysFromNow(-2), reminderDaysBefore: 1),
             Item(name: "Whole Milk", category: "Dairy", quantity: 1, unit: .liter,
                  purchaseDate: daysFromNow(-1), expiryDate: daysFromNow(2), reminderDaysBefore: 1),
+            // A second batch, so Items shows a same-name group.
+            Item(name: "Whole Milk", category: "Dairy", quantity: 2, unit: .liter,
+                 purchaseDate: daysFromNow(0), expiryDate: daysFromNow(9), reminderDaysBefore: 1),
             Item(name: "Orange Juice", category: "Beverages", quantity: 1, unit: .liter,
                  purchaseDate: daysFromNow(-2), expiryDate: daysFromNow(4), reminderDaysBefore: 2),
             Item(name: "Sourdough Bread", category: "Bakery", quantity: 1, unit: .piece,

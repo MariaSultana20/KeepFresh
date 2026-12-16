@@ -19,6 +19,28 @@ struct ItemsGroup: Equatable {
         return (batches.reduce(0) { $0 + $1.quantity }, unit)
     }
 
+    /// "Next Dec 18 · 3 batches · 4 L" for the group row. The next date
+    /// leads because it's what the row is for and the line truncates at the
+    /// end; the total is left out when units differ.
+    func summary(calendar: Calendar = .current, locale: Locale = .current) -> String {
+        var parts = [
+            "Next \(Self.shortDate(soonest.expiryDate, calendar: calendar, locale: locale))",
+            "\(batches.count) batches",
+        ]
+        if let total { parts.append("\(Item.formatQuantity(total.quantity)) \(total.unit.displayName)") }
+        return parts.joined(separator: " · ")
+    }
+
+    /// "Dec 18", in the user's locale.
+    static func shortDate(_ date: Date, calendar: Calendar = .current, locale: Locale = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = locale
+        formatter.setLocalizedDateFormatFromTemplate("MMMd")
+        return formatter.string(from: date)
+    }
+
     static func == (lhs: ItemsGroup, rhs: ItemsGroup) -> Bool {
         lhs.nameKey == rhs.nameKey && lhs.batches == rhs.batches
     }

@@ -88,6 +88,27 @@ final class ItemRowView: UIControl {
         accessibilityIdentifier = "item-row-\(item.id.uuidString)"
     }
 
+    /// The Items list's header row for several batches of one product:
+    /// the soonest batch's picture and badge, a "3 batches · 4 L · Next
+    /// Dec 18" summary, and a chevron that points down while expanded.
+    /// `item` is the soonest batch.
+    convenience init(group: ItemsGroup, isExpanded: Bool, policy: ExpiryPolicy = .default) {
+        self.init(item: group.soonest, policy: policy)
+        nameLabel.text = group.displayName
+        detailLabel.text = group.summary()
+        chevron.image = UIImage(systemName: isExpanded ? "chevron.down" : "chevron.right")
+        let status = group.soonest.status(policy: policy)
+        accessibilityIdentifier = "item-group-\(group.nameKey)"
+        accessibilityLabel = "\(group.displayName), \(group.summary()), soonest \(status.label)"
+        accessibilityValue = isExpanded ? "Expanded" : "Collapsed"
+        accessibilityHint = isExpanded ? "Hides the batches" : "Shows the batches"
+        isGroupHeader = true
+    }
+
+    /// Group headers expand rather than open details or take a selection,
+    /// so they keep their own hint in selection mode.
+    private var isGroupHeader = false
+
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
@@ -106,6 +127,7 @@ final class ItemRowView: UIControl {
     /// here: in selection mode a double-tap toggles selection (not "opens
     /// details"), and the selected trait makes VoiceOver say "Selected".
     func updateSelectionAccessibility(isSelecting: Bool, isSelected: Bool) {
+        guard !isGroupHeader else { return }
         if isSelecting {
             accessibilityHint = "Double-tap to select or deselect"
             if isSelected {

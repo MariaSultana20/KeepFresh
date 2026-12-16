@@ -73,6 +73,21 @@ final class ItemGroupingTests: XCTestCase {
         XCTAssertNil(mixed.total)
     }
 
+    func test_summary_includesTotalOnlyForMatchingUnits() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let locale = Locale(identifier: "en_US")
+        let day = calendar.date(from: DateComponents(year: 2026, month: 12, day: 18, hour: 12))!
+        func batch(_ quantity: Double, _ unit: Item.Unit, _ expiry: Date) -> Item {
+            Item(name: "Milk", category: "Dairy", quantity: quantity, unit: unit, expiryDate: expiry)
+        }
+        let later = day.addingTimeInterval(86_400 * 3)
+        let same = ItemsGroup(nameKey: "milk", batches: [batch(1, .liter, day), batch(3, .liter, later)])
+        XCTAssertEqual(same.summary(calendar: calendar, locale: locale), "Next Dec 18 · 2 batches · 4 L")
+        let mixed = ItemsGroup(nameKey: "milk", batches: [batch(1, .liter, day), batch(500, .milliliter, later)])
+        XCTAssertEqual(mixed.summary(calendar: calendar, locale: locale), "Next Dec 18 · 2 batches")
+    }
+
     func test_filteringToOneBatch_showsPlainRow() {
         // Grouping runs on the already-filtered list, so a filter that keeps
         // one batch of a product shows it as a normal row.
