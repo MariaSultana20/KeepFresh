@@ -41,7 +41,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         let itemRepository = SwiftDataItemRepository(modelContext: appDelegate.modelContainer.mainContext)
         let eventRepository = SwiftDataItemEventRepository(modelContext: appDelegate.modelContainer.mainContext)
-        let settingsStore = UserDefaultsSettingsStore()
+        let settingsStore = appDelegate.settingsStore
         let coordinator = AppCoordinator(
             window: window,
             itemRepository: itemRepository,

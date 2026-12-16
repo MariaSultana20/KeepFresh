@@ -28,6 +28,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     /// `AppCoordinator`, which routes the taps.
     let notificationResponseHandler = NotificationResponseHandler()
 
+    /// The one settings store, shared with `SceneDelegate`, so reminder
+    /// actions run in the background read the same reminder time the UI
+    /// just changed.
+    lazy var settingsStore = UserDefaultsSettingsStore()
+
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -44,8 +49,34 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // ordering alone; no extra guard needed at the call site.
         FirebaseApp.configure()
 
-        UNUserNotificationCenter.current().delegate = notificationResponseHandler
+        let center = UNUserNotificationCenter.current()
+        center.setNotificationCategories(NotificationResponseHandler.categories)
+        notificationResponseHandler.actionPerformer = makeReminderActions()
+        center.delegate = notificationResponseHandler
         return true
+    }
+
+    /// Used It / Remind Tomorrow run in the background, possibly with no
+    /// scene connected, so they get their own services here rather than
+    /// borrowing `AppCoordinator`'s. Same SwiftData context and settings,
+    /// so both sides see the same data.
+    private func makeReminderActions() -> ReminderActionPerforming {
+        let context = modelContainer.mainContext
+        let itemRepository = SwiftDataItemRepository(modelContext: context)
+        let settingsStore = settingsStore
+        let notifications = LocalNotificationService { [settingsStore] in settingsStore.settings.reminderTime }
+        return ReminderActionService(
+            itemRepository: itemRepository,
+            consumption: ItemConsumptionService(
+                itemRepository: itemRepository,
+                eventRepository: SwiftDataItemEventRepository(modelContext: context),
+                expiryPolicy: { [settingsStore] in settingsStore.settings.expiryPolicy }
+            ),
+            reminderSync: ReminderSyncService(
+                itemRepository: itemRepository, notificationService: notifications, settingsStore: settingsStore
+            ),
+            settingsStore: settingsStore
+        )
     }
 
     // MARK: UISceneSession Lifecycle

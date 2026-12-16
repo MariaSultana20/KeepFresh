@@ -1,3 +1,4 @@
+import os
 import UserNotifications
 
 /// Where tapping a reminder takes the user.
@@ -31,6 +32,30 @@ final class NotificationResponseHandler: NSObject, UNUserNotificationCenterDeleg
         didSet { routerBecameReady() }
     }
 
+    /// Runs Used It / Remind Tomorrow. Set at launch, since those actions
+    /// run in the background without any UI.
+    var actionPerformer: ReminderActionPerforming?
+
+    private static let logger = Logger(subsystem: "com.maria.keepfresh", category: "Reminders")
+
+    /// The reminder kinds and their buttons. A per-item reminder offers
+    /// Used It and Remind Tomorrow; a summary covers several items, so it
+    /// has no buttons (a tap opens Expiring Soon instead).
+    nonisolated static var categories: Set<UNNotificationCategory> {
+        let usedIt = UNNotificationAction(
+            identifier: ReminderAction.usedIt.rawValue, title: "Used It",
+            options: [], icon: UNNotificationActionIcon(systemImageName: "checkmark.circle")
+        )
+        let remindTomorrow = UNNotificationAction(
+            identifier: ReminderAction.remindTomorrow.rawValue, title: "Remind Tomorrow",
+            options: [], icon: UNNotificationActionIcon(systemImageName: "clock.arrow.circlepath")
+        )
+        return [
+            UNNotificationCategory(identifier: ReminderCategory.item, actions: [usedIt, remindTomorrow], intentIdentifiers: []),
+            UNNotificationCategory(identifier: ReminderCategory.summary, actions: [], intentIdentifiers: []),
+        ]
+    }
+
     /// A tap that arrived before the router could show it. Only the latest
     /// one counts: it is the one the user just made.
     private(set) var pendingRoute: ReminderRoute?
@@ -54,6 +79,18 @@ final class NotificationResponseHandler: NSObject, UNUserNotificationCenterDeleg
         }
     }
 
+    /// Runs a reminder button's action. Failures are logged: the app is in
+    /// the background, so there's no one to show them to, and the
+    /// reminder stays as it was.
+    func perform(_ action: ReminderAction, itemIDs: [UUID]) async {
+        guard let actionPerformer else { return }
+        do {
+            try await actionPerformer.perform(action, itemIDs: itemIDs)
+        } catch {
+            Self.logger.error("Reminder action \(action.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     /// Called by the router once it can show routes (after sign-in).
     func routerBecameReady() {
         guard let route = pendingRoute else { return }
@@ -67,10 +104,15 @@ final class NotificationResponseHandler: NSObject, UNUserNotificationCenterDeleg
         didReceive response: UNNotificationResponse
     ) async {
         let content = response.notification.request.content
+        let itemIDs = LocalNotificationService.itemIDs(in: content.userInfo)
+        if let action = ReminderAction(rawValue: response.actionIdentifier) {
+            await perform(action, itemIDs: itemIDs)
+            return
+        }
         guard let route = Self.route(
             actionID: response.actionIdentifier,
             categoryID: content.categoryIdentifier,
-            itemIDs: LocalNotificationService.itemIDs(in: content.userInfo)
+            itemIDs: itemIDs
         ) else { return }
         await receive(route)
     }
