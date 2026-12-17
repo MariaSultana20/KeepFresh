@@ -8,7 +8,9 @@ struct DataExportService {
 
     private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
+    private let shoppingListRepository: ShoppingListRepository?
     private let settingsStore: SettingsStore
+    private let appVersion: String
     private let now: () -> Date
     private let calendar: Calendar
     private let directory: URL
@@ -16,14 +18,18 @@ struct DataExportService {
     init(
         itemRepository: ItemRepository,
         eventRepository: ItemEventRepository,
+        shoppingListRepository: ShoppingListRepository? = nil,
         settingsStore: SettingsStore,
+        appVersion: String = DataExportService.bundleVersion,
         now: @escaping () -> Date = Date.init,
         calendar: Calendar = .current,
         directory: URL = FileManager.default.temporaryDirectory
     ) {
         self.itemRepository = itemRepository
         self.eventRepository = eventRepository
+        self.shoppingListRepository = shoppingListRepository
         self.settingsStore = settingsStore
+        self.appVersion = appVersion
         self.now = now
         self.calendar = calendar
         self.directory = directory
@@ -41,6 +47,34 @@ struct DataExportService {
         let events = try await eventRepository.allEvents()
         let csv = exporter().historyCSV(events)
         return try write(CSVExporter.fileData(csv), named: "KeepFresh History \(stamp()).csv")
+    }
+
+    /// Everything, pictures included, as it is right now. Show
+    /// `userPhotoBytes` to the user before choosing whether to keep photos.
+    func makeBackup() async throws -> Backup {
+        Backup(
+            exportedAt: now(),
+            appVersion: appVersion,
+            items: try await itemRepository.fetchAll(),
+            events: try await eventRepository.allEvents(),
+            shoppingList: try await shoppingListRepository?.allItems() ?? [],
+            settings: settingsStore.settings
+        )
+    }
+
+    /// "KeepFresh Backup 2026-12-17.keepfreshbackup". Encoding runs off
+    /// the main actor.
+    func exportBackup(_ backup: Backup, includingPhotos: Bool) async throws -> URL {
+        let data = try await BackupCoder.encode(backup.strippingPictures(keepingUserPhotos: includingPhotos))
+        return try write(data, named: "KeepFresh Backup \(stamp()).\(BackupCoder.fileExtension)")
+    }
+
+    /// "1.0 (1)".
+    nonisolated static var bundleVersion: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
     }
 
     /// Removes an exported file and the folder made for it.

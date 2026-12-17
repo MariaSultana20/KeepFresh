@@ -156,15 +156,22 @@ final class SettingsCoordinator: NSObject {
     // MARK: Export
 
     private var exportService: DataExportService {
-        DataExportService(itemRepository: itemRepository, eventRepository: eventRepository, settingsStore: settingsStore)
+        DataExportService(
+            itemRepository: itemRepository, eventRepository: eventRepository,
+            shoppingListRepository: shoppingListRepository, settingsStore: settingsStore
+        )
     }
 
     private func showExportOptions(from sourceView: UIView) {
         let sheet = UIAlertController(
             title: "Export Data",
-            message: "Spreadsheet files open in Numbers, Excel or Google Sheets.",
+            message: "A backup holds everything and can be restored in KeepFresh on any iPhone. "
+                + "Spreadsheet files open in Numbers, Excel or Google Sheets.",
             preferredStyle: .actionSheet
         )
+        sheet.addAction(UIAlertAction(title: "Full Backup", style: .default) { [weak self] _ in
+            self?.exportBackup(from: sourceView)
+        })
         sheet.addAction(UIAlertAction(title: "Items (CSV)", style: .default) { [weak self] _ in
             self?.export(from: sourceView) { try await $0.exportItemsCSV() }
         })
@@ -190,6 +197,39 @@ final class SettingsCoordinator: NSObject {
             } catch {
                 showError(title: "Couldn't Export", error: error)
             }
+        }
+    }
+
+    /// Asks about photos only when there are some, and says what they cost.
+    private func exportBackup(from sourceView: UIView) {
+        let service = exportService
+        Task {
+            let backup: Backup
+            do {
+                backup = try await service.makeBackup()
+            } catch {
+                showError(title: "Couldn't Export", error: error)
+                return
+            }
+            guard backup.userPhotoBytes > 0 else {
+                export(from: sourceView) { try await $0.exportBackup(backup, includingPhotos: false) }
+                return
+            }
+            let size = ByteCountFormatter.string(fromByteCount: Int64(backup.userPhotoBytes), countStyle: .file)
+            let alert = UIAlertController(
+                title: "Include Your Photos?",
+                message: "Photos you took make the backup about \(size) larger.",
+                preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: "Include Photos", style: .default) { [weak self] _ in
+                self?.export(from: sourceView) { try await $0.exportBackup(backup, includingPhotos: true) }
+            })
+            alert.addAction(UIAlertAction(title: "Without Photos", style: .default) { [weak self] _ in
+                self?.export(from: sourceView) { try await $0.exportBackup(backup, includingPhotos: false) }
+            })
+            alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+            alert.preferredAction = alert.actions.first
+            navigationController.present(alert, animated: true)
         }
     }
 
