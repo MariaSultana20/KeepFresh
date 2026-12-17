@@ -3,12 +3,10 @@
 Working log for agent sessions. **Read this before every task; append an entry after every task.**
 Newest entries at the bottom. Long-lived context lives in `CLAUDE.md`, `docs/STATUS.md`, `docs/DECISIONS.md` — this file tracks day-to-day progress between those.
 
-## Current state (snapshot 2026-12-15)
-- Branch: `main`, 10 commits ahead of `origin/main` (incl. the user photo feature `3868000`…`2490d87`). Staged-but-uncommitted: `.claude/settings.json`, `CLAUDE.md`, `docs/DECISIONS.md`, `docs/STATUS.md`, `progress.md`. Unstaged: `SceneDelegate.swift` demo route; untracked `docs/media/keepfresh-demo.mp4`.
-- User photo: editor photo box + Item Details photo menu (camera / library / remove → automatic photo).
-- Add Item form (newest first): `ca2b909` large-text layout · `7d6a124` Return/Next chain · `6cc8c17` searchable category picker · `3622ed6` quantity stepper · `d2cd939` auto-focus Name · `9e9f907` `newItem` screenshot route · `09bba33` grouped form layout.
-- Earlier: UI refresh (PR #2) merged into `main`.
-- Note: `docs/STATUS.md` predates the UI refresh and the Add Item work. Backlog #5 (category near-duplicates) is now largely addressed by the picker.
+## Current state (snapshot 2026-12-17)
+- Phase E (opened items) on `feat/opened-items` (7 commits off `main` @ 919ab8f). Phase F (reminder planner + daily summary) on `feat/reminder-planner`, **stacked on** `feat/opened-items` (8 commits). Neither pushed nor merged. 358 unit tests pass on `feat/reminder-planner`.
+- Reminders: one `ReminderPlanner` builds the full schedule (≤60 regular + 4 snoozes); `ReminderSyncService` syncs it after every item/settings change. Items no longer store notification ids (`ItemEntity` keeps an always-empty column).
+- Earlier snapshot items (user photo, Add Item form, Profile redesign on `feat/profile-redesign`) unchanged; see log below.
 - Open backlog: see `docs/STATUS.md` → Backlog.
 
 ## Log
@@ -135,6 +133,19 @@ Newest entries at the bottom. Long-lived context lives in `CLAUDE.md`, `docs/STA
 - `da35fd9` fix (Name row deselect) · `17720cf` chore (demo route in `SceneDelegate`) · `67b7613` docs (`CLAUDE.md`, `docs/DECISIONS.md`, `docs/STATUS.md`, `progress.md`, `.claude/settings.json`) on `feat/profile-redesign`. Not pushed.
 - Left untracked: `docs/media/keepfresh-demo.mp4` (4 MB, public repo).
 
+<<<<<<< Updated upstream
 ### 2026-12-16 — Phase D: same-name batches (`feat/same-name-batches`)
 - `fee66fb` ItemGrouping · `bcbeda5` grouped Items list · `d0c8008` batch hint while typing a name · `f952faa` add-to-existing or keep-separate on save · `73e586a` Other Batches + Buy Again on Item Details · `9c34691` Use Oldest swipe + VoiceOver action on group rows · `c8b693b` second milk batch in demo data · `9c9874c` merged `main` in.
 - All six Phase D sub-tasks done; unit tests pass on the merged branch. Branch pushed to `origin/feat/same-name-batches`; no PR yet.
+=======
+### 2026-12-17 — Phase E: opened items (branch `feat/opened-items`)
+- From `docs/PLAN-2026-12-features.md` (file lives on `feat/demo-video`, not `main`). Commits: `665e698` opened date + shelf life on items · `4f96481` effective expiry date everywhere (earlier of printed vs opened+N days) · `4378227` suggested shelf life per category · `25178a5` Mark as Opened on Item Details · `f6258c6` split a multi-pack when one is opened · `9313212` Add form "Already opened?" · `88f41dd` opened state in rows/details.
+- Choices: Undo Opened on a split unit just clears it; Add form doesn't remember chosen days; Pantry stands in for the missing Sauces category; edit mode hides Already Opened; no opened demo seed.
+- 321 tests pass.
+
+### 2026-12-17 — Phase F: reminder planner + daily summary (branch `feat/reminder-planner`, stacked on E)
+- `09f6fd4` ReminderPlanner · `9a9bdff` sync from a full plan · `dfd4b9c` sync after every change (`ReminderSyncingItemRepository` decorator, debounced) · `008e040` stay under iOS's 64 limit (60 + 4 snoozes) · `bb3dc5c` Settings ▸ Reminder Style: Per Item / Daily Summary (expandable summary rows on Notifications) · `fc93aaf` tapping a reminder opens the item (summary → Items filtered to Expiring Soon; works from cold launch via pending route) · `78d7c12` Used It / Remind Tomorrow notification actions (background) · `2ec91be` stop storing notification ids on items; notification service only passed where used.
+- Choices: sync gated on sign-in (no permission prompt over Sign In); editing an item clears its snooze; snoozes stay per item in summary mode; summary notifications have no actions; tapping a reminder dismisses any open sheet incl. an Add Item draft.
+- 358 tests pass. Not verified on device: notifications actually firing, Lock Screen actions, cold-launch tap routing.
+- Next: device check of the above; decide merge order (E then F) / PRs.
+>>>>>>> Stashed changes
