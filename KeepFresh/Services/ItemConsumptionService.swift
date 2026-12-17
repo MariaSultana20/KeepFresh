@@ -35,6 +35,18 @@ extension ConsumptionReceipt {
     }
 }
 
+extension ConsumptionReceipt {
+    /// The product to offer for the shopping list: one item used up (not
+    /// thrown away — that's a "buy less" signal) with no other batch of
+    /// the same product left in `remaining`. Nil otherwise.
+    func itemToRestock(remaining: [Item]) -> Item? {
+        guard kind == .used, entries.count == 1, let entry = entries.first, entry.removedItem else { return nil }
+        let key = ItemNameKey.key(for: entry.original.name)
+        let stillInStock = remaining.contains { $0.id != entry.original.id && ItemNameKey.key(for: $0.name) == key }
+        return stillInStock ? nil : entry.original
+    }
+}
+
 enum ConsumptionError: LocalizedError, Equatable {
     case invalidAmount
     /// The item was edited, used again or deleted after the action.

@@ -70,7 +70,9 @@ final class AppCoordinator: NSObject {
         service: ItemConsumptionService(
             itemRepository: itemRepository, eventRepository: eventRepository, expiryPolicy: expiryPolicy
         ),
-        toastPresenter: toastPresenter
+        toastPresenter: toastPresenter,
+        shoppingList: shoppingListService,
+        stock: itemRepository
     )
 
     /// Mark as Opened / Undo Opened on Item Details. Suggestions come from

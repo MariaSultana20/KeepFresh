@@ -1,7 +1,13 @@
 import UIKit
 
-/// A short message with an optional action ("Milk marked as used · Undo"),
-/// floating above the tab bar. Shown and timed by `ToastPresenter`.
+/// A button on a toast: "Undo", "Add to List".
+struct ToastAction {
+    let title: String
+    let handler: () -> Void
+}
+
+/// A short message with up to two actions ("Milk used · Add to List ·
+/// Undo"), floating above the tab bar. Shown and timed by `ToastPresenter`.
 final class ToastView: UIView {
 
     /// Called when VoiceOver moves onto or off the toast, so the presenter
@@ -9,19 +15,18 @@ final class ToastView: UIView {
     var onAccessibilityFocusChange: ((Bool) -> Void)?
 
     private let messageLabel = FocusReportingLabel()
-    private let actionButton = FocusReportingButton(type: .system)
-    private var action: (() -> Void)?
+    private var actions: [ToastAction]
 
-    init(message: String, actionTitle: String?, action: (() -> Void)?) {
-        self.action = action
+    init(message: String, actions: [ToastAction]) {
+        self.actions = actions
         super.init(frame: .zero)
-        configure(message: message, actionTitle: actionTitle)
+        configure(message: message)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    private func configure(message: String, actionTitle: String?) {
+    private func configure(message: String) {
         translatesAutoresizingMaskIntoConstraints = false
         layer.cornerRadius = AppTheme.Metrics.controlCornerRadius
         layer.cornerCurve = .continuous
@@ -50,9 +55,11 @@ final class ToastView: UIView {
         stack.spacing = AppTheme.Spacing.md
         stack.translatesAutoresizingMaskIntoConstraints = false
 
-        if let actionTitle {
+        var focusReporters: [(@escaping (Bool) -> Void) -> Void] = []
+        for (index, action) in actions.enumerated() {
+            let actionButton = FocusReportingButton(type: .system)
             var config = UIButton.Configuration.plain()
-            config.title = actionTitle
+            config.title = action.title
             config.baseForegroundColor = AppTheme.Color.primary
             config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
                 var attributes = attributes
@@ -61,13 +68,15 @@ final class ToastView: UIView {
             }
             config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)
             actionButton.configuration = config
-            actionButton.addTarget(self, action: #selector(actionTapped), for: .primaryActionTriggered)
+            actionButton.addAction(UIAction { [weak self] _ in self?.actionTapped(at: index) }, for: .primaryActionTriggered)
             actionButton.setContentHuggingPriority(.required, for: .horizontal)
             actionButton.setContentCompressionResistancePriority(.required, for: .horizontal)
             actionButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
             actionButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-            actionButton.accessibilityIdentifier = "toast.action"
+            // Undo is always the last button and keeps the old identifier.
+            actionButton.accessibilityIdentifier = index == actions.count - 1 ? "toast.action" : "toast.action.\(index)"
             stack.addArrangedSubview(actionButton)
+            focusReporters.append { actionButton.onFocusChange = $0 }
         }
         // Large text: stack the action under the message instead of squeezing it.
         stack.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
@@ -93,14 +102,15 @@ final class ToastView: UIView {
 
         let focusChange: (Bool) -> Void = { [weak self] focused in self?.onAccessibilityFocusChange?(focused) }
         messageLabel.onFocusChange = focusChange
-        actionButton.onFocusChange = focusChange
+        focusReporters.forEach { $0(focusChange) }
         accessibilityIdentifier = "toast"
     }
 
-    @objc private func actionTapped() {
-        let action = self.action
-        self.action = nil // one tap only
-        action?()
+    private func actionTapped(at index: Int) {
+        guard actions.indices.contains(index) else { return }
+        let action = actions[index]
+        actions = [] // one tap only, on any button
+        action.handler()
     }
 }
 

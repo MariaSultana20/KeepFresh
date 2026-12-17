@@ -11,41 +11,86 @@ extension Notification.Name {
 /// on-screen lists to reload. Errors from the action itself are thrown to
 /// the caller, which shows them on its own screen; an Undo that fails
 /// shows in a toast, because the screen that started it may be gone.
+///
+/// With a shopping list, using up the last batch of something offers
+/// "Add to List" next to Undo, and Item Details can add to the list too.
+/// Both live here so every screen with Used gets them without new wiring.
 @MainActor
 final class ItemConsumptionActions {
 
     private let service: ItemConsumptionService
     private let toastPresenter: ToastPresenter
     private let notificationCenter: NotificationCenter
+    private let shoppingList: ShoppingListService?
+    /// Read after a use to tell whether another batch is still in stock.
+    private let stock: ItemRepository?
 
     init(
         service: ItemConsumptionService,
         toastPresenter: ToastPresenter,
+        shoppingList: ShoppingListService? = nil,
+        stock: ItemRepository? = nil,
         notificationCenter: NotificationCenter = .default
     ) {
         self.service = service
         self.toastPresenter = toastPresenter
+        self.shoppingList = shoppingList
+        self.stock = stock
         self.notificationCenter = notificationCenter
     }
+
+    var canAddToShoppingList: Bool { shoppingList != nil }
 
     @discardableResult
     func consume(_ item: Item, amount: Double? = nil, kind: ItemEvent.Kind) async throws -> ConsumptionReceipt {
         let receipt = try await service.consume(item, amount: amount, kind: kind)
-        didConsume(receipt)
+        await didConsume(receipt)
         return receipt
     }
 
     @discardableResult
     func consume(_ items: [Item], kind: ItemEvent.Kind) async throws -> ConsumptionReceipt {
         let receipt = try await service.consume(items, kind: kind)
-        didConsume(receipt)
+        await didConsume(receipt)
         return receipt
     }
 
-    private func didConsume(_ receipt: ConsumptionReceipt) {
+    private func didConsume(_ receipt: ConsumptionReceipt) async {
         notificationCenter.post(name: .itemsDidChange, object: self)
-        toastPresenter.show(message: receipt.confirmationMessage, actionTitle: "Undo") { [weak self] in
+        let undo = ToastAction(title: "Undo") { [weak self] in
             Task { await self?.undo(receipt) }
+        }
+        var actions = [undo]
+        if let restock = await itemToRestock(after: receipt) {
+            actions.insert(ToastAction(title: "Add to List") { [weak self] in
+                Task { await self?.addToShoppingList(restock) }
+            }, at: 0)
+        }
+        toastPresenter.show(message: receipt.confirmationMessage, actions: actions)
+    }
+
+    /// The used-up item to offer for the list, if any. A failed stock read
+    /// only means no offer: the use itself already succeeded.
+    private func itemToRestock(after receipt: ConsumptionReceipt) async -> Item? {
+        guard shoppingList != nil, let stock, receipt.itemToRestock(remaining: []) != nil else { return nil }
+        guard let remaining = try? await stock.fetchAll() else { return nil }
+        return receipt.itemToRestock(remaining: remaining)
+    }
+
+    /// Adds `item` (name, category, amount) to the shopping list and says
+    /// so in a toast; an existing line with the same name is reused.
+    func addToShoppingList(_ item: Item) async {
+        guard let shoppingList else { return }
+        do {
+            let result = try await shoppingList.add(item)
+            switch result {
+            case .added, .merged:
+                toastPresenter.show(message: "\(item.name) added to your shopping list")
+            case .alreadyOnList:
+                toastPresenter.show(message: "\(item.name) is already on your list")
+            }
+        } catch {
+            toastPresenter.show(message: error.localizedDescription)
         }
     }
 
