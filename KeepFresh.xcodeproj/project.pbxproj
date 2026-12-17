@@ -173,6 +173,8 @@
 		801AA8CC604890240F1D5698 /* BackupCoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEDE39F10E37998601E218AA /* BackupCoder.swift */; };
 		14EF2A0BEA630A327E3371B7 /* BackupCoderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34439B03AA6EFE757552E5F0 /* BackupCoderTests.swift */; };
 		84DE92D2C3FD9F320497054E /* DataExportServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14D08806B0F96387F3AFE4DC /* DataExportServiceTests.swift */; };
+		AEC8DD43996B4D4AF67FE3B6 /* BackupImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F634090DC729A83FAEFA58E3 /* BackupImporter.swift */; };
+		0A45D274761E42576FF04F9B /* BackupImporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB4A441216C9F1133AE75F79 /* BackupImporterTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -358,6 +360,8 @@
 		AEDE39F10E37998601E218AA /* BackupCoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupCoder.swift; sourceTree = "<group>"; };
 		34439B03AA6EFE757552E5F0 /* BackupCoderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupCoderTests.swift; sourceTree = "<group>"; };
 		14D08806B0F96387F3AFE4DC /* DataExportServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataExportServiceTests.swift; sourceTree = "<group>"; };
+		F634090DC729A83FAEFA58E3 /* BackupImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupImporter.swift; sourceTree = "<group>"; };
+		AB4A441216C9F1133AE75F79 /* BackupImporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupImporterTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -666,6 +670,7 @@
 				F831C57C16302D64C561C877 /* CSVExporterTests.swift */,
 				34439B03AA6EFE757552E5F0 /* BackupCoderTests.swift */,
 				14D08806B0F96387F3AFE4DC /* DataExportServiceTests.swift */,
+				AB4A441216C9F1133AE75F79 /* BackupImporterTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -771,6 +776,7 @@
 				0726185EDAE6DE1549ADD5C1 /* CSVExporter.swift */,
 				D2F8580D3DEEC9EA19BB7564 /* DataExportService.swift */,
 				AEDE39F10E37998601E218AA /* BackupCoder.swift */,
+				F634090DC729A83FAEFA58E3 /* BackupImporter.swift */,
 			);
 			path = Backup;
 			sourceTree = "<group>";
@@ -920,6 +926,7 @@
 				EDFDBBD5AF51A0F90753E103 /* CSVExporterTests.swift in Sources */,
 				14EF2A0BEA630A327E3371B7 /* BackupCoderTests.swift in Sources */,
 				84DE92D2C3FD9F320497054E /* DataExportServiceTests.swift in Sources */,
+				0A45D274761E42576FF04F9B /* BackupImporterTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1047,6 +1054,7 @@
 				AF74A51D9BA9B756491D247A /* CSVExporter.swift in Sources */,
 				0DFE898EDC04309D8439D75A /* DataExportService.swift in Sources */,
 				801AA8CC604890240F1D5698 /* BackupCoder.swift in Sources */,
+				AEC8DD43996B4D4AF67FE3B6 /* BackupImporter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

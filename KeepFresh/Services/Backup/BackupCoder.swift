@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 /// Everything a user has in KeepFresh, as one file they can keep or move
 /// to another phone (a `.keepfreshbackup`, which is JSON inside).
@@ -80,6 +81,9 @@ enum BackupCoder {
 
     static let fileExtension = "keepfreshbackup"
     static let typeIdentifier = "com.maria.keepfresh.backup"
+    /// Declared in Info.plist (`UTExportedTypeDeclarations`), so Files and
+    /// the document picker know a .keepfreshbackup belongs to KeepFresh.
+    static var contentType: UTType { UTType(exportedAs: typeIdentifier, conformingTo: .json) }
 
     nonisolated static func encode(_ backup: Backup) async throws -> Data {
         let encoder = JSONEncoder()

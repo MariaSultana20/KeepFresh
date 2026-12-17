@@ -272,8 +272,13 @@ final class AppCoordinator: NSObject {
             eventRepository: eventRepository,
             notificationService: notificationService,
             settingsStore: settingsStore,
-            shoppingListRepository: shoppingListRepository
+            shoppingListRepository: shoppingListRepository,
+            productImageService: productImageService,
+            toastPresenter: toastPresenter
         )
+        settingsCoordinator.onDataImported = { [weak self] in
+            self?.requestReminderSync()
+        }
         settingsCoordinator.onSignOut = { [weak self] in
             self?.signOut()
         }

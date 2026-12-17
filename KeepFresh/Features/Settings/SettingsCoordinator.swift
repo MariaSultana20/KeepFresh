@@ -1,6 +1,7 @@
 import MessageUI
 import SafariServices
 import UIKit
+import UniformTypeIdentifiers
 
 /// Owns the Settings tab's navigation stack: the Settings list, the Account
 /// screen it pushes, the Edit Profile sheet and the About links.
@@ -15,6 +16,8 @@ final class SettingsCoordinator: NSObject {
     /// Builds Item Details for a tap in Upcoming Reminders. AppCoordinator
     /// owns the actions that screen needs, so it supplies the screen.
     var makeItemDetails: ((Item) -> UIViewController?)?
+    /// A backup was imported; AppCoordinator re-plans every reminder.
+    var onDataImported: (() -> Void)?
 
     private let navigationController: UINavigationController
     private let authService: AuthServiceProtocol
@@ -25,6 +28,8 @@ final class SettingsCoordinator: NSObject {
     private let settingsStore: SettingsStore
     private let permissionProvider: NotificationPermissionProvider
     private let config: AppConfig
+    private let productImageService: ProductImageServiceProtocol?
+    private let toastPresenter: ToastPresenter?
     private var user: AuthUser
 
     private weak var settingsViewController: SettingsViewController?
@@ -40,6 +45,8 @@ final class SettingsCoordinator: NSObject {
         notificationService: NotificationServiceProtocol,
         settingsStore: SettingsStore,
         shoppingListRepository: ShoppingListRepository? = nil,
+        productImageService: ProductImageServiceProtocol? = nil,
+        toastPresenter: ToastPresenter? = nil,
         permissionProvider: NotificationPermissionProvider = SystemNotificationPermissionProvider(),
         config: AppConfig = .current
     ) {
@@ -50,6 +57,8 @@ final class SettingsCoordinator: NSObject {
         self.itemRepository = itemRepository
         self.eventRepository = eventRepository
         self.shoppingListRepository = shoppingListRepository
+        self.productImageService = productImageService
+        self.toastPresenter = toastPresenter
         self.notificationService = notificationService
         self.settingsStore = settingsStore
         self.config = config
@@ -130,6 +139,8 @@ final class SettingsCoordinator: NSObject {
             )
         case .exportData:
             showExportOptions(from: sourceView)
+        case .importBackup:
+            showBackupPicker()
         case .defaultReminder, .defaultUnit, .appearance, .expiringSoon, .reminderStyle:
             showOptionList(for: row)
         case .version, .deleteAllItems, .reminderTime:
@@ -233,10 +244,123 @@ final class SettingsCoordinator: NSObject {
         }
     }
 
+    // MARK: Import
+
+    private func showBackupPicker() {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [BackupCoder.contentType], asCopy: true)
+        picker.delegate = self
+        navigationController.present(picker, animated: true)
+    }
+
+    /// Reads a backup file and asks how to bring it in. Also the way in
+    /// for a backup opened from Files, Mail or AirDrop.
+    func importBackup(from url: URL) {
+        guard let settingsViewController, settingsViewController.viewModel.isImporting == false else { return }
+        navigationController.popToViewController(settingsViewController, animated: false)
+        Task {
+            do {
+                let backup = try await Self.readBackup(at: url)
+                confirmImport(of: backup)
+            } catch {
+                showError(title: "Couldn't Open Backup", error: error)
+            }
+        }
+    }
+
+    /// Off the main actor: a backup with photos can be large.
+    nonisolated private static func readBackup(at url: URL) async throws -> Backup {
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            throw BackupError.notABackup
+        }
+        return try await BackupCoder.decode(data)
+    }
+
+    private func confirmImport(of backup: Backup) {
+        let alert = UIAlertController(
+            title: "Import Backup?",
+            message: Self.describe(backup) + "\n\nMerge adds what's in the backup and keeps everything on this iPhone. "
+                + "Replace All makes this iPhone match the backup.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Merge", style: .default) { [weak self] _ in
+            self?.runImport(backup, mode: .merge)
+        })
+        alert.addAction(UIAlertAction(title: "Replace All…", style: .destructive) { [weak self] _ in
+            self?.confirmReplace(with: backup)
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.preferredAction = alert.actions.first
+        presentFromTop(alert)
+    }
+
+    private func confirmReplace(with backup: Backup) {
+        let alert = UIAlertController(
+            title: "Replace Everything?",
+            message: "Items, history, the shopping list and settings on this iPhone will be replaced by the backup. "
+                + "This can't be undone.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Replace All", style: .destructive) { [weak self] _ in
+            self?.runImport(backup, mode: .replace)
+        })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        presentFromTop(alert)
+    }
+
+    private func runImport(_ backup: Backup, mode: BackupImporter.Mode) {
+        guard let viewModel = settingsViewController?.viewModel else { return }
+        let importer = BackupImporter(
+            itemRepository: itemRepository, eventRepository: eventRepository,
+            shoppingListRepository: shoppingListRepository, settingsStore: settingsStore,
+            productImageService: productImageService
+        )
+        viewModel.isImporting = true
+        Task {
+            defer { viewModel.isImporting = false }
+            do {
+                let result = try await importer.importBackup(backup, mode: mode)
+                onDataImported?()
+                if let toastPresenter {
+                    toastPresenter.show(message: result.summary)
+                } else {
+                    let alert = UIAlertController(title: result.summary, message: nil, preferredStyle: .alert)
+                    alert.addAction(UIAlertAction(title: "OK", style: .default))
+                    presentFromTop(alert)
+                }
+            } catch {
+                onDataImported?()
+                showError(title: "Import Didn't Finish", error: error)
+            }
+        }
+    }
+
+    /// "Backup from Dec 16, 2026 · 42 items · 120 history entries · 8 shopping items".
+    static func describe(_ backup: Backup) -> String {
+        func count(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(n == 1 ? one : many)" }
+        return [
+            "Backup from \(backup.exportedAt.formatted(date: .abbreviated, time: .omitted))",
+            count(backup.items.count, "item", "items"),
+            count(backup.events.count, "history entry", "history entries"),
+            count(backup.shoppingList.count, "shopping item", "shopping items"),
+        ].joined(separator: " · ")
+    }
+
+    /// Presents over whatever is on screen (a share sheet may still be up).
+    private func presentFromTop(_ viewController: UIViewController) {
+        var top: UIViewController = navigationController
+        while let presented = top.presentedViewController, !presented.isBeingDismissed { top = presented }
+        top.present(viewController, animated: true)
+    }
+
     private func showError(title: String, error: Error) {
         let alert = UIAlertController(title: title, message: error.localizedDescription, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
-        navigationController.present(alert, animated: true)
+        presentFromTop(alert)
     }
 
     // MARK: Account
@@ -304,6 +428,13 @@ final class SettingsCoordinator: NSObject {
             // No Mail account: hand off to whichever mail app is the default.
             UIApplication.shared.open(url)
         }
+    }
+}
+
+extension SettingsCoordinator: UIDocumentPickerDelegate {
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let url = urls.first else { return }
+        importBackup(from: url)
     }
 }
 

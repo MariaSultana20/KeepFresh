@@ -15,7 +15,7 @@ final class SettingsViewModel {
         case notifications, reminderTime, reminderStyle, upcomingReminders
         case defaultReminder, defaultUnit
         case appearance, expiringSoon
-        case history, exportData, deleteAllItems
+        case history, exportData, importBackup, deleteAllItems
         case version, privacyPolicy, contactSupport, rateApp
     }
 
@@ -167,6 +167,9 @@ final class SettingsViewModel {
         return Section(id: .data, header: "Data", rows: [
             Row(id: .history, title: "History", kind: .navigation),
             Row(id: .exportData, title: "Export Data", kind: .action),
+            isImporting
+                ? Row(id: .importBackup, title: "Importing…", kind: .busy)
+                : Row(id: .importBackup, title: "Import Backup", kind: .action),
             deleteAll,
         ])
     }
@@ -410,6 +413,11 @@ final class SettingsViewModel {
 
     private(set) var isDeletingAllItems = false {
         didSet { onStateChange?() }
+    }
+
+    /// Set by the coordinator while a backup is being imported.
+    var isImporting = false {
+        didSet { if isImporting != oldValue { onStateChange?() } }
     }
 
     /// Deletes every item, then its reminders. Returns how many items were

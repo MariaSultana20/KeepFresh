@@ -66,5 +66,27 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<!-- KeepFresh backups (Settings › Data › Export Data › Full Backup):
+		     JSON inside, .keepfreshbackup outside. -->
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.maria.keepfresh.backup</string>
+			<key>UTTypeDescription</key>
+			<string>KeepFresh Backup</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>keepfreshbackup</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>
