@@ -1,6 +1,14 @@
-# KeepFresh — Status & Next Tasks (as of 2026-12-11)
+# KeepFresh — Status & Next Tasks (as of 2026-12-17)
 
 Current branch: `ui/full-refresh`, 13 commits ahead of `main` (`c97edba`), not yet merged. Latest: `b5c6627` center empty states · `53a1992` Item Details restyle · `f9bedf8` `Item.formattedQuantity` · `277262f` selection-mode VoiceOver · `1b18b0f` batch delete.
+
+## PLAN-2026-12 features (`docs/PLAN-2026-12-features.md`, on `feat/demo-video`)
+- On `main`: A+B settings & consumption, C, D same-name batches (#5/#6), E opened items (#8), F reminder planner + daily summary (#9).
+- Branch `feat/shopping-list` (16 commits, not pushed, no PR):
+  - **G Shopping list**: Shopping tab replaces Notifications (Upcoming Reminders moved to Settings; DECISIONS #3 updated). Add/check/swipe lines, share as text, "Add to List" toast after Used It, Item Details "Add to Shopping List", "Add Checked Items to KeepFresh" walks a prefilled Add Item form per line. Account deletion wipes the list.
+  - **H Export & backup**: Settings › Data › Export Data → Full Backup (`.keepfreshbackup`, versioned JSON; asks about your photos only if there are some; catalog pictures never stored, re-fetched on import), Items CSV, History CSV. Import Backup → preview → Merge (newer edit wins) or Replace All (asks twice). Backups open from Files/Mail/AirDrop (cold launch and signed-out included). Delete Account offers "Export Data First".
+- Not started: **I Household sharing** — waiting on Firebase setup (Firestore/Storage, CLI; changes DECISIONS #4).
+- Verify on device: AirDrop/Mail open of a backup; large backups with many photos.
 
 ## Built
 - Five-tab shell (`AppCoordinator`), `AppTheme` tokens, Dark Mode via dynamic colors, app icon (`scripts/generate-icon.sh` from SVG).
