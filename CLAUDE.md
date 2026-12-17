@@ -24,7 +24,7 @@ iOS expiry tracker: users log packaged products and get a local notification bef
 ```
 KeepFresh/
   App/        AppDelegate, SceneDelegate, AppCoordinator, AppTheme (design tokens)
-  Features/   Auth, Home, Items, AddItem, ItemEditor, ItemDetails, Notifications, Profile (Account screen), Settings
+  Features/   Auth, Home, Items, AddItem, ItemEditor, ItemDetails, Notifications (Upcoming Reminders, in Settings), Shopping, Profile (Account screen), Settings
   Models/     Item, ExpiryStatus, ExpiryStatusCalculator, CategoryIcon
   Services/   *Protocol + production impl + in-memory/mock fake for each seam
   Shared/     Reusable views (PrimaryButton, ItemRowView, EmptyStateView, ...)
