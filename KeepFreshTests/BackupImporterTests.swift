@@ -96,7 +96,7 @@ final class BackupImporterTests: XCTestCase {
         var theirSettings = AppSettings()
         theirSettings.expiringSoonDays = 3
 
-        _ = try await importer.importBackup(
+        let result = try await importer.importBackup(
             backup(items: [item("Bread", updatedAt: old)], events: [event("Bread")], shopping: [ShoppingListItem(name: "Flour")], settings: theirSettings),
             mode: .replace
         )
@@ -108,6 +108,7 @@ final class BackupImporterTests: XCTestCase {
         XCTAssertEqual(eventNames, ["Bread"])
         XCTAssertEqual(lineNames, ["Flour"])
         XCTAssertEqual(settings.settings.expiringSoonDays, 3)
+        XCTAssertEqual(result.summary, "Restored backup · 1 item")
     }
 
     func test_import_looksUpCatalogPicturesAgain_butKeepsUserPhotos() async throws {

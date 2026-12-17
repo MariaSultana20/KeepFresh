@@ -22,10 +22,16 @@ struct BackupImporter {
         var itemsImported = 0
         var eventsImported = 0
         var shoppingImported = 0
+        var replacedAll = false
+        var itemsTotal = 0
 
-        /// "Imported 42 items"; "Already up to date" when nothing changed.
+        /// "Imported 42 items"; "Already up to date" when nothing changed;
+        /// after Replace All, how many items this iPhone now has.
         var summary: String {
-            switch itemsImported {
+            if replacedAll {
+                return "Restored backup · \(itemsTotal == 1 ? "1 item" : "\(itemsTotal) items")"
+            }
+            return switch itemsImported {
             case 0 where eventsImported + shoppingImported == 0: "Already up to date"
             case 0: "Imported history and shopping list"
             case 1: "Imported 1 item"
@@ -100,6 +106,8 @@ struct BackupImporter {
             let lineIDs = Set(backup.shoppingList.map(\.id))
             try await shoppingListRepository?.delete(ids: Array(localLines.subtracting(lineIDs)))
             settingsStore.update { $0 = backup.settings }
+            result.replacedAll = true
+            result.itemsTotal = backup.items.count
         }
 
         notificationCenter.post(name: .itemsDidChange, object: nil)
