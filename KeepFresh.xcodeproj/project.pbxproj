@@ -157,6 +157,10 @@
 		92A254F37C39596EA08AF3FB /* NotificationResponseHandlerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFC2871F3A63A108BF49ECE1 /* NotificationResponseHandlerTests.swift */; };
 		BC90530D7232852F9122B394 /* ReminderActionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3540FB062CEB2284EA123CC /* ReminderActionService.swift */; };
 		39598CDBB7F54E0A49F36D8C /* ReminderActionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E4DD4651F00A6AC1988A0C /* ReminderActionServiceTests.swift */; };
+		43D836965B9B4E184B655CD8 /* ShoppingListItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DAD42D84F91C2291C91E9DB /* ShoppingListItem.swift */; };
+		FD22451B5D4CC2DEFA6F87F2 /* ShoppingListRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D90D315EDF94B7E54AB951DD /* ShoppingListRepository.swift */; };
+		8C64DC7FC5E27190C15EAC94 /* ShoppingListService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B2A5EAB0247037C9742D2FF /* ShoppingListService.swift */; };
+		1E01A755F1D15C2C92387E7C /* ShoppingListServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A78228B8041CE04004BDB75 /* ShoppingListServiceTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -326,6 +330,10 @@
 		EFC2871F3A63A108BF49ECE1 /* NotificationResponseHandlerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationResponseHandlerTests.swift; sourceTree = "<group>"; };
 		F3540FB062CEB2284EA123CC /* ReminderActionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderActionService.swift; sourceTree = "<group>"; };
 		D0E4DD4651F00A6AC1988A0C /* ReminderActionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderActionServiceTests.swift; sourceTree = "<group>"; };
+		5DAD42D84F91C2291C91E9DB /* ShoppingListItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListItem.swift; sourceTree = "<group>"; };
+		D90D315EDF94B7E54AB951DD /* ShoppingListRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListRepository.swift; sourceTree = "<group>"; };
+		5B2A5EAB0247037C9742D2FF /* ShoppingListService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListService.swift; sourceTree = "<group>"; };
+		0A78228B8041CE04004BDB75 /* ShoppingListServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListServiceTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -366,6 +374,7 @@
 				D71F3556594B1453CAAD8CF3 /* ItemGrouping.swift */,
 				0900AEC3D84F8C339519FE1B /* OpenedShelfLife.swift */,
 				A26AFB2B21FE61D3D15B85D3 /* OpenedItemText.swift */,
+				5DAD42D84F91C2291C91E9DB /* ShoppingListItem.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -508,6 +517,8 @@
 				6BB2AB896CA821A1F17C24D4 /* ReminderSyncingItemRepository.swift */,
 				0CFD75ADDA45EE07505D62B2 /* NotificationResponseHandler.swift */,
 				F3540FB062CEB2284EA123CC /* ReminderActionService.swift */,
+				D90D315EDF94B7E54AB951DD /* ShoppingListRepository.swift */,
+				5B2A5EAB0247037C9742D2FF /* ShoppingListService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -623,6 +634,7 @@
 				354EDC162CDC0FEF29685C17 /* ReminderSyncServiceTests.swift */,
 				EFC2871F3A63A108BF49ECE1 /* NotificationResponseHandlerTests.swift */,
 				D0E4DD4651F00A6AC1988A0C /* ReminderActionServiceTests.swift */,
+				0A78228B8041CE04004BDB75 /* ShoppingListServiceTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -850,6 +862,7 @@
 				6FDB2B42DC581B4A65960035 /* ReminderSyncServiceTests.swift in Sources */,
 				92A254F37C39596EA08AF3FB /* NotificationResponseHandlerTests.swift in Sources */,
 				39598CDBB7F54E0A49F36D8C /* ReminderActionServiceTests.swift in Sources */,
+				1E01A755F1D15C2C92387E7C /* ShoppingListServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -967,6 +980,9 @@
 				F04CD4C3BD842A40B2DBC9B2 /* ReminderSyncingItemRepository.swift in Sources */,
 				17087C737EAA973F15FDB6DC /* NotificationResponseHandler.swift in Sources */,
 				BC90530D7232852F9122B394 /* ReminderActionService.swift in Sources */,
+				43D836965B9B4E184B655CD8 /* ShoppingListItem.swift in Sources */,
+				FD22451B5D4CC2DEFA6F87F2 /* ShoppingListRepository.swift in Sources */,
+				8C64DC7FC5E27190C15EAC94 /* ShoppingListService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

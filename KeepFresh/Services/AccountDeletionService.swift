@@ -2,8 +2,7 @@ import Foundation
 
 /// Deletes the user's account and everything KeepFresh stored for it on
 /// this device: items (with their photos), Used / Thrown Away history,
-/// scheduled reminders and
-/// preferences, so the next person to sign in starts from the defaults.
+/// the shopping list, scheduled reminders and preferences, so the next person to sign in starts from the defaults.
 ///
 /// Order matters. The provider account goes first, because that's the
 /// step that can be refused (an old sign-in needs re-authentication). If it
@@ -17,14 +16,17 @@ final class AccountDeletionService {
     private let notificationService: NotificationServiceProtocol
     private let settingsStore: SettingsStore?
     private let eventRepository: ItemEventRepository?
+    private let shoppingListRepository: ShoppingListRepository?
 
     init(
         authService: AuthServiceProtocol,
         itemRepository: ItemRepository,
         notificationService: NotificationServiceProtocol,
         settingsStore: SettingsStore? = nil,
-        eventRepository: ItemEventRepository? = nil
+        eventRepository: ItemEventRepository? = nil,
+        shoppingListRepository: ShoppingListRepository? = nil
     ) {
+        self.shoppingListRepository = shoppingListRepository
         self.eventRepository = eventRepository
         self.settingsStore = settingsStore
         self.authService = authService
@@ -42,5 +44,6 @@ final class AccountDeletionService {
         }
         try await itemRepository.deleteAll()
         try await eventRepository?.deleteAll()
+        try await shoppingListRepository?.deleteAll()
     }
 }
