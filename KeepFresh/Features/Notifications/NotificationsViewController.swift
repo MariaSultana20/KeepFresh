@@ -16,6 +16,8 @@ final class NotificationsViewController: UIViewController {
 
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
+    /// Daily summaries the user expanded; kept across refreshes.
+    private var expandedReminderIDs: Set<String> = []
 
     private let emptyStateView = EmptyStateView(
         symbolName: "bell",
@@ -102,18 +104,23 @@ final class NotificationsViewController: UIViewController {
         // but its notification wasn't cancelled — skip silently, that's
         // expected. A thrown error is a genuine read failure — surface it
         // and bail rather than showing a partial list with no explanation.
-        var rows: [(item: Item, fireDate: Date)] = []
+        var rows: [(reminder: ScheduledReminder, items: [Item])] = []
         for reminder in reminders {
             do {
-                if let item = try await itemRepository.item(id: reminder.itemID) {
-                    rows.append((item, reminder.fireDate))
+                var items: [Item] = []
+                for itemID in reminder.itemIDs {
+                    if let item = try await itemRepository.item(id: itemID) {
+                        items.append(item)
+                    }
                 }
+                if !items.isEmpty { rows.append((reminder, items)) }
             } catch {
                 presentFetchError(error)
                 return
             }
         }
-        rows.sort { $0.fireDate < $1.fireDate }
+        rows.sort { ($0.reminder.fireDate, $0.reminder.id) < ($1.reminder.fireDate, $1.reminder.id) }
+        expandedReminderIDs.formIntersection(rows.map(\.reminder.id))
 
         contentStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
 
@@ -121,9 +128,29 @@ final class NotificationsViewController: UIViewController {
         scrollView.isHidden = rows.isEmpty
 
         for row in rows {
-            let reminderRow = ReminderRowView(item: row.item, fireDate: row.fireDate)
-            reminderRow.itemRow.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
+            let reminderRow: ReminderRowView
+            if row.reminder.id.hasPrefix(Self.summaryPrefix) {
+                reminderRow = ReminderRowView(
+                    summaryOf: row.items, fireDate: row.reminder.fireDate,
+                    isExpanded: expandedReminderIDs.contains(row.reminder.id)
+                ) { [weak self] expanded in
+                    self?.setExpanded(expanded, reminderID: row.reminder.id)
+                }
+            } else {
+                reminderRow = ReminderRowView(items: row.items, fireDate: row.reminder.fireDate)
+            }
+            reminderRow.itemRows.forEach { $0.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside) }
             contentStack.addArrangedSubview(reminderRow)
+        }
+    }
+
+    private static let summaryPrefix = "summary."
+
+    private func setExpanded(_ expanded: Bool, reminderID: String) {
+        if expanded {
+            expandedReminderIDs.insert(reminderID)
+        } else {
+            expandedReminderIDs.remove(reminderID)
         }
     }
 
@@ -145,9 +172,28 @@ final class NotificationsViewController: UIViewController {
 /// A reminder's fire date as a caption above the shared `ItemRowView`
 /// (same row Items/Home use), so a reminder in this list still reads as
 /// "this item" while adding the one piece of information Items' row
-/// doesn't show: when the reminder actually fires.
+/// doesn't show: when the reminder actually fires. A daily summary shows
+/// "3 items" under the caption and expands to the items' rows.
 private final class ReminderRowView: UIView {
-    let itemRow: ItemRowView
+    private(set) var itemRows: [ItemRowView] = []
+
+    private let stack: UIStackView = {
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.spacing = 4
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        return stack
+    }()
+    private let itemsStack: UIStackView = {
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.spacing = 8
+        return stack
+    }()
+    private var expandButton: UIButton?
+    private var summaryCount = 0
+    private var isExpanded = false
+    private var onExpandedChange: ((Bool) -> Void)?
 
     private static let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -156,27 +202,75 @@ private final class ReminderRowView: UIView {
         return formatter
     }()
 
-    init(item: Item, fireDate: Date) {
-        itemRow = ItemRowView(item: item)
+    /// One item's reminder (or a snooze).
+    init(items: [Item], fireDate: Date) {
         super.init(frame: .zero)
+        commonInit(caption: "Reminder \(Self.dateFormatter.string(from: fireDate))")
+        addItemRows(items)
+    }
 
+    /// A daily summary: collapsed to a "3 items" button until expanded.
+    init(summaryOf items: [Item], fireDate: Date, isExpanded: Bool, onExpandedChange: @escaping (Bool) -> Void) {
+        super.init(frame: .zero)
+        commonInit(caption: "Daily Summary \(Self.dateFormatter.string(from: fireDate))")
+        summaryCount = items.count
+        self.isExpanded = isExpanded
+        self.onExpandedChange = onExpandedChange
+
+        let button = UIButton(configuration: .gray())
+        button.configuration?.imagePlacement = .trailing
+        button.configuration?.imagePadding = AppTheme.Spacing.sm
+        button.configuration?.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(textStyle: .footnote)
+        button.contentHorizontalAlignment = .leading
+        button.addTarget(self, action: #selector(toggle), for: .touchUpInside)
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        expandButton = button
+        stack.addArrangedSubview(button)
+        stack.addArrangedSubview(itemsStack)
+        addItemRows(items)
+        applyExpanded()
+    }
+
+    private func commonInit(caption: String) {
         let captionLabel = UILabel()
-        captionLabel.text = "Reminder \(ReminderRowView.dateFormatter.string(from: fireDate))"
+        captionLabel.text = caption
         captionLabel.font = AppTheme.Font.caption()
         captionLabel.textColor = AppTheme.Color.textSecondary
+        captionLabel.adjustsFontForContentSizeCategory = true
+        captionLabel.numberOfLines = 0
 
-        let stack = UIStackView(arrangedSubviews: [captionLabel, itemRow])
-        stack.axis = .vertical
-        stack.spacing = 4
-        stack.translatesAutoresizingMaskIntoConstraints = false
+        stack.addArrangedSubview(captionLabel)
         addSubview(stack)
-
         NSLayoutConstraint.activate([
             stack.topAnchor.constraint(equalTo: topAnchor),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor),
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
+    }
+
+    private func addItemRows(_ items: [Item]) {
+        itemRows = items.map { ItemRowView(item: $0) }
+        let container = expandButton == nil ? stack : itemsStack
+        itemRows.forEach(container.addArrangedSubview)
+    }
+
+    @objc private func toggle() {
+        isExpanded.toggle()
+        onExpandedChange?(isExpanded)
+        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.25) {
+            self.applyExpanded()
+            self.stack.layoutIfNeeded()
+        }
+    }
+
+    private func applyExpanded() {
+        itemsStack.isHidden = !isExpanded
+        itemsStack.alpha = isExpanded ? 1 : 0
+        expandButton?.configuration?.title = summaryCount == 1 ? "1 item" : "\(summaryCount) items"
+        expandButton?.configuration?.image = UIImage(systemName: isExpanded ? "chevron.up" : "chevron.down")
+        expandButton?.accessibilityValue = isExpanded ? "Expanded" : "Collapsed"
+        expandButton?.accessibilityHint = isExpanded ? "Hides the items" : "Shows the items"
     }
 
     @available(*, unavailable)

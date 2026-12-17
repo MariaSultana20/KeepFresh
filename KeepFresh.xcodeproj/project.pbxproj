@@ -93,8 +93,7 @@
 		F29C8C569BAD4A2C17A2F610 /* SettingsAccountCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C11945FD8914F37B26AA51F /* SettingsAccountCell.swift */; };
 		49CE6A2B60E76E6DC4570FEF /* SettingsViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96FAAEC92A8D21AC1BFECD7 /* SettingsViewModelTests.swift */; };
 		B80E0B980A9E2028F3901FAA /* SettingsOptionListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A898C523727A3349D9C812D /* SettingsOptionListViewController.swift */; };
-		3DFB173A86F055B25F43B5AC /* ReminderResyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49D7BA873E3B65C63F25CA98 /* ReminderResyncService.swift */; };
-		3399F3697FD825493831665F /* ReminderResyncServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCD9FC86BC5BCEE95170C233 /* ReminderResyncServiceTests.swift */; };
+		3399F3697FD825493831665F /* NotificationSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCD9FC86BC5BCEE95170C233 /* NotificationSyncTests.swift */; };
 		8081F5B009564653D6EA1EDB /* NotificationPermissionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF0BB40BC52C6B3FDE10A0BC /* NotificationPermissionProvider.swift */; };
 		B51F958ED4A5B9B8275BDAB1 /* ExpiryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D24B2802E7928E7D8B42FF8 /* ExpiryPolicy.swift */; };
 		033F90F49C9E78DB8AF3663D /* ItemEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3073DCDDE1CB5DFB4FDD1F6C /* ItemEvent.swift */; };
@@ -149,6 +148,15 @@
 		D6D1AAEC2A75646D205521EB /* MarkOpenedViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B4565EF7E6435972826AF5A /* MarkOpenedViewModelTests.swift */; };
 		45FA72C95EE3813FA5F360AF /* OpenedItemText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A26AFB2B21FE61D3D15B85D3 /* OpenedItemText.swift */; };
 		D9E23212625C8C1FC455B684 /* OpenedItemTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5DDCFB344E824919B9CC0F /* OpenedItemTextTests.swift */; };
+		83D82CA49461F21D0BCFB3C0 /* ReminderPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C4FFFE6463A1392ADB33AD8 /* ReminderPlanner.swift */; };
+		5BBD62A84AB19BD1A9C24E0E /* ReminderPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 533DE1EF1BE3F3ABD5C793D7 /* ReminderPlannerTests.swift */; };
+		B489021EC06EFD392822F24D /* ReminderSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7238ABBAB1751262B06EE58A /* ReminderSyncService.swift */; };
+		6FDB2B42DC581B4A65960035 /* ReminderSyncServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354EDC162CDC0FEF29685C17 /* ReminderSyncServiceTests.swift */; };
+		F04CD4C3BD842A40B2DBC9B2 /* ReminderSyncingItemRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BB2AB896CA821A1F17C24D4 /* ReminderSyncingItemRepository.swift */; };
+		17087C737EAA973F15FDB6DC /* NotificationResponseHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CFD75ADDA45EE07505D62B2 /* NotificationResponseHandler.swift */; };
+		92A254F37C39596EA08AF3FB /* NotificationResponseHandlerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFC2871F3A63A108BF49ECE1 /* NotificationResponseHandlerTests.swift */; };
+		BC90530D7232852F9122B394 /* ReminderActionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3540FB062CEB2284EA123CC /* ReminderActionService.swift */; };
+		39598CDBB7F54E0A49F36D8C /* ReminderActionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E4DD4651F00A6AC1988A0C /* ReminderActionServiceTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -254,8 +262,7 @@
 		2C11945FD8914F37B26AA51F /* SettingsAccountCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAccountCell.swift; sourceTree = "<group>"; };
 		D96FAAEC92A8D21AC1BFECD7 /* SettingsViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModelTests.swift; sourceTree = "<group>"; };
 		1A898C523727A3349D9C812D /* SettingsOptionListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsOptionListViewController.swift; sourceTree = "<group>"; };
-		49D7BA873E3B65C63F25CA98 /* ReminderResyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderResyncService.swift; sourceTree = "<group>"; };
-		FCD9FC86BC5BCEE95170C233 /* ReminderResyncServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderResyncServiceTests.swift; sourceTree = "<group>"; };
+		FCD9FC86BC5BCEE95170C233 /* NotificationSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSyncTests.swift; sourceTree = "<group>"; };
 		AF0BB40BC52C6B3FDE10A0BC /* NotificationPermissionProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPermissionProvider.swift; sourceTree = "<group>"; };
 		5D24B2802E7928E7D8B42FF8 /* ExpiryPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryPolicy.swift; sourceTree = "<group>"; };
 		3073DCDDE1CB5DFB4FDD1F6C /* ItemEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEvent.swift; sourceTree = "<group>"; };
@@ -310,6 +317,15 @@
 		1B4565EF7E6435972826AF5A /* MarkOpenedViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkOpenedViewModelTests.swift; sourceTree = "<group>"; };
 		A26AFB2B21FE61D3D15B85D3 /* OpenedItemText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenedItemText.swift; sourceTree = "<group>"; };
 		EB5DDCFB344E824919B9CC0F /* OpenedItemTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenedItemTextTests.swift; sourceTree = "<group>"; };
+		3C4FFFE6463A1392ADB33AD8 /* ReminderPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderPlanner.swift; sourceTree = "<group>"; };
+		533DE1EF1BE3F3ABD5C793D7 /* ReminderPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderPlannerTests.swift; sourceTree = "<group>"; };
+		7238ABBAB1751262B06EE58A /* ReminderSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSyncService.swift; sourceTree = "<group>"; };
+		354EDC162CDC0FEF29685C17 /* ReminderSyncServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSyncServiceTests.swift; sourceTree = "<group>"; };
+		6BB2AB896CA821A1F17C24D4 /* ReminderSyncingItemRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSyncingItemRepository.swift; sourceTree = "<group>"; };
+		0CFD75ADDA45EE07505D62B2 /* NotificationResponseHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationResponseHandler.swift; sourceTree = "<group>"; };
+		EFC2871F3A63A108BF49ECE1 /* NotificationResponseHandlerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationResponseHandlerTests.swift; sourceTree = "<group>"; };
+		F3540FB062CEB2284EA123CC /* ReminderActionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderActionService.swift; sourceTree = "<group>"; };
+		D0E4DD4651F00A6AC1988A0C /* ReminderActionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderActionServiceTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -482,12 +498,16 @@
 				08E3675BF4E345B482BB796B /* ItemPhotoProcessor.swift */,
 				12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */,
 				556F47E1F603C2B0313398C3 /* SettingsStore.swift */,
-				49D7BA873E3B65C63F25CA98 /* ReminderResyncService.swift */,
 				AF0BB40BC52C6B3FDE10A0BC /* NotificationPermissionProvider.swift */,
 				7897975DB7700A99AF560A02 /* ItemEventRepository.swift */,
 				2A06AC340B79B3C31B8B6803 /* ItemEventEntity.swift */,
 				3C2E42A8A1296054F97C826C /* ItemConsumptionService.swift */,
 				546C6E6BAF89A63E7F64FF75 /* ItemOpeningService.swift */,
+				3C4FFFE6463A1392ADB33AD8 /* ReminderPlanner.swift */,
+				7238ABBAB1751262B06EE58A /* ReminderSyncService.swift */,
+				6BB2AB896CA821A1F17C24D4 /* ReminderSyncingItemRepository.swift */,
+				0CFD75ADDA45EE07505D62B2 /* NotificationResponseHandler.swift */,
+				F3540FB062CEB2284EA123CC /* ReminderActionService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -584,7 +604,7 @@
 				B91E9073839AF873D9D6D8B7 /* SettingsStoreTests.swift */,
 				860E8B7B9FC82359086D9B5B /* ItemNameKeyTests.swift */,
 				D96FAAEC92A8D21AC1BFECD7 /* SettingsViewModelTests.swift */,
-				FCD9FC86BC5BCEE95170C233 /* ReminderResyncServiceTests.swift */,
+				FCD9FC86BC5BCEE95170C233 /* NotificationSyncTests.swift */,
 				26F4D1B6E86E3DF34593D007 /* ItemEventRepositoryTests.swift */,
 				C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */,
 				D99A39D7B27CEFA1A5DC751C /* ConsumptionAmountViewModelTests.swift */,
@@ -599,6 +619,10 @@
 				CCC0C5A3600ABD604DCE772E /* ItemOpeningServiceTests.swift */,
 				1B4565EF7E6435972826AF5A /* MarkOpenedViewModelTests.swift */,
 				EB5DDCFB344E824919B9CC0F /* OpenedItemTextTests.swift */,
+				533DE1EF1BE3F3ABD5C793D7 /* ReminderPlannerTests.swift */,
+				354EDC162CDC0FEF29685C17 /* ReminderSyncServiceTests.swift */,
+				EFC2871F3A63A108BF49ECE1 /* NotificationResponseHandlerTests.swift */,
+				D0E4DD4651F00A6AC1988A0C /* ReminderActionServiceTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -807,7 +831,7 @@
 				83B1B0E331C00AB9742F82D8 /* SettingsStoreTests.swift in Sources */,
 				B475D6936AE4E6CE30C6B280 /* ItemNameKeyTests.swift in Sources */,
 				49CE6A2B60E76E6DC4570FEF /* SettingsViewModelTests.swift in Sources */,
-				3399F3697FD825493831665F /* ReminderResyncServiceTests.swift in Sources */,
+				3399F3697FD825493831665F /* NotificationSyncTests.swift in Sources */,
 				94FC704F9D30F5E24EE66651 /* ItemEventRepositoryTests.swift in Sources */,
 				0BD88AE1BC48942B66305E34 /* ItemConsumptionServiceTests.swift in Sources */,
 				C64BA7F96DD713219958B4DA /* ConsumptionAmountViewModelTests.swift in Sources */,
@@ -822,6 +846,10 @@
 				A04E5ABAC7597D5C10811DA2 /* ItemOpeningServiceTests.swift in Sources */,
 				D6D1AAEC2A75646D205521EB /* MarkOpenedViewModelTests.swift in Sources */,
 				D9E23212625C8C1FC455B684 /* OpenedItemTextTests.swift in Sources */,
+				5BBD62A84AB19BD1A9C24E0E /* ReminderPlannerTests.swift in Sources */,
+				6FDB2B42DC581B4A65960035 /* ReminderSyncServiceTests.swift in Sources */,
+				92A254F37C39596EA08AF3FB /* NotificationResponseHandlerTests.swift in Sources */,
+				39598CDBB7F54E0A49F36D8C /* ReminderActionServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -894,7 +922,6 @@
 				7911B3C9D2F481269E0896F4 /* SettingsViewController.swift in Sources */,
 				F29C8C569BAD4A2C17A2F610 /* SettingsAccountCell.swift in Sources */,
 				B80E0B980A9E2028F3901FAA /* SettingsOptionListViewController.swift in Sources */,
-				3DFB173A86F055B25F43B5AC /* ReminderResyncService.swift in Sources */,
 				8081F5B009564653D6EA1EDB /* NotificationPermissionProvider.swift in Sources */,
 				B51F958ED4A5B9B8275BDAB1 /* ExpiryPolicy.swift in Sources */,
 				033F90F49C9E78DB8AF3663D /* ItemEvent.swift in Sources */,
@@ -935,6 +962,11 @@
 				F155C21929A535F7C2AF1A0E /* MarkOpenedViewModel.swift in Sources */,
 				C4651728D6118D24DE73B608 /* MarkOpenedViewController.swift in Sources */,
 				45FA72C95EE3813FA5F360AF /* OpenedItemText.swift in Sources */,
+				83D82CA49461F21D0BCFB3C0 /* ReminderPlanner.swift in Sources */,
+				B489021EC06EFD392822F24D /* ReminderSyncService.swift in Sources */,
+				F04CD4C3BD842A40B2DBC9B2 /* ReminderSyncingItemRepository.swift in Sources */,
+				17087C737EAA973F15FDB6DC /* NotificationResponseHandler.swift in Sources */,
+				BC90530D7232852F9122B394 /* ReminderActionService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

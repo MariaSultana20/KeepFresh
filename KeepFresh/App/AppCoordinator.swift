@@ -1,3 +1,4 @@
+import os
 import UIKit
 
 /// Root coordinator. Owns the window and decides whether the user sees the
@@ -23,6 +24,14 @@ final class AppCoordinator: NSObject {
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     private let settingsStore: SettingsStore
+    /// Re-plans every pending reminder. Requested after each item write
+    /// (through the repository wrapper), each settings change and each
+    /// return to the foreground, while signed in.
+    private let reminderSync: ReminderSyncService
+    private var isSignedIn = false
+    /// Turns reminder taps into navigation; nil in demo/screenshot runs.
+    private let notificationResponses: NotificationResponseHandler?
+    private static let logger = Logger(subsystem: "com.maria.keepfresh", category: "Reminders")
 
     private var authCoordinator: AuthCoordinator?
     private var homeCoordinator: HomeCoordinator?
@@ -57,8 +66,7 @@ final class AppCoordinator: NSObject {
 
     private lazy var consumptionActions = ItemConsumptionActions(
         service: ItemConsumptionService(
-            itemRepository: itemRepository, eventRepository: eventRepository,
-            notificationService: notificationService, expiryPolicy: expiryPolicy
+            itemRepository: itemRepository, eventRepository: eventRepository, expiryPolicy: expiryPolicy
         ),
         toastPresenter: toastPresenter
     )
@@ -67,8 +75,8 @@ final class AppCoordinator: NSObject {
     /// what the user picked before, then the bundled catalog.
     private lazy var openingActions = ItemOpeningActions(
         service: ItemOpeningService(
-            itemRepository: itemRepository, notificationService: notificationService,
-            settingsStore: settingsStore, catalog: BundledProductImageService.loadBundledCatalog()
+            itemRepository: itemRepository, settingsStore: settingsStore,
+            catalog: BundledProductImageService.loadBundledCatalog()
         ),
         toastPresenter: toastPresenter
     )
@@ -86,10 +94,22 @@ final class AppCoordinator: NSObject {
         authService: AuthServiceProtocol = FirebaseAuthService(),
         notificationService: NotificationServiceProtocol = LocalNotificationService(),
         productImageService: ProductImageServiceProtocol = BundledProductImageService(),
-        settingsStore: SettingsStore
+        settingsStore: SettingsStore,
+        notificationResponses: NotificationResponseHandler? = nil
     ) {
         self.window = window
-        self.itemRepository = itemRepository
+        self.notificationResponses = notificationResponses
+        let reminderSync = ReminderSyncService(
+            itemRepository: itemRepository, notificationService: notificationService, settingsStore: settingsStore
+        )
+        reminderSync.onError = { error in
+            // Nothing for the user to do: the next sync tries again.
+            Self.logger.error("Reminder sync failed: \(error.localizedDescription, privacy: .public)")
+        }
+        self.reminderSync = reminderSync
+        self.itemRepository = ReminderSyncingItemRepository(wrapping: itemRepository) { [weak reminderSync] in
+            reminderSync?.requestSync()
+        }
         self.eventRepository = eventRepository
         self.authService = authService
         self.notificationService = notificationService
@@ -110,6 +130,7 @@ final class AppCoordinator: NSObject {
         // snapping to Home when a session does exist.
         applyAppearance(settingsStore.settings.appearance)
         observeSettings()
+        notificationResponses?.router = self
         window.rootViewController = launchPlaceholder()
         window.makeKeyAndVisible()
         Task {
@@ -126,6 +147,7 @@ final class AppCoordinator: NSObject {
             guard let stream = self?.settingsStore.changes() else { return }
             for await settings in stream {
                 self?.applyAppearance(settings.appearance)
+                self?.requestReminderSync()
             }
         }
     }
@@ -151,7 +173,21 @@ final class AppCoordinator: NSObject {
         return viewController
     }
 
+    /// The app came back to the foreground: days may have passed, so
+    /// reminders that fired are topped up and the plan is redone.
+    func sceneWillEnterForeground() {
+        requestReminderSync()
+    }
+
+    /// Only while signed in, so the permission prompt never shows over
+    /// Sign In.
+    private func requestReminderSync() {
+        guard isSignedIn else { return }
+        reminderSync.requestSync()
+    }
+
     private func showAuthFlow() {
+        isSignedIn = false
         toastPresenter.dismissCurrent(animated: false)
         homeCoordinator = nil
         itemsCoordinator = nil
@@ -177,12 +213,14 @@ final class AppCoordinator: NSObject {
 
     private func showSignedInInterface(for user: AuthUser, animated: Bool = true) {
         authCoordinator = nil
+        isSignedIn = true
+        requestReminderSync()
 
         let homeNavigationController = UINavigationController()
         let homeCoordinator = HomeCoordinator(
             navigationController: homeNavigationController, user: user,
             itemRepository: itemRepository, eventRepository: eventRepository,
-            settingsStore: settingsStore, notificationService: notificationService,
+            settingsStore: settingsStore,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )
@@ -197,7 +235,7 @@ final class AppCoordinator: NSObject {
         let itemsNavigationController = UINavigationController()
         let itemsCoordinator = ItemsCoordinator(
             navigationController: itemsNavigationController,
-            itemRepository: itemRepository, notificationService: notificationService,
+            itemRepository: itemRepository,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )
@@ -256,6 +294,8 @@ final class AppCoordinator: NSObject {
         self.tabBarController = tabBarController
 
         window.setRootViewController(tabBarController, animated: animated)
+        // A reminder tapped at launch (or during Sign In) opens now.
+        notificationResponses?.routerBecameReady()
     }
 
     /// Presents the Add Item modal over the current tab bar shell. Shared by
@@ -278,7 +318,7 @@ final class AppCoordinator: NSObject {
         guard let tabBarController else { return }
         let coordinator = AddItemCoordinator(
             presentingViewController: tabBarController,
-            itemRepository: itemRepository, notificationService: notificationService,
+            itemRepository: itemRepository,
             productImageService: productImageService,
             settings: settingsStore.settings
         ) { [weak self] item in
@@ -297,7 +337,7 @@ final class AppCoordinator: NSObject {
     private func showItemDetails(for item: Item) {
         guard let navigationController = tabBarController?.selectedViewController as? UINavigationController else { return }
         let detailsViewController = ItemDetailsViewController(
-            item: item, itemRepository: itemRepository, notificationService: notificationService,
+            item: item, itemRepository: itemRepository,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )
@@ -352,5 +392,51 @@ extension UIWindow {
         UIView.transition(with: self, duration: 0.3, options: .transitionCrossDissolve) {
             self.rootViewController = viewController
         }
+    }
+}
+
+// MARK: - Reminder taps
+
+extension AppCoordinator: ReminderRouting {
+
+    var isReadyForReminderRoutes: Bool {
+        isSignedIn && tabBarController != nil
+    }
+
+    func open(_ route: ReminderRoute) {
+        guard let tabBarController else { return }
+        // The tap is a deliberate "show me this", so it wins over a sheet
+        // (Add Item, an editor) left open when the app went to the background.
+        if tabBarController.presentedViewController != nil {
+            tabBarController.dismiss(animated: false)
+            addItemCoordinator = nil
+        }
+        switch route {
+        case .expiringSoon:
+            showItems(filter: .status(.expiringSoon))
+        case .item(let id):
+            Task { await openItem(id: id) }
+        }
+    }
+
+    /// Home tab, back to its root, then the item's Details: the same place
+    /// a tap on Home's row would land.
+    private func openItem(id: UUID) async {
+        let item: Item?
+        do {
+            item = try await itemRepository.item(id: id)
+        } catch {
+            Self.logger.error("Couldn't open reminder item: \(error.localizedDescription, privacy: .public)")
+            toastPresenter.show(message: "Couldn't open this item")
+            return
+        }
+        guard let item else {
+            // Used up or deleted after the reminder was scheduled.
+            toastPresenter.show(message: "This item was removed")
+            return
+        }
+        tabBarController?.selectedIndex = 0
+        (tabBarController?.selectedViewController as? UINavigationController)?.popToRootViewController(animated: false)
+        showItemDetails(for: item)
     }
 }

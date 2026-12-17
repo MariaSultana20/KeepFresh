@@ -27,15 +27,30 @@ final class ItemOpeningServiceTests: XCTestCase {
     private var settings: InMemorySettingsStore!
     private var service: ItemOpeningService!
 
+    /// Reminders follow writes through the same wrapper the app uses.
+    private var sync: ReminderSyncService!
+    private func syncedRepository(_ base: ItemRepository) async throws -> ItemRepository {
+        sync = ReminderSyncService(
+            itemRepository: base, notificationService: notifications, settingsStore: InMemorySettingsStore(),
+            now: { [unowned self] in self.clock }, debounce: .zero
+        )
+        try await sync.syncNow()
+        return ReminderSyncingItemRepository(wrapping: base) { [unowned self] in self.sync.requestSync() }
+    }
+
+    /// Pending reminder ids once the requested sync has run.
+    private func scheduledIDs() async -> Set<String> {
+        await sync.waitForPendingSync()
+        return notifications.scheduledIdentifiers
+    }
+
     private func setUp(with item: Item, catalog: [ProductCatalog.Entry] = []) async throws -> Item {
         items = FlakyItemRepository()
         notifications = InMemoryNotificationService()
         settings = InMemorySettingsStore()
-        var item = item
-        item.notificationIdentifiers = await notifications.reschedule(for: item)
         try await items.base.save(item)
         service = ItemOpeningService(
-            itemRepository: items, notificationService: notifications, settingsStore: settings,
+            itemRepository: try await syncedRepository(items), settingsStore: settings,
             catalog: ProductCatalog(entries: catalog), now: { [unowned self] in self.clock }
         )
         return item
@@ -73,22 +88,24 @@ final class ItemOpeningServiceTests: XCTestCase {
     func test_open_movesTheReminderToTheOpenedDate() async throws {
         let item = try await setUp(with: makeItem())
         let printedID = NotificationScheduling.identifier(for: item)
-        XCTAssertTrue(notifications.scheduledIdentifiers.contains(printedID))
+        let pending1 = await scheduledIDs()
+        XCTAssertTrue(pending1.contains(printedID))
 
         _ = try await service.open(item, days: 5, on: clock)
 
         let opened = try await stored(item)
         let openedID = NotificationScheduling.identifier(for: opened)
         XCTAssertNotEqual(openedID, printedID)
-        XCTAssertEqual(notifications.scheduledIdentifiers, [openedID])
-        XCTAssertEqual(opened.notificationIdentifiers, [openedID])
+        let pending2 = await scheduledIDs()
+        XCTAssertEqual(pending2, [openedID])
     }
 
     func test_open_whenPrintedDateComesFirst_keepsPrintedReminder() async throws {
-        let item = try await setUp(with: makeItem(expiresInDays: 2))
+        let item = try await setUp(with: makeItem(expiresInDays: 10))
         let printedID = NotificationScheduling.identifier(for: item)
         _ = try await service.open(item, days: 30, on: clock)
-        XCTAssertEqual(notifications.scheduledIdentifiers, [printedID])
+        let pending3 = await scheduledIDs()
+        XCTAssertEqual(pending3, [printedID])
     }
 
     func test_open_expiredItemIsAllowed() async throws {
@@ -125,7 +142,8 @@ final class ItemOpeningServiceTests: XCTestCase {
         } catch is TestError {}
         let unchanged = try await stored(item)
         XCTAssertFalse(unchanged.isOpened)
-        XCTAssertEqual(notifications.scheduledIdentifiers, [NotificationScheduling.identifier(for: item)])
+        let pending4 = await scheduledIDs()
+        XCTAssertEqual(pending4, [NotificationScheduling.identifier(for: item)])
         XCTAssertNil(settings.settings.openedDaysByNameKey[ItemNameKey.key(for: item.name)])
     }
 
@@ -139,7 +157,8 @@ final class ItemOpeningServiceTests: XCTestCase {
 
         let restored = try await stored(item)
         XCTAssertEqual(restored, item)
-        XCTAssertEqual(notifications.scheduledIdentifiers, [NotificationScheduling.identifier(for: item)])
+        let pending5 = await scheduledIDs()
+        XCTAssertEqual(pending5, [NotificationScheduling.identifier(for: item)])
     }
 
     func test_undo_afterLaterEdit_isRefused() async throws {
@@ -186,7 +205,8 @@ final class ItemOpeningServiceTests: XCTestCase {
         XCTAssertEqual(sealed.effectiveExpiryDate, item.expiryDate)
         let saved = try await stored(item)
         XCTAssertEqual(saved, sealed)
-        XCTAssertEqual(notifications.scheduledIdentifiers, [NotificationScheduling.identifier(for: item)])
+        let pending6 = await scheduledIDs()
+        XCTAssertEqual(pending6, [NotificationScheduling.identifier(for: item)])
     }
 }
 
@@ -200,16 +220,32 @@ final class ItemOpeningSplitTests: XCTestCase {
     private var notifications: InMemoryNotificationService!
     private var service: ItemOpeningService!
 
+    /// Reminders follow writes through the same wrapper the app uses.
+    private var sync: ReminderSyncService!
+    private func syncedRepository(_ base: ItemRepository) async throws -> ItemRepository {
+        sync = ReminderSyncService(
+            itemRepository: base, notificationService: notifications, settingsStore: InMemorySettingsStore(),
+            now: { [unowned self] in self.clock }, debounce: .zero
+        )
+        try await sync.syncNow()
+        return ReminderSyncingItemRepository(wrapping: base) { [unowned self] in self.sync.requestSync() }
+    }
+
+    /// Pending reminder ids once the requested sync has run.
+    private func scheduledIDs() async -> Set<String> {
+        await sync.waitForPendingSync()
+        return notifications.scheduledIdentifiers
+    }
+
     private func setUp(quantity: Double, unit: Item.Unit = .piece) async throws -> Item {
         items = InMemoryItemRepository(seedItems: [])
         notifications = InMemoryNotificationService()
-        var item = Item(name: "Yogurt", category: "Dairy", quantity: quantity, unit: unit,
+        let item = Item(name: "Yogurt", category: "Dairy", quantity: quantity, unit: unit,
                         expiryDate: clock.addingTimeInterval(20 * 86_400), reminderDaysBefore: 3,
                         createdAt: clock.addingTimeInterval(-86_400), updatedAt: clock.addingTimeInterval(-86_400))
-        item.notificationIdentifiers = await notifications.reschedule(for: item)
         try await items.save(item)
         service = ItemOpeningService(
-            itemRepository: items, notificationService: notifications,
+            itemRepository: try await syncedRepository(items),
             settingsStore: InMemorySettingsStore(), catalog: ProductCatalog(entries: []),
             now: { [unowned self] in self.clock }
         )
@@ -236,7 +272,8 @@ final class ItemOpeningSplitTests: XCTestCase {
         let pack = try await setUp(quantity: 6)
         let printedID = NotificationScheduling.identifier(for: pack)
         clock += 60
-        let receipt = try await service.open(pack, days: 3, on: clock, splitOne: true)
+        // 5 days, so the unit's reminder (3 days before) is still ahead.
+        let receipt = try await service.open(pack, days: 5, on: clock, splitOne: true)
 
         let all = try await items.fetchAll()
         XCTAssertEqual(all.count, 2)
@@ -246,11 +283,12 @@ final class ItemOpeningSplitTests: XCTestCase {
         XCTAssertFalse(rest.isOpened)
         XCTAssertEqual(rest.expiryDate, pack.expiryDate)
         XCTAssertEqual(opened.quantity, 1)
-        XCTAssertEqual(opened.openedShelfLifeDays, 3)
+        XCTAssertEqual(opened.openedShelfLifeDays, 5)
         XCTAssertEqual(opened.expiryDate, pack.expiryDate, "The printed date is kept on the unit too")
         XCTAssertEqual(opened.name, pack.name)
+        let pending7 = await scheduledIDs()
         XCTAssertEqual(
-            notifications.scheduledIdentifiers,
+            pending7,
             [printedID, NotificationScheduling.identifier(for: opened)]
         )
         XCTAssertEqual(receipt.confirmationMessage, "Opened 1 of 6 Yogurt")
@@ -274,7 +312,8 @@ final class ItemOpeningSplitTests: XCTestCase {
 
         let all = try await items.fetchAll()
         XCTAssertEqual(all, [pack])
-        XCTAssertEqual(notifications.scheduledIdentifiers, [NotificationScheduling.identifier(for: pack)])
+        let pending8 = await scheduledIDs()
+        XCTAssertEqual(pending8, [NotificationScheduling.identifier(for: pack)])
     }
 
     func test_undoSplit_afterOpenedUnitChanged_isRefused() async throws {

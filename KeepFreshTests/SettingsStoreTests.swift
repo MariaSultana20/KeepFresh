@@ -65,6 +65,21 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertEqual(settings.expiringSoonDays, 5)
     }
 
+    func test_reminderStyle_defaultsToPerItemAndRoundTrips() throws {
+        XCTAssertEqual(AppSettings().reminderStyle, .perItem)
+
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"expiringSoonDays": 5}"#.utf8))
+        XCTAssertEqual(old.reminderStyle, .perItem)
+
+        let unknown = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"reminderStyle": "weekly"}"#.utf8))
+        XCTAssertEqual(unknown.reminderStyle, .perItem)
+
+        var settings = AppSettings()
+        settings.reminderStyle = .dailySummary
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        XCTAssertEqual(decoded.reminderStyle, .dailySummary)
+    }
+
     func test_progressPeriod_defaultsToMonthAndRoundTrips() throws {
         XCTAssertEqual(AppSettings().progressPeriod, .month)
 

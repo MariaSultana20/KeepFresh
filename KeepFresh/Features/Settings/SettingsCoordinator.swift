@@ -120,7 +120,7 @@ final class SettingsCoordinator: NSObject {
             navigationController.pushViewController(
                 HistoryViewController(viewModel: HistoryViewModel(repository: eventRepository)), animated: true
             )
-        case .defaultReminder, .defaultUnit, .appearance, .expiringSoon:
+        case .defaultReminder, .defaultUnit, .appearance, .expiringSoon, .reminderStyle:
             showOptionList(for: row)
         case .version, .deleteAllItems, .reminderTime:
             // Version is read-only; Reminder Time is an inline picker; Delete

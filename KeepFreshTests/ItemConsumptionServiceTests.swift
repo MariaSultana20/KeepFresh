@@ -31,16 +31,32 @@ final class ItemConsumptionServiceTests: XCTestCase {
     private var notifications: InMemoryNotificationService!
     private var service: ItemConsumptionService!
 
+    /// Reminders follow writes through the same wrapper the app uses.
+    private var sync: ReminderSyncService!
+    private func syncedRepository(_ base: ItemRepository) async throws -> ItemRepository {
+        sync = ReminderSyncService(
+            itemRepository: base, notificationService: notifications, settingsStore: InMemorySettingsStore(),
+            now: { [unowned self] in self.clock }, debounce: .zero
+        )
+        try await sync.syncNow()
+        return ReminderSyncingItemRepository(wrapping: base) { [unowned self] in self.sync.requestSync() }
+    }
+
+    /// Pending reminder ids once the requested sync has run.
+    private func scheduledIDs() async -> Set<String> {
+        await sync.waitForPendingSync()
+        return notifications.scheduledIdentifiers
+    }
+
     private func setUp(with seed: [Item]) async {
         items = FlakyItemRepository(base: InMemoryItemRepository(seedItems: []))
         events = InMemoryItemEventRepository()
         notifications = InMemoryNotificationService()
-        for var item in seed {
-            item.notificationIdentifiers = await notifications.reschedule(for: item)
+        for item in seed {
             try? await items.base.save(item)
         }
         service = ItemConsumptionService(
-            itemRepository: items, eventRepository: events, notificationService: notifications,
+            itemRepository: try! await syncedRepository(items), eventRepository: events,
             now: { [unowned self] in self.clock }
         )
     }
@@ -58,13 +74,15 @@ final class ItemConsumptionServiceTests: XCTestCase {
     func test_consumeWhole_removesItemRecordsEventAndCancelsReminder() async throws {
         await setUp(with: [makeItem()])
         let item = try await items.fetchAll()[0]
-        XCTAssertFalse(notifications.scheduled.isEmpty, "precondition")
+        let pending1 = await scheduledIDs()
+        XCTAssertFalse(pending1.isEmpty, "precondition")
 
         let receipt = try await service.consume(item, kind: .used)
 
         let remaining = try await stored(item)
         XCTAssertNil(remaining)
-        XCTAssertTrue(notifications.scheduled.isEmpty)
+        let pending2 = await scheduledIDs()
+        XCTAssertTrue(pending2.isEmpty)
         let history = try await events.allEvents()
         XCTAssertEqual(history.count, 1)
         XCTAssertEqual(history.first?.kind, .used)
@@ -85,7 +103,8 @@ final class ItemConsumptionServiceTests: XCTestCase {
         let reduced = try await stored(item)
         XCTAssertEqual(reduced?.quantity, 4)
         XCTAssertEqual(reduced?.updatedAt, clock)
-        XCTAssertFalse(notifications.scheduled.isEmpty)
+        let pending3 = await scheduledIDs()
+        XCTAssertFalse(pending3.isEmpty)
         let history = try await events.allEvents()
         XCTAssertEqual(history.map(\.quantity), [2])
         XCTAssertEqual(history.map(\.kind), [.discarded])
@@ -148,7 +167,7 @@ final class ItemConsumptionServiceTests: XCTestCase {
         // The second item's history write fails.
         let failing = CountingFailEventRepository(base: events, failOnCall: 2)
         service = ItemConsumptionService(
-            itemRepository: items, eventRepository: failing, notificationService: notifications,
+            itemRepository: try await syncedRepository(items), eventRepository: failing,
             now: { [unowned self] in self.clock }
         )
 
@@ -161,7 +180,8 @@ final class ItemConsumptionServiceTests: XCTestCase {
         XCTAssertEqual(Set(remaining.map(\.name)), ["A", "B"])
         let history = try await events.allEvents()
         XCTAssertTrue(history.isEmpty)
-        XCTAssertEqual(notifications.scheduled.count, 2, "restored item gets its reminder back")
+        let pending4 = await scheduledIDs()
+        XCTAssertEqual(pending4.count, 2, "restored item gets its reminder back")
     }
 
     // MARK: Undo
@@ -169,14 +189,15 @@ final class ItemConsumptionServiceTests: XCTestCase {
     func test_undoWhole_restoresItemWithSameReminderAndRemovesEvent() async throws {
         await setUp(with: [makeItem()])
         let item = try await items.fetchAll()[0]
-        let reminderIDs = Set(item.notificationIdentifiers)
+        let reminderIDs: Set = [NotificationScheduling.identifier(for: item)]
         let receipt = try await service.consume(item, kind: .used)
 
         try await service.undo(receipt)
 
         let restored = try await stored(item)
         XCTAssertEqual(restored, item)
-        XCTAssertEqual(notifications.scheduledIdentifiers, reminderIDs)
+        let pending5 = await scheduledIDs()
+        XCTAssertEqual(pending5, reminderIDs)
         let history = try await events.allEvents()
         XCTAssertTrue(history.isEmpty)
     }
@@ -263,7 +284,8 @@ final class ItemConsumptionServiceTests: XCTestCase {
         } catch {
             XCTAssertTrue(error is TestError)
         }
-        XCTAssertFalse(notifications.scheduled.isEmpty)
+        let pending6 = await scheduledIDs()
+        XCTAssertFalse(pending6.isEmpty)
         let history = try await events.allEvents()
         XCTAssertTrue(history.isEmpty)
         let current = try await stored(item)
@@ -296,7 +318,8 @@ final class ItemConsumptionServiceTests: XCTestCase {
         } catch {}
         let current = try await stored(item)
         XCTAssertEqual(current, item)
-        XCTAssertFalse(notifications.scheduled.isEmpty)
+        let pending7 = await scheduledIDs()
+        XCTAssertFalse(pending7.isEmpty)
     }
 }
 

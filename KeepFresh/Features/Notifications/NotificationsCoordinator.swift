@@ -45,7 +45,7 @@ final class NotificationsCoordinator {
 
     private func showItemDetails(for item: Item) {
         let detailsViewController = ItemDetailsViewController(
-            item: item, itemRepository: itemRepository, notificationService: notificationService,
+            item: item, itemRepository: itemRepository,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )

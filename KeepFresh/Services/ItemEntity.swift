@@ -23,6 +23,10 @@ final class ItemEntity {
     var expiryDate: Date
     var note: String?
     var reminderDaysBefore: Int
+    /// Deprecated: reminder ids used to be stored per item. They are now
+    /// derived from a full plan on every sync (`ReminderPlanner`), so this
+    /// is always written empty and never read. Kept so existing stores open
+    /// without a schema migration.
     var notificationIdentifiers: [String]
     /// Product photo bytes, stored outside the main store file.
     /// `.externalStorage` writes larger blobs as separate files SwiftData
@@ -38,6 +42,8 @@ final class ItemEntity {
     var openedAt: Date?
     /// See `Item.openedShelfLifeDays`.
     var openedShelfLifeDays: Int?
+    /// See `Item.reminderSnoozedUntil`.
+    var reminderSnoozedUntil: Date?
     var createdAt: Date
     var updatedAt: Date
 
@@ -51,11 +57,12 @@ final class ItemEntity {
         expiryDate = item.expiryDate
         note = item.note
         reminderDaysBefore = item.reminderDaysBefore
-        notificationIdentifiers = item.notificationIdentifiers
+        notificationIdentifiers = []
         imageData = item.imageData
         hasUserPhoto = item.hasUserPhoto
         openedAt = item.openedAt
         openedShelfLifeDays = item.openedShelfLifeDays
+        reminderSnoozedUntil = item.reminderSnoozedUntil
         createdAt = item.createdAt
         updatedAt = item.updatedAt
     }
@@ -72,11 +79,12 @@ final class ItemEntity {
         expiryDate = item.expiryDate
         note = item.note
         reminderDaysBefore = item.reminderDaysBefore
-        notificationIdentifiers = item.notificationIdentifiers
+        notificationIdentifiers = []
         imageData = item.imageData
         hasUserPhoto = item.hasUserPhoto
         openedAt = item.openedAt
         openedShelfLifeDays = item.openedShelfLifeDays
+        reminderSnoozedUntil = item.reminderSnoozedUntil
         updatedAt = item.updatedAt
     }
 
@@ -91,11 +99,11 @@ final class ItemEntity {
             expiryDate: expiryDate,
             note: note,
             reminderDaysBefore: reminderDaysBefore,
-            notificationIdentifiers: notificationIdentifiers,
             imageData: imageData,
             hasUserPhoto: hasUserPhoto ?? false,
             openedAt: openedAt,
             openedShelfLifeDays: openedShelfLifeDays,
+            reminderSnoozedUntil: reminderSnoozedUntil,
             createdAt: createdAt,
             updatedAt: updatedAt
         )

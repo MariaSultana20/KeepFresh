@@ -1,6 +1,7 @@
 import FirebaseCore
 import SwiftData
 import UIKit
+import UserNotifications
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -21,6 +22,17 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         }
     }()
 
+    /// The notification center's delegate. Owned here (not by a scene) so it
+    /// exists before launch finishes: iOS delivers the tap that launched the
+    /// app to whatever delegate is set by then. `SceneDelegate` hands it to
+    /// `AppCoordinator`, which routes the taps.
+    let notificationResponseHandler = NotificationResponseHandler()
+
+    /// The one settings store, shared with `SceneDelegate`, so reminder
+    /// actions run in the background read the same reminder time the UI
+    /// just changed.
+    lazy var settingsStore = UserDefaultsSettingsStore()
+
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -36,7 +48,35 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // method returns, so "configure before first use" is satisfied by
         // ordering alone; no extra guard needed at the call site.
         FirebaseApp.configure()
+
+        let center = UNUserNotificationCenter.current()
+        center.setNotificationCategories(NotificationResponseHandler.categories)
+        notificationResponseHandler.actionPerformer = makeReminderActions()
+        center.delegate = notificationResponseHandler
         return true
+    }
+
+    /// Used It / Remind Tomorrow run in the background, possibly with no
+    /// scene connected, so they get their own services here rather than
+    /// borrowing `AppCoordinator`'s. Same SwiftData context and settings,
+    /// so both sides see the same data.
+    private func makeReminderActions() -> ReminderActionPerforming {
+        let context = modelContainer.mainContext
+        let itemRepository = SwiftDataItemRepository(modelContext: context)
+        let settingsStore = settingsStore
+        let notifications = LocalNotificationService()
+        return ReminderActionService(
+            itemRepository: itemRepository,
+            consumption: ItemConsumptionService(
+                itemRepository: itemRepository,
+                eventRepository: SwiftDataItemEventRepository(modelContext: context),
+                expiryPolicy: { [settingsStore] in settingsStore.settings.expiryPolicy }
+            ),
+            reminderSync: ReminderSyncService(
+                itemRepository: itemRepository, notificationService: notifications, settingsStore: settingsStore
+            ),
+            settingsStore: settingsStore
+        )
     }
 
     // MARK: UISceneSession Lifecycle

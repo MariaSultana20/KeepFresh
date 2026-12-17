@@ -87,7 +87,6 @@ final class ItemsViewController: UIViewController {
     var onItemSelected: ((Item) -> Void)?
 
     private let itemRepository: ItemRepository
-    private let notificationService: NotificationServiceProtocol
     private let expiryPolicy: ExpiryPolicyProvider
     /// Read once per render so every row and the status filter agree.
     private var currentPolicy = ExpiryPolicy.default
@@ -285,13 +284,11 @@ final class ItemsViewController: UIViewController {
 
     init(
         itemRepository: ItemRepository,
-        notificationService: NotificationServiceProtocol,
         consumptionActions: ItemConsumptionActions? = nil,
         expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
         self.consumptionActions = consumptionActions
         self.itemRepository = itemRepository
-        self.notificationService = notificationService
         self.expiryPolicy = expiryPolicy
         super.init(nibName: nil, bundle: nil)
     }
@@ -597,13 +594,10 @@ final class ItemsViewController: UIViewController {
     }
 
     private func deleteItem(id: Item.ID, completion: @escaping (Bool) -> Void) {
-        guard let item = itemsByID[id] else { completion(false); return }
+        guard itemsByID[id] != nil else { completion(false); return }
         Task { @MainActor in
             do {
                 try await itemRepository.delete(id: id)
-                // Cancel reminders only once the delete succeeds — a failed
-                // delete should keep its working reminder.
-                notificationService.cancel(identifiers: item.notificationIdentifiers)
                 feedbackGenerator.notificationOccurred(.success)
                 allItems.removeAll { $0.id == id }
                 completion(true)
@@ -924,17 +918,15 @@ final class ItemsViewController: UIViewController {
         }
     }
 
-    /// Deletes each selected item through the same path the swipe-to-delete
-    /// uses — repository delete, then cancel that item's reminders only after
-    /// it succeeds, so a failed delete keeps its working notifications. One
-    /// failure surfaces an error but doesn't abandon the rest.
+    /// Deletes each selected item through the same repository delete the
+    /// swipe uses (reminders follow through the sync). One failure surfaces
+    /// an error but doesn't abandon the rest.
     private func performBatchDelete(_ items: [Item]) {
         Task { @MainActor in
             var caughtError: Error?
             for item in items {
                 do {
                     try await itemRepository.delete(id: item.id)
-                    notificationService.cancel(identifiers: item.notificationIdentifiers)
                     allItems.removeAll { $0.id == item.id }
                 } catch {
                     caughtError = error

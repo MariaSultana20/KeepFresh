@@ -17,7 +17,6 @@ final class AddItemCoordinator {
 
     private weak var presentingViewController: UIViewController?
     private let itemRepository: ItemRepository
-    private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     private let existingItem: Item?
     private let prefill: ItemPrefill?
@@ -46,7 +45,6 @@ final class AddItemCoordinator {
     init(
         presentingViewController: UIViewController,
         itemRepository: ItemRepository,
-        notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
         existingItem: Item? = nil,
         prefill: ItemPrefill? = nil,
@@ -56,7 +54,6 @@ final class AddItemCoordinator {
         self.settings = settings
         self.presentingViewController = presentingViewController
         self.itemRepository = itemRepository
-        self.notificationService = notificationService
         self.productImageService = productImageService
         self.existingItem = existingItem
         self.prefill = prefill
@@ -65,7 +62,7 @@ final class AddItemCoordinator {
 
     func start() {
         let viewModel = ItemEditorViewModel(
-            itemRepository: itemRepository, notificationService: notificationService,
+            itemRepository: itemRepository,
             productImageService: productImageService, existingItem: existingItem,
             prefill: prefill, settings: settings
         )

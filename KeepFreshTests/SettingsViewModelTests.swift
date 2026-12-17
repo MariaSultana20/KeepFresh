@@ -102,7 +102,7 @@ final class SettingsViewModelTests: XCTestCase {
         let items = [makeItem("Milk"), makeItem("Yogurt")]
         let repository = InMemoryItemRepository(seedItems: items)
         let notifications = InMemoryNotificationService()
-        for item in items { _ = await notifications.reschedule(for: item) }
+        notifications.preload(items)
         let viewModel = makeViewModel(repository: repository, notifications: notifications)
 
         let deleted = try await viewModel.deleteAllItems()
@@ -175,7 +175,14 @@ final class SettingsViewModelTests: XCTestCase {
         await viewModel.waitForReminderResync()
 
         XCTAssertEqual(store.settings.reminderTime, ReminderTime(hour: 18, minute: 15))
-        XCTAssertEqual(notifications.rescheduleCallCount, 2)
+        XCTAssertEqual(notifications.syncCallCount, 1, "One sync plans every item")
+        let pending = await notifications.pendingReminders()
+        XCTAssertEqual(pending.count, 2)
+        for reminder in pending {
+            let time = Calendar.current.dateComponents([.hour, .minute], from: reminder.fireDate)
+            XCTAssertEqual(time.hour, 18)
+            XCTAssertEqual(time.minute, 15)
+        }
         XCTAssertFalse(viewModel.isResyncingReminders)
     }
 
@@ -186,7 +193,7 @@ final class SettingsViewModelTests: XCTestCase {
         viewModel.setReminderTime(hour: 9, minute: 0)
         await viewModel.waitForReminderResync()
 
-        XCTAssertEqual(notifications.rescheduleCallCount, 0)
+        XCTAssertEqual(notifications.syncCallCount, 0)
         XCTAssertFalse(viewModel.isResyncingReminders)
     }
 
@@ -242,6 +249,26 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(store.settings.appearance, .dark)
         let row = viewModel.sections.flatMap(\.rows).first { $0.id == .appearance }
         XCTAssertEqual(row?.value, "Dark")
+    }
+
+    // MARK: Reminder style
+
+    func test_selectOption_savesReminderStyle_andFooterFollowsIt() {
+        let store = InMemorySettingsStore()
+        let viewModel = makeViewModel(store: store)
+        let list = viewModel.optionList(for: .reminderStyle)
+        XCTAssertEqual(list?.options, ["Per Item", "Daily Summary"])
+        XCTAssertEqual(list?.selectedIndex, 0)
+        XCTAssertEqual(list?.footer, "One notification for each item, on its own reminder day.")
+
+        viewModel.selectOption(at: 1, for: .reminderStyle)
+
+        XCTAssertEqual(store.settings.reminderStyle, .dailySummary)
+        XCTAssertEqual(viewModel.optionList(for: .reminderStyle)?.footer,
+                       "One notification a day, listing every item whose reminder falls on that day.")
+        let row = viewModel.sections.flatMap(\.rows).first { $0.id == .reminderStyle }
+        XCTAssertEqual(row?.value, "Daily Summary")
+        XCTAssertEqual(row?.kind, .navigation)
     }
 
     // MARK: Expiring Soon window

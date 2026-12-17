@@ -44,7 +44,6 @@ struct Item: Identifiable, Equatable, Codable {
     var expiryDate: Date
     var note: String?
     var reminderDaysBefore: Int
-    var notificationIdentifiers: [String]
     /// Optional product picture bytes (PNG), resolved from the item's name
     /// against the bundled product catalog when the item is saved (see
     /// `BundledProductImageService`). Nil when the name matches no catalog
@@ -63,6 +62,9 @@ struct Item: Identifiable, Equatable, Codable {
     /// How many days the item keeps once opened ("use within 5 days of
     /// opening"). Only meaningful together with `openedAt`.
     var openedShelfLifeDays: Int?
+    /// Set by a reminder's "Remind Tomorrow" action: remind again at this
+    /// moment. Ignored once it has passed.
+    var reminderSnoozedUntil: Date?
     var createdAt: Date
     var updatedAt: Date
 
@@ -76,11 +78,11 @@ struct Item: Identifiable, Equatable, Codable {
         expiryDate: Date,
         note: String? = nil,
         reminderDaysBefore: Int = 7,
-        notificationIdentifiers: [String] = [],
         imageData: Data? = nil,
         hasUserPhoto: Bool = false,
         openedAt: Date? = nil,
         openedShelfLifeDays: Int? = nil,
+        reminderSnoozedUntil: Date? = nil,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -93,11 +95,11 @@ struct Item: Identifiable, Equatable, Codable {
         self.expiryDate = expiryDate
         self.note = note
         self.reminderDaysBefore = reminderDaysBefore
-        self.notificationIdentifiers = notificationIdentifiers
         self.imageData = imageData
         self.hasUserPhoto = hasUserPhoto
         self.openedAt = openedAt
         self.openedShelfLifeDays = openedShelfLifeDays
+        self.reminderSnoozedUntil = reminderSnoozedUntil
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }

@@ -12,7 +12,7 @@ final class SettingsViewModel {
 
     enum RowID: Hashable {
         case account
-        case notifications, reminderTime
+        case notifications, reminderTime, reminderStyle
         case defaultReminder, defaultUnit
         case appearance, expiringSoon
         case history, deleteAllItems
@@ -59,7 +59,7 @@ final class SettingsViewModel {
     private let settingsStore: SettingsStore
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
-    private let reminderResync: ReminderResyncService
+    private let reminderSync: ReminderSyncService
     private let permissionProvider: NotificationPermissionProvider
     private var resyncTask: Task<Void, Never>?
     private let config: AppConfig
@@ -71,14 +71,15 @@ final class SettingsViewModel {
         settingsStore: SettingsStore,
         itemRepository: ItemRepository,
         notificationService: NotificationServiceProtocol,
-        reminderResync: ReminderResyncService? = nil,
+        reminderSync: ReminderSyncService? = nil,
         permissionProvider: NotificationPermissionProvider,
         config: AppConfig = .current,
         infoDictionary: [String: Any] = Bundle.main.infoDictionary ?? [:]
     ) {
         self.permissionProvider = permissionProvider
-        self.reminderResync = reminderResync
-            ?? ReminderResyncService(itemRepository: itemRepository, notificationService: notificationService)
+        self.reminderSync = reminderSync ?? ReminderSyncService(
+            itemRepository: itemRepository, notificationService: notificationService, settingsStore: settingsStore
+        )
         self.settingsStore = settingsStore
         self.itemRepository = itemRepository
         self.notificationService = notificationService
@@ -116,7 +117,8 @@ final class SettingsViewModel {
     private var remindersSection: Section {
         let footer = permissionStatus == .off
             ? "Notifications are off, so you won't get reminders. Tap Notifications to turn them on in the Settings app."
-            : "Reminders arrive at this time on their reminder day."
+            : "Reminders arrive at this time on their reminder day. "
+                + "Only the next \(ReminderPlanner.maxRegularReminders) reminders are scheduled; more are added as days pass."
         return Section(
             id: .reminders,
             header: "Reminders",
@@ -125,6 +127,8 @@ final class SettingsViewModel {
                 Row(id: .notifications, title: "Notifications", value: permissionText, kind: .navigation),
                 Row(id: .reminderTime, title: "Reminder Time",
                     value: isResyncingReminders ? "Updating…" : nil, kind: .time),
+                Row(id: .reminderStyle, title: "Reminder Style",
+                    value: Self.reminderStyleTitle(settingsStore.settings.reminderStyle), kind: .navigation),
             ]
         )
     }
@@ -229,9 +233,9 @@ final class SettingsViewModel {
         didSet { if oldValue != isResyncingReminders { onStateChange?() } }
     }
 
-    /// Saves the new time, then moves every pending reminder to it. Spinning
-    /// the picker fires many changes; each one cancels the previous resync
-    /// so only the last time wins.
+    /// Saves the new time, then re-plans every reminder for it. Spinning
+    /// the picker fires many changes; each one cancels the previous resync,
+    /// and each sync plans from the current setting, so the last time wins.
     func setReminderTime(hour: Int, minute: Int) {
         let time = ReminderTime(hour: hour, minute: minute)
         guard time != reminderTime else { return }
@@ -242,7 +246,7 @@ final class SettingsViewModel {
         resyncTask = Task { [weak self] in
             guard let self else { return }
             do {
-                try await reminderResync.resyncAll()
+                try await reminderSync.syncNow()
             } catch {
                 onError?("Couldn't Update Reminders", error.localizedDescription)
             }
@@ -294,6 +298,14 @@ final class SettingsViewModel {
                 options: options.map(Self.daysTitle),
                 selectedIndex: options.firstIndex(of: settings.expiringSoonDays)
             )
+        case .reminderStyle:
+            let options = AppSettings.ReminderStyle.allCases
+            return OptionList(
+                title: "Reminder Style",
+                footer: Self.reminderStyleFooter(settings.reminderStyle),
+                options: options.map(Self.reminderStyleTitle),
+                selectedIndex: options.firstIndex(of: settings.reminderStyle)
+            )
         case .appearance:
             let options = AppSettings.Appearance.allCases
             return OptionList(
@@ -322,6 +334,10 @@ final class SettingsViewModel {
             let options = AppSettings.expiringSoonOptions
             guard options.indices.contains(index) else { return }
             settingsStore.update { $0.expiringSoonDays = options[index] }
+        case .reminderStyle:
+            let options = AppSettings.ReminderStyle.allCases
+            guard options.indices.contains(index) else { return }
+            settingsStore.update { $0.reminderStyle = options[index] }
         case .appearance:
             let options = AppSettings.Appearance.allCases
             guard options.indices.contains(index) else { return }
@@ -341,6 +357,23 @@ final class SettingsViewModel {
 
     static func daysTitle(_ days: Int) -> String {
         days == 1 ? "1 Day" : "\(days) Days"
+    }
+
+    static func reminderStyleTitle(_ style: AppSettings.ReminderStyle) -> String {
+        switch style {
+        case .perItem: "Per Item"
+        case .dailySummary: "Daily Summary"
+        }
+    }
+
+    /// Explains the selected style (the list refreshes on each pick).
+    static func reminderStyleFooter(_ style: AppSettings.ReminderStyle) -> String {
+        switch style {
+        case .perItem:
+            "One notification for each item, on its own reminder day."
+        case .dailySummary:
+            "One notification a day, listing every item whose reminder falls on that day."
+        }
     }
 
     static func appearanceTitle(_ appearance: AppSettings.Appearance) -> String {

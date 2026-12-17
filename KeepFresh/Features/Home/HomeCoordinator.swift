@@ -18,7 +18,6 @@ final class HomeCoordinator {
     private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
     private let settingsStore: SettingsStore
-    private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     private let expiryPolicy: ExpiryPolicyProvider
     private let consumptionActions: ItemConsumptionActions
@@ -29,7 +28,6 @@ final class HomeCoordinator {
         navigationController: UINavigationController, user: AuthUser,
         itemRepository: ItemRepository, eventRepository: ItemEventRepository,
         settingsStore: SettingsStore,
-        notificationService: NotificationServiceProtocol,
         productImageService: ProductImageServiceProtocol,
         consumptionActions: ItemConsumptionActions,
         openingActions: ItemOpeningActions? = nil,
@@ -42,7 +40,6 @@ final class HomeCoordinator {
         self.itemRepository = itemRepository
         self.eventRepository = eventRepository
         self.settingsStore = settingsStore
-        self.notificationService = notificationService
         self.productImageService = productImageService
         self._initialUser = user
     }
@@ -97,7 +94,7 @@ final class HomeCoordinator {
 
     private func showItemDetails(for item: Item) {
         let detailsViewController = ItemDetailsViewController(
-            item: item, itemRepository: itemRepository, notificationService: notificationService,
+            item: item, itemRepository: itemRepository,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )
