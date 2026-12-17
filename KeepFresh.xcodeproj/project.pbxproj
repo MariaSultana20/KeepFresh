@@ -170,6 +170,8 @@
 		AF74A51D9BA9B756491D247A /* CSVExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0726185EDAE6DE1549ADD5C1 /* CSVExporter.swift */; };
 		EDFDBBD5AF51A0F90753E103 /* CSVExporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F831C57C16302D64C561C877 /* CSVExporterTests.swift */; };
 		0DFE898EDC04309D8439D75A /* DataExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2F8580D3DEEC9EA19BB7564 /* DataExportService.swift */; };
+		801AA8CC604890240F1D5698 /* BackupCoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEDE39F10E37998601E218AA /* BackupCoder.swift */; };
+		14EF2A0BEA630A327E3371B7 /* BackupCoderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34439B03AA6EFE757552E5F0 /* BackupCoderTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -352,6 +354,8 @@
 		0726185EDAE6DE1549ADD5C1 /* CSVExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVExporter.swift; sourceTree = "<group>"; };
 		F831C57C16302D64C561C877 /* CSVExporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVExporterTests.swift; sourceTree = "<group>"; };
 		D2F8580D3DEEC9EA19BB7564 /* DataExportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataExportService.swift; sourceTree = "<group>"; };
+		AEDE39F10E37998601E218AA /* BackupCoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupCoder.swift; sourceTree = "<group>"; };
+		34439B03AA6EFE757552E5F0 /* BackupCoderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupCoderTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -658,6 +662,7 @@
 				10B0D269EC0224F1DBC62A34 /* ShoppingListViewModelTests.swift */,
 				F28F854C09D2734E1FC78F00 /* ShoppingRestockFlowTests.swift */,
 				F831C57C16302D64C561C877 /* CSVExporterTests.swift */,
+				34439B03AA6EFE757552E5F0 /* BackupCoderTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -762,6 +767,7 @@
 			children = (
 				0726185EDAE6DE1549ADD5C1 /* CSVExporter.swift */,
 				D2F8580D3DEEC9EA19BB7564 /* DataExportService.swift */,
+				AEDE39F10E37998601E218AA /* BackupCoder.swift */,
 			);
 			path = Backup;
 			sourceTree = "<group>";
@@ -909,6 +915,7 @@
 				32F520021B028DE27ACE44B9 /* ShoppingListViewModelTests.swift in Sources */,
 				BC7B8E5ACEA6C0D9BDB95A0F /* ShoppingRestockFlowTests.swift in Sources */,
 				EDFDBBD5AF51A0F90753E103 /* CSVExporterTests.swift in Sources */,
+				14EF2A0BEA630A327E3371B7 /* BackupCoderTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1035,6 +1042,7 @@
 				AB79209CE8EC4DB3D8CDB9D7 /* ShoppingRestockFlow.swift in Sources */,
 				AF74A51D9BA9B756491D247A /* CSVExporter.swift in Sources */,
 				0DFE898EDC04309D8439D75A /* DataExportService.swift in Sources */,
+				801AA8CC604890240F1D5698 /* BackupCoder.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
