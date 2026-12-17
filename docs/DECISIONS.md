@@ -4,7 +4,7 @@ These override the original blueprint (which assumed Google+Facebook auth and Fi
 
 1. **UI**: UIKit, programmatic, MVVM-C. No storyboards/XIBs. SwiftUI only for the stats on Home and the Insights screen (Swift Charts), hosted in UIKit, so all chart code lives in one framework.
 2. **Auth**: Sign in with Apple + Google + email/password via Firebase Auth. Facebook dropped (App Store guideline 4.8 requires an Apple option alongside other social logins; avoids Facebook review).
-3. **Tabs**: Home, Items, Add Item, Notifications, Settings. Settings holds the account card (pushes the Account screen: name, email, Sign Out, Delete Account), reminder and item defaults, appearance, Delete All Items and About. Preferences live in a `SettingsStore` (UserDefaults) and are reset when the account is deleted.
+3. **Tabs**: Home, Items, Add Item, Shopping, Settings (Shopping replaced Notifications in Dec 2026; the scheduled-reminders list is now Settings › Reminders › Upcoming Reminders). Settings holds the account card (pushes the Account screen: name, email, Sign Out, Delete Account), reminder and item defaults, appearance, Delete All Items and About. Preferences live in a `SettingsStore` (UserDefaults) and are reset when the account is deleted.
 4. **Backend v1**: local-only SwiftData; Firebase for Auth only. No Firestore/Storage until a real multi-device need exists. Repository protocol keeps that swap isolated.
 5. **Item model** includes `quantity`, `unit` (closed picker set, not free text), `purchaseDate`.
 6. **Filter & Sort**: nav-bar `UIMenu` on Items (category filter + sort), not a dedicated screen — still open to revisit.
@@ -15,4 +15,4 @@ These override the original blueprint (which assumed Google+Facebook auth and Fi
 
 ## Still open (ask the user before building)
 - iPhone-only (current)
-- Is the Notifications tab's "currently scheduled" view enough for v1, or build a persisted read/unread history log?
+- Is Settings › Upcoming Reminders' "currently scheduled" view enough for v1, or build a persisted read/unread history log?

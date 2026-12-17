@@ -26,13 +26,21 @@ final class ToastPresenter {
     }
 
     func show(message: String, actionTitle: String? = nil, action: (() -> Void)? = nil) {
+        let actions = actionTitle.map { [ToastAction(title: $0, handler: action ?? {})] } ?? []
+        show(message: message, actions: actions)
+    }
+
+    /// Up to two buttons read best; the main one goes first.
+    func show(message: String, actions: [ToastAction]) {
         guard let hostView else { return }
         dismissCurrent(animated: false)
 
-        let toast = ToastView(message: message, actionTitle: actionTitle) { [weak self] in
-            self?.dismissCurrent(animated: true)
-            action?()
-        }
+        let toast = ToastView(message: message, actions: actions.map { action in
+            ToastAction(title: action.title) { [weak self] in
+                self?.dismissCurrent(animated: true)
+                action.handler()
+            }
+        })
         toast.onAccessibilityFocusChange = { [weak self, weak toast] focused in
             guard let self, let toast, toast === self.currentToast else { return }
             self.isFocused = focused
@@ -68,7 +76,10 @@ final class ToastPresenter {
 
         // Queued, so the announcement isn't cut off by a screen change
         // (popping Details) that happens at the same moment.
-        let spoken = actionTitle == nil ? message : "\(message). \(actionTitle!) available."
+        let titles = actions.map(\.title)
+        let spoken = titles.isEmpty
+            ? message
+            : "\(message). \(ListFormatter.localizedString(byJoining: titles)) available."
         UIAccessibility.post(
             notification: .announcement,
             argument: NSAttributedString(string: spoken, attributes: [.accessibilitySpeechQueueAnnouncement: true])

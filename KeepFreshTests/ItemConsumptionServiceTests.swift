@@ -249,6 +249,27 @@ final class ItemConsumptionServiceTests: XCTestCase {
         }
     }
 
+    // MARK: Shopping list offer
+
+    func test_itemToRestock_onlyForLastBatchUsedUp() {
+        let milk = makeItem("Milk")
+        let otherMilk = makeItem("milk ")
+        let bread = makeItem("Bread")
+        func receipt(_ kind: ItemEvent.Kind, removed: Bool, _ items: [Item] = [milk]) -> ConsumptionReceipt {
+            ConsumptionReceipt(kind: kind, entries: items.map {
+                .init(original: $0, amount: 1, eventID: UUID(), resultingUpdatedAt: removed ? nil : clock)
+            })
+        }
+
+        XCTAssertEqual(receipt(.used, removed: true).itemToRestock(remaining: [bread]), milk)
+        // Another batch of the same product is still in stock.
+        XCTAssertNil(receipt(.used, removed: true).itemToRestock(remaining: [otherMilk]))
+        // Some left, thrown away, or several items at once: no offer.
+        XCTAssertNil(receipt(.used, removed: false).itemToRestock(remaining: []))
+        XCTAssertNil(receipt(.discarded, removed: true).itemToRestock(remaining: []))
+        XCTAssertNil(receipt(.used, removed: true, [milk, bread]).itemToRestock(remaining: []))
+    }
+
     // MARK: Messages
 
     func test_confirmationMessage() async throws {

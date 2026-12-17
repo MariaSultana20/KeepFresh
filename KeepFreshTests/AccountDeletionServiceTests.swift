@@ -57,6 +57,17 @@ final class AccountDeletionServiceTests: XCTestCase {
         XCTAssertTrue(remaining.isEmpty)
     }
 
+    func test_deleteAccount_wipesShoppingList() async throws {
+        let list = InMemoryShoppingListRepository(seedItems: [ShoppingListItem(name: "Milk")])
+        let service = AccountDeletionService(
+            authService: MockAuthService(), itemRepository: InMemoryItemRepository(seedItems: []),
+            notificationService: InMemoryNotificationService(), shoppingListRepository: list
+        )
+        try await service.deleteAccount()
+        let remaining = try await list.allItems()
+        XCTAssertTrue(remaining.isEmpty)
+    }
+
     func test_deleteAccount_whenProviderRefuses_keepsSettings() async {
         let store = InMemorySettingsStore()
         store.update { $0.expiringSoonDays = 3 }

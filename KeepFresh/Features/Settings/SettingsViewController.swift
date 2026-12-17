@@ -243,6 +243,9 @@ extension SettingsViewController: UITableViewDataSource {
         case .link:
             content.textProperties.color = AppTheme.Color.primary
             cell.accessibilityTraits = .link
+        case .action:
+            content.textProperties.color = AppTheme.Color.primary
+            cell.accessibilityTraits = .button
         case .info:
             cell.selectionStyle = .none
         case .destructive:

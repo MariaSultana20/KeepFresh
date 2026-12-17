@@ -6,7 +6,7 @@ import UIKit
 /// `window.rootViewController` directly.
 ///
 /// Signed in, the app shell is the five-tab `UITabBarController` from the
-/// design spec: Home, Items, Add Item, Notifications, Settings. Add Item has
+/// design spec: Home, Items, Add Item, Shopping, Settings. Add Item has
 /// no screen of its own — `UITabBarControllerDelegate` intercepts its
 /// selection below and presents `AddItemCoordinator` modally instead,
 /// returning to whichever tab was active before (App Store/Music's "+" tab
@@ -21,6 +21,8 @@ final class AppCoordinator: NSObject {
     private let authService: AuthServiceProtocol
     private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
+    private let shoppingListRepository: ShoppingListRepository
+    private let shoppingListService: ShoppingListService
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     private let settingsStore: SettingsStore
@@ -36,7 +38,7 @@ final class AppCoordinator: NSObject {
     private var authCoordinator: AuthCoordinator?
     private var homeCoordinator: HomeCoordinator?
     private var itemsCoordinator: ItemsCoordinator?
-    private var notificationsCoordinator: NotificationsCoordinator?
+    private var shoppingCoordinator: ShoppingCoordinator?
     private var settingsCoordinator: SettingsCoordinator?
     /// Retained only while the Add Item modal is on screen — released via
     /// `onFinished` once it dismisses. Without this the coordinator
@@ -68,7 +70,9 @@ final class AppCoordinator: NSObject {
         service: ItemConsumptionService(
             itemRepository: itemRepository, eventRepository: eventRepository, expiryPolicy: expiryPolicy
         ),
-        toastPresenter: toastPresenter
+        toastPresenter: toastPresenter,
+        shoppingList: shoppingListService,
+        stock: itemRepository
     )
 
     /// Mark as Opened / Undo Opened on Item Details. Suggestions come from
@@ -91,6 +95,7 @@ final class AppCoordinator: NSObject {
         window: UIWindow,
         itemRepository: ItemRepository,
         eventRepository: ItemEventRepository,
+        shoppingListRepository: ShoppingListRepository,
         authService: AuthServiceProtocol = FirebaseAuthService(),
         notificationService: NotificationServiceProtocol = LocalNotificationService(),
         productImageService: ProductImageServiceProtocol = BundledProductImageService(),
@@ -111,6 +116,8 @@ final class AppCoordinator: NSObject {
             reminderSync?.requestSync()
         }
         self.eventRepository = eventRepository
+        self.shoppingListRepository = shoppingListRepository
+        self.shoppingListService = ShoppingListService(repository: shoppingListRepository)
         self.authService = authService
         self.notificationService = notificationService
         self.productImageService = productImageService
@@ -191,7 +198,7 @@ final class AppCoordinator: NSObject {
         toastPresenter.dismissCurrent(animated: false)
         homeCoordinator = nil
         itemsCoordinator = nil
-        notificationsCoordinator = nil
+        shoppingCoordinator = nil
         settingsCoordinator = nil
         tabBarController = nil
 
@@ -209,6 +216,21 @@ final class AppCoordinator: NSObject {
         coordinator.start()
 
         window.rootViewController = navigationController
+    }
+
+    /// A backup opened from Files, Mail or AirDrop, waiting for sign-in.
+    private var pendingBackupURL: URL?
+
+    /// Shows the import preview for a backup file opened from another app,
+    /// on the Settings tab. Before sign-in it waits; the file stays where
+    /// iOS copied it until then.
+    func openBackup(at url: URL) {
+        guard isSignedIn, let tabBarController, let settingsCoordinator else {
+            pendingBackupURL = url
+            return
+        }
+        tabBarController.selectedIndex = 4
+        settingsCoordinator.importBackup(from: url)
     }
 
     private func showSignedInInterface(for user: AuthUser, animated: Bool = true) {
@@ -247,15 +269,14 @@ final class AppCoordinator: NSObject {
             title: "Add Item", image: UIImage(systemName: "plus.circle.fill"), tag: 2
         )
 
-        let notificationsNavigationController = UINavigationController()
-        let notificationsCoordinator = NotificationsCoordinator(
-            navigationController: notificationsNavigationController,
-            itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService, consumptionActions: consumptionActions,
-            openingActions: openingActions, expiryPolicy: expiryPolicy
+        let shoppingNavigationController = UINavigationController()
+        let shoppingCoordinator = ShoppingCoordinator(
+            navigationController: shoppingNavigationController, service: shoppingListService,
+            itemRepository: itemRepository, productImageService: productImageService,
+            settingsStore: settingsStore, toastPresenter: toastPresenter
         )
-        notificationsCoordinator.start()
-        self.notificationsCoordinator = notificationsCoordinator
+        shoppingCoordinator.start()
+        self.shoppingCoordinator = shoppingCoordinator
 
         let settingsNavigationController = UINavigationController()
         let settingsCoordinator = SettingsCoordinator(
@@ -265,8 +286,14 @@ final class AppCoordinator: NSObject {
             itemRepository: itemRepository,
             eventRepository: eventRepository,
             notificationService: notificationService,
-            settingsStore: settingsStore
+            settingsStore: settingsStore,
+            shoppingListRepository: shoppingListRepository,
+            productImageService: productImageService,
+            toastPresenter: toastPresenter
         )
+        settingsCoordinator.onDataImported = { [weak self] in
+            self?.requestReminderSync()
+        }
         settingsCoordinator.onSignOut = { [weak self] in
             self?.signOut()
         }
@@ -275,6 +302,7 @@ final class AppCoordinator: NSObject {
             // sign-in without another signOut() round trip.
             self?.showAuthFlow()
         }
+        settingsCoordinator.makeItemDetails = { [weak self] item in self?.makeItemDetails(for: item) }
         settingsCoordinator.onUserUpdated = { [weak self] updatedUser in
             self?.homeCoordinator?.update(user: updatedUser)
         }
@@ -286,7 +314,7 @@ final class AppCoordinator: NSObject {
             homeNavigationController,
             itemsNavigationController,
             addItemTabPlaceholder,
-            notificationsNavigationController,
+            shoppingNavigationController,
             settingsNavigationController,
         ]
         tabBarController.tabBar.tintColor = AppTheme.Color.primary
@@ -296,6 +324,10 @@ final class AppCoordinator: NSObject {
         window.setRootViewController(tabBarController, animated: animated)
         // A reminder tapped at launch (or during Sign In) opens now.
         notificationResponses?.routerBecameReady()
+        if let url = pendingBackupURL {
+            pendingBackupURL = nil
+            openBackup(at: url)
+        }
     }
 
     /// Presents the Add Item modal over the current tab bar shell. Shared by
@@ -336,12 +368,15 @@ final class AppCoordinator: NSObject {
     /// navigation to the same screen.
     private func showItemDetails(for item: Item) {
         guard let navigationController = tabBarController?.selectedViewController as? UINavigationController else { return }
-        let detailsViewController = ItemDetailsViewController(
+        navigationController.pushViewController(makeItemDetails(for: item), animated: true)
+    }
+
+    private func makeItemDetails(for item: Item) -> ItemDetailsViewController {
+        ItemDetailsViewController(
             item: item, itemRepository: itemRepository,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )
-        navigationController.pushViewController(detailsViewController, animated: true)
     }
 
     private func signOut() {

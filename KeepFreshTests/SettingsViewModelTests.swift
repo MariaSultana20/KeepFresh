@@ -25,6 +25,12 @@ final class SettingsViewModelTests: XCTestCase {
         viewModel.sections.map { $0.rows.map(\.id) }
     }
 
+    func test_remindersSection_endsWithUpcomingReminders() {
+        let reminders = makeViewModel().sections.first { $0.id == .reminders }
+        XCTAssertEqual(reminders?.rows.map(\.id), [.notifications, .reminderTime, .reminderStyle, .upcomingReminders])
+        XCTAssertEqual(reminders?.rows.last?.kind, .navigation)
+    }
+
     func test_accountCardComesFirst() {
         let viewModel = makeViewModel()
 
@@ -92,10 +98,10 @@ final class SettingsViewModelTests: XCTestCase {
         Item(name: name, category: "Dairy", expiryDate: Date().addingTimeInterval(10 * 86_400), reminderDaysBefore: 1)
     }
 
-    func test_dataSection_hasHistoryAndDeleteAll() {
+    func test_dataSection_hasHistoryExportImportAndDeleteAll() {
         let data = makeViewModel().sections.first { $0.id == .data }
-        XCTAssertEqual(data?.rows.map(\.id), [.history, .deleteAllItems])
-        XCTAssertEqual(data?.rows.map(\.kind), [.navigation, .destructive])
+        XCTAssertEqual(data?.rows.map(\.id), [.history, .exportData, .importBackup, .deleteAllItems])
+        XCTAssertEqual(data?.rows.map(\.kind), [.navigation, .action, .action, .destructive])
     }
 
     func test_deleteAllItems_removesItemsAndReminders() async throws {

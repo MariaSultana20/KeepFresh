@@ -1,6 +1,6 @@
 import UIKit
 
-/// Notifications tab: every item with a currently-scheduled reminder,
+/// Settings › Upcoming Reminders: every item with a currently-scheduled reminder,
 /// soonest first, or the empty state when nothing is scheduled. Reads
 /// `NotificationServiceProtocol.pendingReminders()` and resolves each
 /// `itemID` against `ItemRepository` rather than keeping its own separate,
@@ -49,7 +49,7 @@ final class NotificationsViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Notifications"
+        title = "Upcoming Reminders"
         view.backgroundColor = AppTheme.Color.background
         layout()
     }

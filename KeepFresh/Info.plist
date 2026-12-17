@@ -66,5 +66,47 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<!-- Lets Files, Mail and AirDrop open a .keepfreshbackup in KeepFresh,
+		     which shows the import preview (SceneDelegate → AppCoordinator). -->
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>KeepFresh Backup</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.maria.keepfresh.backup</string>
+			</array>
+		</dict>
+	</array>
+	<!-- Opened files are copied into Documents/Inbox; the import deletes the copy. -->
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<!-- KeepFresh backups (Settings › Data › Export Data › Full Backup):
+		     JSON inside, .keepfreshbackup outside. -->
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.maria.keepfresh.backup</string>
+			<key>UTTypeDescription</key>
+			<string>KeepFresh Backup</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>keepfreshbackup</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

@@ -58,7 +58,6 @@
 		7FFB6A291612997BAC1C394C /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DE1E3505AB512808CA8F2747 /* XCTest.framework */; };
 		811A9E4A25ECA4B5CAAD2391 /* ItemRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06BB48A20A71EF5131EB547A /* ItemRepositoryTests.swift */; };
 		81EDE2D9CAFD83C1C86E9363 /* ItemEditorViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAFBE87B0C731F279A7FCC3 /* ItemEditorViewModelTests.swift */; };
-		8EB51D0C154E63DAE424D310 /* NotificationsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03B22289346F0BB1BAA40B7E /* NotificationsCoordinator.swift */; };
 		913C7E6ADB0751E73A747A0B /* EditProfileViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C816B9ECC8CD34FB49849E3C /* EditProfileViewController.swift */; };
 		99E1E77667864CFABC1370E7 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFD014AA423E47E5BFB6EC83 /* AppTheme.swift */; };
 		9A369412E1FD400A71957234 /* ItemsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75537A02BCE6037D9E166CA1 /* ItemsCoordinator.swift */; };
@@ -157,6 +156,25 @@
 		92A254F37C39596EA08AF3FB /* NotificationResponseHandlerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFC2871F3A63A108BF49ECE1 /* NotificationResponseHandlerTests.swift */; };
 		BC90530D7232852F9122B394 /* ReminderActionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3540FB062CEB2284EA123CC /* ReminderActionService.swift */; };
 		39598CDBB7F54E0A49F36D8C /* ReminderActionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E4DD4651F00A6AC1988A0C /* ReminderActionServiceTests.swift */; };
+		43D836965B9B4E184B655CD8 /* ShoppingListItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DAD42D84F91C2291C91E9DB /* ShoppingListItem.swift */; };
+		FD22451B5D4CC2DEFA6F87F2 /* ShoppingListRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D90D315EDF94B7E54AB951DD /* ShoppingListRepository.swift */; };
+		8C64DC7FC5E27190C15EAC94 /* ShoppingListService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B2A5EAB0247037C9742D2FF /* ShoppingListService.swift */; };
+		1E01A755F1D15C2C92387E7C /* ShoppingListServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A78228B8041CE04004BDB75 /* ShoppingListServiceTests.swift */; };
+		D5E51F9F9E662FF885011B6F /* ShoppingListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3540517A40BEA99178349524 /* ShoppingListViewModel.swift */; };
+		B180B15B815E00C8DCD99A71 /* ShoppingListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E94FFDF7370F310BBDF1A8A5 /* ShoppingListViewController.swift */; };
+		3D9BA5F05B7BE293FC5FF7D0 /* ShoppingItemEditViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B0BBAE81C5C0A3F13F5CCC /* ShoppingItemEditViewController.swift */; };
+		B7B3A7557839FE0CC5D49C9A /* ShoppingCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 682307E64A019D5F0BEE0E10 /* ShoppingCoordinator.swift */; };
+		32F520021B028DE27ACE44B9 /* ShoppingListViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10B0D269EC0224F1DBC62A34 /* ShoppingListViewModelTests.swift */; };
+		AB79209CE8EC4DB3D8CDB9D7 /* ShoppingRestockFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9CC99BE0C8CDF2836D2B3D0 /* ShoppingRestockFlow.swift */; };
+		BC7B8E5ACEA6C0D9BDB95A0F /* ShoppingRestockFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F28F854C09D2734E1FC78F00 /* ShoppingRestockFlowTests.swift */; };
+		AF74A51D9BA9B756491D247A /* CSVExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0726185EDAE6DE1549ADD5C1 /* CSVExporter.swift */; };
+		EDFDBBD5AF51A0F90753E103 /* CSVExporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F831C57C16302D64C561C877 /* CSVExporterTests.swift */; };
+		0DFE898EDC04309D8439D75A /* DataExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2F8580D3DEEC9EA19BB7564 /* DataExportService.swift */; };
+		801AA8CC604890240F1D5698 /* BackupCoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEDE39F10E37998601E218AA /* BackupCoder.swift */; };
+		14EF2A0BEA630A327E3371B7 /* BackupCoderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34439B03AA6EFE757552E5F0 /* BackupCoderTests.swift */; };
+		84DE92D2C3FD9F320497054E /* DataExportServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14D08806B0F96387F3AFE4DC /* DataExportServiceTests.swift */; };
+		AEC8DD43996B4D4AF67FE3B6 /* BackupImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F634090DC729A83FAEFA58E3 /* BackupImporter.swift */; };
+		0A45D274761E42576FF04F9B /* BackupImporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB4A441216C9F1133AE75F79 /* BackupImporterTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -186,7 +204,6 @@
 		012E3FF351934CABBC51492F /* CategoryIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryIcon.swift; sourceTree = "<group>"; };
 		7F3CEE7DCD9B709BBBA60DEC /* ProductCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductCatalog.swift; sourceTree = "<group>"; };
 		018ED56446C14F9C861CCA16 /* DividerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DividerView.swift; sourceTree = "<group>"; };
-		03B22289346F0BB1BAA40B7E /* NotificationsCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsCoordinator.swift; sourceTree = "<group>"; };
 		06BB48A20A71EF5131EB547A /* ItemRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemRepositoryTests.swift; sourceTree = "<group>"; };
 		08E3AE52B0B901D18577CA42 /* ItemsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemsViewController.swift; sourceTree = "<group>"; };
 		090EE6DF333E4426844252BA /* HomeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeViewController.swift; sourceTree = "<group>"; };
@@ -326,6 +343,25 @@
 		EFC2871F3A63A108BF49ECE1 /* NotificationResponseHandlerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationResponseHandlerTests.swift; sourceTree = "<group>"; };
 		F3540FB062CEB2284EA123CC /* ReminderActionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderActionService.swift; sourceTree = "<group>"; };
 		D0E4DD4651F00A6AC1988A0C /* ReminderActionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderActionServiceTests.swift; sourceTree = "<group>"; };
+		5DAD42D84F91C2291C91E9DB /* ShoppingListItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListItem.swift; sourceTree = "<group>"; };
+		D90D315EDF94B7E54AB951DD /* ShoppingListRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListRepository.swift; sourceTree = "<group>"; };
+		5B2A5EAB0247037C9742D2FF /* ShoppingListService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListService.swift; sourceTree = "<group>"; };
+		0A78228B8041CE04004BDB75 /* ShoppingListServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListServiceTests.swift; sourceTree = "<group>"; };
+		3540517A40BEA99178349524 /* ShoppingListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListViewModel.swift; sourceTree = "<group>"; };
+		E94FFDF7370F310BBDF1A8A5 /* ShoppingListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListViewController.swift; sourceTree = "<group>"; };
+		D1B0BBAE81C5C0A3F13F5CCC /* ShoppingItemEditViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingItemEditViewController.swift; sourceTree = "<group>"; };
+		682307E64A019D5F0BEE0E10 /* ShoppingCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingCoordinator.swift; sourceTree = "<group>"; };
+		10B0D269EC0224F1DBC62A34 /* ShoppingListViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingListViewModelTests.swift; sourceTree = "<group>"; };
+		F9CC99BE0C8CDF2836D2B3D0 /* ShoppingRestockFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingRestockFlow.swift; sourceTree = "<group>"; };
+		F28F854C09D2734E1FC78F00 /* ShoppingRestockFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingRestockFlowTests.swift; sourceTree = "<group>"; };
+		0726185EDAE6DE1549ADD5C1 /* CSVExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVExporter.swift; sourceTree = "<group>"; };
+		F831C57C16302D64C561C877 /* CSVExporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVExporterTests.swift; sourceTree = "<group>"; };
+		D2F8580D3DEEC9EA19BB7564 /* DataExportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataExportService.swift; sourceTree = "<group>"; };
+		AEDE39F10E37998601E218AA /* BackupCoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupCoder.swift; sourceTree = "<group>"; };
+		34439B03AA6EFE757552E5F0 /* BackupCoderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupCoderTests.swift; sourceTree = "<group>"; };
+		14D08806B0F96387F3AFE4DC /* DataExportServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataExportServiceTests.swift; sourceTree = "<group>"; };
+		F634090DC729A83FAEFA58E3 /* BackupImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupImporter.swift; sourceTree = "<group>"; };
+		AB4A441216C9F1133AE75F79 /* BackupImporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupImporterTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -366,6 +402,7 @@
 				D71F3556594B1453CAAD8CF3 /* ItemGrouping.swift */,
 				0900AEC3D84F8C339519FE1B /* OpenedShelfLife.swift */,
 				A26AFB2B21FE61D3D15B85D3 /* OpenedItemText.swift */,
+				5DAD42D84F91C2291C91E9DB /* ShoppingListItem.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -508,6 +545,9 @@
 				6BB2AB896CA821A1F17C24D4 /* ReminderSyncingItemRepository.swift */,
 				0CFD75ADDA45EE07505D62B2 /* NotificationResponseHandler.swift */,
 				F3540FB062CEB2284EA123CC /* ReminderActionService.swift */,
+				D90D315EDF94B7E54AB951DD /* ShoppingListRepository.swift */,
+				5B2A5EAB0247037C9742D2FF /* ShoppingListService.swift */,
+				97F39FFE1605DF0E9E62CDCB /* Backup */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -539,6 +579,7 @@
 				CC61D7D577C0026D9C8344FE /* History */,
 				D2B3671B7DF6D747E2EDCE3F /* Calendar */,
 				28640F9C230F956BF5B14BF5 /* Insights */,
+				E639433DA8036FC732D05595 /* Shopping */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -623,6 +664,13 @@
 				354EDC162CDC0FEF29685C17 /* ReminderSyncServiceTests.swift */,
 				EFC2871F3A63A108BF49ECE1 /* NotificationResponseHandlerTests.swift */,
 				D0E4DD4651F00A6AC1988A0C /* ReminderActionServiceTests.swift */,
+				0A78228B8041CE04004BDB75 /* ShoppingListServiceTests.swift */,
+				10B0D269EC0224F1DBC62A34 /* ShoppingListViewModelTests.swift */,
+				F28F854C09D2734E1FC78F00 /* ShoppingRestockFlowTests.swift */,
+				F831C57C16302D64C561C877 /* CSVExporterTests.swift */,
+				34439B03AA6EFE757552E5F0 /* BackupCoderTests.swift */,
+				14D08806B0F96387F3AFE4DC /* DataExportServiceTests.swift */,
+				AB4A441216C9F1133AE75F79 /* BackupImporterTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -641,7 +689,6 @@
 		E9C83DC366CB5C47F77C38C6 /* Notifications */ = {
 			isa = PBXGroup;
 			children = (
-				03B22289346F0BB1BAA40B7E /* NotificationsCoordinator.swift */,
 				E8664D504B02CABA9A367F0C /* NotificationsViewController.swift */,
 			);
 			path = Notifications;
@@ -709,6 +756,29 @@
 				89D570108299C3EF85C793DD /* InsightsView.swift */,
 			);
 			path = Insights;
+			sourceTree = "<group>";
+		};
+		E639433DA8036FC732D05595 /* Shopping */ = {
+			isa = PBXGroup;
+			children = (
+				3540517A40BEA99178349524 /* ShoppingListViewModel.swift */,
+				E94FFDF7370F310BBDF1A8A5 /* ShoppingListViewController.swift */,
+				D1B0BBAE81C5C0A3F13F5CCC /* ShoppingItemEditViewController.swift */,
+				682307E64A019D5F0BEE0E10 /* ShoppingCoordinator.swift */,
+				F9CC99BE0C8CDF2836D2B3D0 /* ShoppingRestockFlow.swift */,
+			);
+			path = Shopping;
+			sourceTree = "<group>";
+		};
+		97F39FFE1605DF0E9E62CDCB /* Backup */ = {
+			isa = PBXGroup;
+			children = (
+				0726185EDAE6DE1549ADD5C1 /* CSVExporter.swift */,
+				D2F8580D3DEEC9EA19BB7564 /* DataExportService.swift */,
+				AEDE39F10E37998601E218AA /* BackupCoder.swift */,
+				F634090DC729A83FAEFA58E3 /* BackupImporter.swift */,
+			);
+			path = Backup;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -850,6 +920,13 @@
 				6FDB2B42DC581B4A65960035 /* ReminderSyncServiceTests.swift in Sources */,
 				92A254F37C39596EA08AF3FB /* NotificationResponseHandlerTests.swift in Sources */,
 				39598CDBB7F54E0A49F36D8C /* ReminderActionServiceTests.swift in Sources */,
+				1E01A755F1D15C2C92387E7C /* ShoppingListServiceTests.swift in Sources */,
+				32F520021B028DE27ACE44B9 /* ShoppingListViewModelTests.swift in Sources */,
+				BC7B8E5ACEA6C0D9BDB95A0F /* ShoppingRestockFlowTests.swift in Sources */,
+				EDFDBBD5AF51A0F90753E103 /* CSVExporterTests.swift in Sources */,
+				14EF2A0BEA630A327E3371B7 /* BackupCoderTests.swift in Sources */,
+				84DE92D2C3FD9F320497054E /* DataExportServiceTests.swift in Sources */,
+				0A45D274761E42576FF04F9B /* BackupImporterTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -893,7 +970,6 @@
 				CE578E6A18D7596ABBA9C19E /* AddItemCoordinator.swift in Sources */,
 				BA55037CF40FF8A68EAED557 /* BundledProductImageService.swift in Sources */,
 				A2C60569554242BD8B042DD0 /* ItemPhotoProcessor.swift in Sources */,
-				8EB51D0C154E63DAE424D310 /* NotificationsCoordinator.swift in Sources */,
 				34F2D15162C282D9A7A64BE7 /* NotificationsViewController.swift in Sources */,
 				DE3945ED7253310F2F0BD09E /* SettingsCoordinator.swift in Sources */,
 				FA26D970AD9DCDEFA8CFADE7 /* AccountViewController.swift in Sources */,
@@ -967,6 +1043,18 @@
 				F04CD4C3BD842A40B2DBC9B2 /* ReminderSyncingItemRepository.swift in Sources */,
 				17087C737EAA973F15FDB6DC /* NotificationResponseHandler.swift in Sources */,
 				BC90530D7232852F9122B394 /* ReminderActionService.swift in Sources */,
+				43D836965B9B4E184B655CD8 /* ShoppingListItem.swift in Sources */,
+				FD22451B5D4CC2DEFA6F87F2 /* ShoppingListRepository.swift in Sources */,
+				8C64DC7FC5E27190C15EAC94 /* ShoppingListService.swift in Sources */,
+				D5E51F9F9E662FF885011B6F /* ShoppingListViewModel.swift in Sources */,
+				B180B15B815E00C8DCD99A71 /* ShoppingListViewController.swift in Sources */,
+				3D9BA5F05B7BE293FC5FF7D0 /* ShoppingItemEditViewController.swift in Sources */,
+				B7B3A7557839FE0CC5D49C9A /* ShoppingCoordinator.swift in Sources */,
+				AB79209CE8EC4DB3D8CDB9D7 /* ShoppingRestockFlow.swift in Sources */,
+				AF74A51D9BA9B756491D247A /* CSVExporter.swift in Sources */,
+				0DFE898EDC04309D8439D75A /* DataExportService.swift in Sources */,
+				801AA8CC604890240F1D5698 /* BackupCoder.swift in Sources */,
+				AEC8DD43996B4D4AF67FE3B6 /* BackupImporter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

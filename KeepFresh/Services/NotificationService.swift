@@ -44,7 +44,7 @@ enum NotificationScheduling {
     }
 }
 
-/// A reminder currently pending — the Notifications tab's data source.
+/// A reminder currently pending — the data behind Settings › Upcoming Reminders.
 /// Deliberately doesn't carry the items' own fields (name, category, ...)
 /// since the caller already has an `ItemRepository` to resolve `itemIDs`
 /// against; duplicating them here would just be another place they could
@@ -70,7 +70,7 @@ protocol NotificationServiceProtocol {
     /// to schedule.
     func sync(_ planned: [PlannedReminder]) async
 
-    /// Everything currently scheduled — the Notifications tab reads this
+    /// Everything currently scheduled — Upcoming Reminders reads this
     /// to show "what's coming up" without keeping its own separate,
     /// persisted notification-history log. Ordering is the caller's job.
     func pendingReminders() async -> [ScheduledReminder]

@@ -577,6 +577,13 @@ final class ItemDetailsViewController: UIViewController {
         let buyAgain = UIAction(title: "Buy Again", image: UIImage(systemName: "cart.badge.plus")) { [weak self] _ in
             self?.buyAgainTapped()
         }
+        var shopping: [UIMenuElement] = []
+        if consumptionActions.canAddToShoppingList {
+            shopping.append(UIAction(title: "Add to Shopping List", image: UIImage(systemName: "text.badge.plus")) { [weak self] _ in
+                guard let self else { return }
+                Task { await self.consumptionActions.addToShoppingList(self.item) }
+            })
+        }
         var opening: [UIMenuElement] = []
         if openingActions != nil {
             if item.isOpened {
@@ -590,7 +597,7 @@ final class ItemDetailsViewController: UIViewController {
             }
         }
         return UIMenu(children: [
-            UIMenu(options: .displayInline, children: opening + [buyAgain]),
+            UIMenu(options: .displayInline, children: opening + [buyAgain] + shopping),
             UIMenu(options: .displayInline, children: [delete]),
         ])
     }

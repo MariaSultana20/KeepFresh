@@ -31,6 +31,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let coordinator = DemoSupport.makeCoordinator(window: window)
             appCoordinator = coordinator
             coordinator.start()
+            openBackups(in: connectionOptions.urlContexts)
             return
         }
         if ScreenshotSupport.isActive {
@@ -41,11 +42,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         let itemRepository = SwiftDataItemRepository(modelContext: appDelegate.modelContainer.mainContext)
         let eventRepository = SwiftDataItemEventRepository(modelContext: appDelegate.modelContainer.mainContext)
+        let shoppingListRepository = SwiftDataShoppingListRepository(modelContext: appDelegate.modelContainer.mainContext)
         let settingsStore = appDelegate.settingsStore
         let coordinator = AppCoordinator(
             window: window,
             itemRepository: itemRepository,
             eventRepository: eventRepository,
+            shoppingListRepository: shoppingListRepository,
             authService: FirebaseAuthService(),
             notificationService: LocalNotificationService(),
             settingsStore: settingsStore,
@@ -53,19 +56,33 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         )
         appCoordinator = coordinator
         coordinator.start()
+        // Launched by opening a backup from Files, Mail or AirDrop.
+        openBackups(in: connectionOptions.urlContexts)
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) {
         appCoordinator?.sceneWillEnterForeground()
     }
 
-    /// Completes Google Sign-In's OAuth redirect back into the app.
-    /// `GIDSignIn` inspects the URL itself and returns `false` for
-    /// anything it doesn't recognize, so it's safe to call unconditionally
-    /// here rather than trying to pre-filter by scheme.
+    /// A backup file opened from another app goes to the import preview.
+    /// Anything else is Google Sign-In's OAuth redirect: `GIDSignIn`
+    /// inspects the URL itself and ignores what it doesn't recognize.
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         guard let url = URLContexts.first?.url else { return }
-        GIDSignIn.sharedInstance.handle(url)
+        if Self.isBackupFile(url) {
+            appCoordinator?.openBackup(at: url)
+        } else {
+            GIDSignIn.sharedInstance.handle(url)
+        }
+    }
+
+    private func openBackups(in contexts: Set<UIOpenURLContext>) {
+        guard let url = contexts.first?.url, Self.isBackupFile(url) else { return }
+        appCoordinator?.openBackup(at: url)
+    }
+
+    private static func isBackupFile(_ url: URL) -> Bool {
+        url.isFileURL && url.pathExtension.lowercased() == BackupCoder.fileExtension
     }
 }
 
@@ -175,7 +192,7 @@ enum ScreenshotRouter {
     }
 
     /// Mirrors `AppCoordinator`'s signed-in shell (Home, Items, Add,
-    /// Notifications, Settings) so tabbed screens capture with authentic
+    /// Shopping, Settings) so tabbed screens capture with authentic
     /// chrome, then selects the requested tab.
     private static func tabBar(
         selectedIndex: Int, repository: ItemRepository, notifications: NotificationServiceProtocol
@@ -189,9 +206,14 @@ enum ScreenshotRouter {
         let addPlaceholder = UIViewController()
         addPlaceholder.tabBarItem = UITabBarItem(title: "Add Item", image: UIImage(systemName: "plus.circle.fill"), tag: 2)
 
-        let notificationsVC = NotificationsViewController(itemRepository: repository, notificationService: notifications)
-        let notificationsNav = UINavigationController(rootViewController: notificationsVC)
-        notificationsNav.tabBarItem = UITabBarItem(title: "Notifications", image: UIImage(systemName: "bell.fill"), tag: 3)
+        let shopping = UINavigationController()
+        let shoppingCoordinator = ShoppingCoordinator(
+            navigationController: shopping,
+            service: ShoppingListService(repository: InMemoryShoppingListRepository()),
+            itemRepository: repository, productImageService: BundledProductImageService(),
+            settingsStore: InMemorySettingsStore()
+        )
+        shoppingCoordinator.start()
 
         let settings = UINavigationController()
         let settingsCoordinator = SettingsCoordinator(
@@ -202,7 +224,7 @@ enum ScreenshotRouter {
         settingsCoordinator.start()
 
         let tabBarController = UITabBarController()
-        tabBarController.viewControllers = [home, items, addPlaceholder, notificationsNav, settings]
+        tabBarController.viewControllers = [home, items, addPlaceholder, shopping, settings]
         tabBarController.tabBar.tintColor = AppTheme.Color.primary
         tabBarController.selectedIndex = selectedIndex
         return tabBarController
@@ -265,11 +287,23 @@ enum DemoSupport {
             window: window,
             itemRepository: InMemoryItemRepository(seedItems: seed),
             eventRepository: InMemoryItemEventRepository(seedEvents: seedEvents()),
+            shoppingListRepository: InMemoryShoppingListRepository(seedItems: seedShoppingList()),
             authService: DemoAuthService(user: user),
             notificationService: notifications,
             productImageService: BundledProductImageService(),
             settingsStore: InMemorySettingsStore()
         )
+    }
+
+    /// A few things to buy, one already in the cart.
+    private static func seedShoppingList() -> [ShoppingListItem] {
+        [
+            ShoppingListItem(name: "Eggs", quantity: 12, unit: .piece, createdAt: daysFromNow(-1)),
+            ShoppingListItem(name: "Dates (Medjool)", category: "Pantry", createdAt: daysFromNow(-1)),
+            ShoppingListItem(name: "Fresh Coriander", createdAt: daysFromNow(0)),
+            ShoppingListItem(name: "Plain Yogurt (Dahi)", category: "Dairy", quantity: 1, unit: .piece,
+                             isChecked: true, createdAt: daysFromNow(-2), checkedAt: daysFromNow(0)),
+        ]
     }
 
     /// A Muslim household's kitchen: halal meat, iftar staples, and South

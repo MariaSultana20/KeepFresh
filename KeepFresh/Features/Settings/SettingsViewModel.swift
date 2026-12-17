@@ -12,10 +12,10 @@ final class SettingsViewModel {
 
     enum RowID: Hashable {
         case account
-        case notifications, reminderTime, reminderStyle
+        case notifications, reminderTime, reminderStyle, upcomingReminders
         case defaultReminder, defaultUnit
         case appearance, expiringSoon
-        case history, deleteAllItems
+        case history, exportData, importBackup, deleteAllItems
         case version, privacyPolicy, contactSupport, rateApp
     }
 
@@ -26,6 +26,8 @@ final class SettingsViewModel {
         case navigation
         /// Leaves the screen: a web page, Mail, the App Store.
         case link
+        /// Does something in place (tinted text, no chevron), e.g. Export Data.
+        case action
         /// Read-only value.
         case info
         /// Red text, asks for confirmation first.
@@ -129,6 +131,7 @@ final class SettingsViewModel {
                     value: isResyncingReminders ? "Updating…" : nil, kind: .time),
                 Row(id: .reminderStyle, title: "Reminder Style",
                     value: Self.reminderStyleTitle(settingsStore.settings.reminderStyle), kind: .navigation),
+                Row(id: .upcomingReminders, title: "Upcoming Reminders", kind: .navigation),
             ]
         )
     }
@@ -162,7 +165,12 @@ final class SettingsViewModel {
             ? Row(id: .deleteAllItems, title: "Deleting Items…", kind: .busy)
             : Row(id: .deleteAllItems, title: "Delete All Items", kind: .destructive)
         return Section(id: .data, header: "Data", rows: [
-            Row(id: .history, title: "History", kind: .navigation), deleteAll,
+            Row(id: .history, title: "History", kind: .navigation),
+            Row(id: .exportData, title: "Export Data", kind: .action),
+            isImporting
+                ? Row(id: .importBackup, title: "Importing…", kind: .busy)
+                : Row(id: .importBackup, title: "Import Backup", kind: .action),
+            deleteAll,
         ])
     }
 
@@ -405,6 +413,11 @@ final class SettingsViewModel {
 
     private(set) var isDeletingAllItems = false {
         didSet { onStateChange?() }
+    }
+
+    /// Set by the coordinator while a backup is being imported.
+    var isImporting = false {
+        didSet { if isImporting != oldValue { onStateChange?() } }
     }
 
     /// Deletes every item, then its reminders. Returns how many items were

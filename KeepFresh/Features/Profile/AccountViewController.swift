@@ -12,6 +12,9 @@ final class AccountViewController: UIViewController {
     var onSignOutTapped: (() -> Void)?
     var onEditProfileTapped: (() -> Void)?
     var onAccountDeleted: (() -> Void)?
+    /// When set, Delete Account's confirmation offers to save a full
+    /// backup first (the sheet's source view anchors the share sheet).
+    var onExportDataFirst: ((UIView) -> Void)?
 
     private enum Section: Int, CaseIterable {
         case account
@@ -97,6 +100,11 @@ final class AccountViewController: UIViewController {
             message: ProfileViewModel.deleteAccountConfirmationMessage,
             preferredStyle: .actionSheet
         )
+        if let onExportDataFirst {
+            alert.addAction(UIAlertAction(title: "Export Data First", style: .default) { _ in
+                onExportDataFirst(sourceView)
+            })
+        }
         alert.addAction(UIAlertAction(title: "Delete Account", style: .destructive) { [weak self] _ in
             self?.deleteAccount()
         })
