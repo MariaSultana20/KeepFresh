@@ -394,6 +394,11 @@ final class SettingsCoordinator: NSObject {
         accountViewController.onAccountDeleted = { [weak self] in
             self?.onAccountDeleted?()
         }
+        // Last chance to keep a copy: the full backup, then back here to
+        // delete (or not).
+        accountViewController.onExportDataFirst = { [weak self] sourceView in
+            self?.exportBackup(from: sourceView)
+        }
         self.accountViewController = accountViewController
         navigationController.pushViewController(accountViewController, animated: true)
     }
