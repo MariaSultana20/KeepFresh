@@ -12,7 +12,7 @@ final class SettingsViewModel {
 
     enum RowID: Hashable {
         case account
-        case notifications, reminderTime, reminderStyle
+        case notifications, reminderTime, reminderStyle, upcomingReminders
         case defaultReminder, defaultUnit
         case appearance, expiringSoon
         case history, deleteAllItems
@@ -129,6 +129,7 @@ final class SettingsViewModel {
                     value: isResyncingReminders ? "Updating…" : nil, kind: .time),
                 Row(id: .reminderStyle, title: "Reminder Style",
                     value: Self.reminderStyleTitle(settingsStore.settings.reminderStyle), kind: .navigation),
+                Row(id: .upcomingReminders, title: "Upcoming Reminders", kind: .navigation),
             ]
         )
     }

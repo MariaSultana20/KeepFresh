@@ -37,7 +37,6 @@ final class AppCoordinator: NSObject {
     private var authCoordinator: AuthCoordinator?
     private var homeCoordinator: HomeCoordinator?
     private var itemsCoordinator: ItemsCoordinator?
-    private var notificationsCoordinator: NotificationsCoordinator?
     private var shoppingCoordinator: ShoppingCoordinator?
     private var settingsCoordinator: SettingsCoordinator?
     /// Retained only while the Add Item modal is on screen — released via
@@ -195,7 +194,6 @@ final class AppCoordinator: NSObject {
         toastPresenter.dismissCurrent(animated: false)
         homeCoordinator = nil
         itemsCoordinator = nil
-        notificationsCoordinator = nil
         shoppingCoordinator = nil
         settingsCoordinator = nil
         tabBarController = nil
@@ -277,6 +275,7 @@ final class AppCoordinator: NSObject {
             // sign-in without another signOut() round trip.
             self?.showAuthFlow()
         }
+        settingsCoordinator.makeItemDetails = { [weak self] item in self?.makeItemDetails(for: item) }
         settingsCoordinator.onUserUpdated = { [weak self] updatedUser in
             self?.homeCoordinator?.update(user: updatedUser)
         }
@@ -338,12 +337,15 @@ final class AppCoordinator: NSObject {
     /// navigation to the same screen.
     private func showItemDetails(for item: Item) {
         guard let navigationController = tabBarController?.selectedViewController as? UINavigationController else { return }
-        let detailsViewController = ItemDetailsViewController(
+        navigationController.pushViewController(makeItemDetails(for: item), animated: true)
+    }
+
+    private func makeItemDetails(for item: Item) -> ItemDetailsViewController {
+        ItemDetailsViewController(
             item: item, itemRepository: itemRepository,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )
-        navigationController.pushViewController(detailsViewController, animated: true)
     }
 
     private func signOut() {

@@ -12,6 +12,9 @@ final class SettingsCoordinator: NSObject {
     var onUserUpdated: ((AuthUser) -> Void)?
     /// The account is gone; AppCoordinator returns to sign-in.
     var onAccountDeleted: (() -> Void)?
+    /// Builds Item Details for a tap in Upcoming Reminders. AppCoordinator
+    /// owns the actions that screen needs, so it supplies the screen.
+    var makeItemDetails: ((Item) -> UIViewController?)?
 
     private let navigationController: UINavigationController
     private let authService: AuthServiceProtocol
@@ -116,6 +119,8 @@ final class SettingsCoordinator: NSObject {
             UIApplication.shared.open(url)
         case .notifications:
             handleNotificationsRow()
+        case .upcomingReminders:
+            showUpcomingReminders()
         case .history:
             navigationController.pushViewController(
                 HistoryViewController(viewModel: HistoryViewModel(repository: eventRepository)), animated: true
@@ -127,6 +132,20 @@ final class SettingsCoordinator: NSObject {
             // All confirms and runs on the Settings screen itself.
             break
         }
+    }
+
+    /// What reminders are scheduled next. Used to be its own tab; it is
+    /// checked rarely, so it lives with the other reminder settings.
+    private func showUpcomingReminders() {
+        let reminders = NotificationsViewController(
+            itemRepository: itemRepository, notificationService: notificationService
+        )
+        reminders.navigationItem.largeTitleDisplayMode = .never
+        reminders.onItemSelected = { [weak self] item in
+            guard let self, let details = makeItemDetails?(item) ?? nil else { return }
+            navigationController.pushViewController(details, animated: true)
+        }
+        navigationController.pushViewController(reminders, animated: true)
     }
 
     // MARK: Account

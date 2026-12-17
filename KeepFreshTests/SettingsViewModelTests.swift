@@ -25,6 +25,12 @@ final class SettingsViewModelTests: XCTestCase {
         viewModel.sections.map { $0.rows.map(\.id) }
     }
 
+    func test_remindersSection_endsWithUpcomingReminders() {
+        let reminders = makeViewModel().sections.first { $0.id == .reminders }
+        XCTAssertEqual(reminders?.rows.map(\.id), [.notifications, .reminderTime, .reminderStyle, .upcomingReminders])
+        XCTAssertEqual(reminders?.rows.last?.kind, .navigation)
+    }
+
     func test_accountCardComesFirst() {
         let viewModel = makeViewModel()
 
