@@ -15,7 +15,7 @@ final class SettingsViewModel {
         case notifications, reminderTime, reminderStyle, upcomingReminders
         case defaultReminder, defaultUnit
         case appearance, expiringSoon
-        case history, deleteAllItems
+        case history, exportData, deleteAllItems
         case version, privacyPolicy, contactSupport, rateApp
     }
 
@@ -26,6 +26,8 @@ final class SettingsViewModel {
         case navigation
         /// Leaves the screen: a web page, Mail, the App Store.
         case link
+        /// Does something in place (tinted text, no chevron), e.g. Export Data.
+        case action
         /// Read-only value.
         case info
         /// Red text, asks for confirmation first.
@@ -163,7 +165,9 @@ final class SettingsViewModel {
             ? Row(id: .deleteAllItems, title: "Deleting Items…", kind: .busy)
             : Row(id: .deleteAllItems, title: "Delete All Items", kind: .destructive)
         return Section(id: .data, header: "Data", rows: [
-            Row(id: .history, title: "History", kind: .navigation), deleteAll,
+            Row(id: .history, title: "History", kind: .navigation),
+            Row(id: .exportData, title: "Export Data", kind: .action),
+            deleteAll,
         ])
     }
 

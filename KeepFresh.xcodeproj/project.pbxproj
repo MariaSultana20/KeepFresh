@@ -169,6 +169,7 @@
 		BC7B8E5ACEA6C0D9BDB95A0F /* ShoppingRestockFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F28F854C09D2734E1FC78F00 /* ShoppingRestockFlowTests.swift */; };
 		AF74A51D9BA9B756491D247A /* CSVExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0726185EDAE6DE1549ADD5C1 /* CSVExporter.swift */; };
 		EDFDBBD5AF51A0F90753E103 /* CSVExporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F831C57C16302D64C561C877 /* CSVExporterTests.swift */; };
+		0DFE898EDC04309D8439D75A /* DataExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2F8580D3DEEC9EA19BB7564 /* DataExportService.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -350,6 +351,7 @@
 		F28F854C09D2734E1FC78F00 /* ShoppingRestockFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingRestockFlowTests.swift; sourceTree = "<group>"; };
 		0726185EDAE6DE1549ADD5C1 /* CSVExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVExporter.swift; sourceTree = "<group>"; };
 		F831C57C16302D64C561C877 /* CSVExporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVExporterTests.swift; sourceTree = "<group>"; };
+		D2F8580D3DEEC9EA19BB7564 /* DataExportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataExportService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -759,6 +761,7 @@
 			isa = PBXGroup;
 			children = (
 				0726185EDAE6DE1549ADD5C1 /* CSVExporter.swift */,
+				D2F8580D3DEEC9EA19BB7564 /* DataExportService.swift */,
 			);
 			path = Backup;
 			sourceTree = "<group>";
@@ -1031,6 +1034,7 @@
 				B7B3A7557839FE0CC5D49C9A /* ShoppingCoordinator.swift in Sources */,
 				AB79209CE8EC4DB3D8CDB9D7 /* ShoppingRestockFlow.swift in Sources */,
 				AF74A51D9BA9B756491D247A /* CSVExporter.swift in Sources */,
+				0DFE898EDC04309D8439D75A /* DataExportService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

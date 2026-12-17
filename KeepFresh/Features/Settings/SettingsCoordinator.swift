@@ -128,6 +128,8 @@ final class SettingsCoordinator: NSObject {
             navigationController.pushViewController(
                 HistoryViewController(viewModel: HistoryViewModel(repository: eventRepository)), animated: true
             )
+        case .exportData:
+            showExportOptions(from: sourceView)
         case .defaultReminder, .defaultUnit, .appearance, .expiringSoon, .reminderStyle:
             showOptionList(for: row)
         case .version, .deleteAllItems, .reminderTime:
@@ -149,6 +151,52 @@ final class SettingsCoordinator: NSObject {
             navigationController.pushViewController(details, animated: true)
         }
         navigationController.pushViewController(reminders, animated: true)
+    }
+
+    // MARK: Export
+
+    private var exportService: DataExportService {
+        DataExportService(itemRepository: itemRepository, eventRepository: eventRepository, settingsStore: settingsStore)
+    }
+
+    private func showExportOptions(from sourceView: UIView) {
+        let sheet = UIAlertController(
+            title: "Export Data",
+            message: "Spreadsheet files open in Numbers, Excel or Google Sheets.",
+            preferredStyle: .actionSheet
+        )
+        sheet.addAction(UIAlertAction(title: "Items (CSV)", style: .default) { [weak self] _ in
+            self?.export(from: sourceView) { try await $0.exportItemsCSV() }
+        })
+        sheet.addAction(UIAlertAction(title: "History (CSV)", style: .default) { [weak self] _ in
+            self?.export(from: sourceView) { try await $0.exportHistoryCSV() }
+        })
+        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        sheet.popoverPresentationController?.sourceView = sourceView
+        navigationController.present(sheet, animated: true)
+    }
+
+    /// Writes the file, then hands it to the share sheet (AirDrop, Mail,
+    /// Save to Files). The temporary copy is removed once the sheet closes.
+    private func export(from sourceView: UIView, _ makeFile: @escaping (DataExportService) async throws -> URL) {
+        let service = exportService
+        Task {
+            do {
+                let url = try await makeFile(service)
+                let share = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+                share.completionWithItemsHandler = { _, _, _, _ in service.discard(url) }
+                share.popoverPresentationController?.sourceView = sourceView
+                navigationController.present(share, animated: true)
+            } catch {
+                showError(title: "Couldn't Export", error: error)
+            }
+        }
+    }
+
+    private func showError(title: String, error: Error) {
+        let alert = UIAlertController(title: title, message: error.localizedDescription, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        navigationController.present(alert, animated: true)
     }
 
     // MARK: Account
