@@ -194,7 +194,9 @@ enum ScreenshotRouter {
         let shopping = UINavigationController()
         let shoppingCoordinator = ShoppingCoordinator(
             navigationController: shopping,
-            service: ShoppingListService(repository: InMemoryShoppingListRepository())
+            service: ShoppingListService(repository: InMemoryShoppingListRepository()),
+            itemRepository: repository, productImageService: BundledProductImageService(),
+            settingsStore: InMemorySettingsStore()
         )
         shoppingCoordinator.start()
 

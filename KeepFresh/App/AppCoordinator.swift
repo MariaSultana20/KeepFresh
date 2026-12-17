@@ -256,7 +256,9 @@ final class AppCoordinator: NSObject {
 
         let shoppingNavigationController = UINavigationController()
         let shoppingCoordinator = ShoppingCoordinator(
-            navigationController: shoppingNavigationController, service: shoppingListService
+            navigationController: shoppingNavigationController, service: shoppingListService,
+            itemRepository: itemRepository, productImageService: productImageService,
+            settingsStore: settingsStore, toastPresenter: toastPresenter
         )
         shoppingCoordinator.start()
         self.shoppingCoordinator = shoppingCoordinator
