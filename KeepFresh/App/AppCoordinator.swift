@@ -21,6 +21,7 @@ final class AppCoordinator: NSObject {
     private let authService: AuthServiceProtocol
     private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
+    private let shoppingListRepository: ShoppingListRepository
     private let shoppingListService: ShoppingListService
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
@@ -113,6 +114,7 @@ final class AppCoordinator: NSObject {
             reminderSync?.requestSync()
         }
         self.eventRepository = eventRepository
+        self.shoppingListRepository = shoppingListRepository
         self.shoppingListService = ShoppingListService(repository: shoppingListRepository)
         self.authService = authService
         self.notificationService = notificationService
@@ -265,7 +267,8 @@ final class AppCoordinator: NSObject {
             itemRepository: itemRepository,
             eventRepository: eventRepository,
             notificationService: notificationService,
-            settingsStore: settingsStore
+            settingsStore: settingsStore,
+            shoppingListRepository: shoppingListRepository
         )
         settingsCoordinator.onSignOut = { [weak self] in
             self?.signOut()
