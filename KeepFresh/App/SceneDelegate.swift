@@ -31,6 +31,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let coordinator = DemoSupport.makeCoordinator(window: window)
             appCoordinator = coordinator
             coordinator.start()
+            openBackups(in: connectionOptions.urlContexts)
             return
         }
         if ScreenshotSupport.isActive {
@@ -55,19 +56,33 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         )
         appCoordinator = coordinator
         coordinator.start()
+        // Launched by opening a backup from Files, Mail or AirDrop.
+        openBackups(in: connectionOptions.urlContexts)
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) {
         appCoordinator?.sceneWillEnterForeground()
     }
 
-    /// Completes Google Sign-In's OAuth redirect back into the app.
-    /// `GIDSignIn` inspects the URL itself and returns `false` for
-    /// anything it doesn't recognize, so it's safe to call unconditionally
-    /// here rather than trying to pre-filter by scheme.
+    /// A backup file opened from another app goes to the import preview.
+    /// Anything else is Google Sign-In's OAuth redirect: `GIDSignIn`
+    /// inspects the URL itself and ignores what it doesn't recognize.
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         guard let url = URLContexts.first?.url else { return }
-        GIDSignIn.sharedInstance.handle(url)
+        if Self.isBackupFile(url) {
+            appCoordinator?.openBackup(at: url)
+        } else {
+            GIDSignIn.sharedInstance.handle(url)
+        }
+    }
+
+    private func openBackups(in contexts: Set<UIOpenURLContext>) {
+        guard let url = contexts.first?.url, Self.isBackupFile(url) else { return }
+        appCoordinator?.openBackup(at: url)
+    }
+
+    private static func isBackupFile(_ url: URL) -> Bool {
+        url.isFileURL && url.pathExtension.lowercased() == BackupCoder.fileExtension
     }
 }
 

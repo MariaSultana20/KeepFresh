@@ -270,7 +270,14 @@ final class SettingsCoordinator: NSObject {
     /// Off the main actor: a backup with photos can be large.
     nonisolated private static func readBackup(at url: URL) async throws -> Backup {
         let accessing = url.startAccessingSecurityScopedResource()
-        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        defer {
+            if accessing { url.stopAccessingSecurityScopedResource() }
+            // iOS copies a file opened from another app into Documents/Inbox;
+            // once read, that copy is just clutter.
+            if url.deletingLastPathComponent().lastPathComponent == "Inbox" {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
         let data: Data
         do {
             data = try Data(contentsOf: url)

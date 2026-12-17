@@ -218,6 +218,21 @@ final class AppCoordinator: NSObject {
         window.rootViewController = navigationController
     }
 
+    /// A backup opened from Files, Mail or AirDrop, waiting for sign-in.
+    private var pendingBackupURL: URL?
+
+    /// Shows the import preview for a backup file opened from another app,
+    /// on the Settings tab. Before sign-in it waits; the file stays where
+    /// iOS copied it until then.
+    func openBackup(at url: URL) {
+        guard isSignedIn, let tabBarController, let settingsCoordinator else {
+            pendingBackupURL = url
+            return
+        }
+        tabBarController.selectedIndex = 4
+        settingsCoordinator.importBackup(from: url)
+    }
+
     private func showSignedInInterface(for user: AuthUser, animated: Bool = true) {
         authCoordinator = nil
         isSignedIn = true
@@ -309,6 +324,10 @@ final class AppCoordinator: NSObject {
         window.setRootViewController(tabBarController, animated: animated)
         // A reminder tapped at launch (or during Sign In) opens now.
         notificationResponses?.routerBecameReady()
+        if let url = pendingBackupURL {
+            pendingBackupURL = nil
+            openBackup(at: url)
+        }
     }
 
     /// Presents the Add Item modal over the current tab bar shell. Shared by
