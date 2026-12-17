@@ -145,6 +145,21 @@ final class ItemRepositoryTests: XCTestCase {
         XCTAssertFalse(ItemEntity(item: makeItem(daysFromNow: 3)).asItem().hasUserPhoto)
     }
 
+    func test_itemEntity_roundTrip_preservesOpenedInfo() throws {
+        var item = makeItem(daysFromNow: 30)
+        let openedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        item.openedAt = openedAt
+        item.openedShelfLifeDays = 5
+
+        let restored = ItemEntity(item: item).asItem()
+        XCTAssertEqual(restored.openedAt, openedAt)
+        XCTAssertEqual(restored.openedShelfLifeDays, 5)
+
+        let sealed = ItemEntity(item: makeItem(daysFromNow: 3)).asItem()
+        XCTAssertNil(sealed.openedAt)
+        XCTAssertNil(sealed.openedShelfLifeDays)
+    }
+
     func test_itemEntity_savedBeforeUserPhotoFlag_readsAsAutomaticPhoto() throws {
         let entity = ItemEntity(item: makeItem(daysFromNow: 3))
         entity.hasUserPhoto = nil // a row written before the field existed

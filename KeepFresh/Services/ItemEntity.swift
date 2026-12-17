@@ -34,6 +34,10 @@ final class ItemEntity {
     /// Optional so adding it is a lightweight migration: rows saved before
     /// it existed read back as nil, i.e. an automatic picture.
     var hasUserPhoto: Bool?
+    /// See `Item.openedAt`. Optional, like every field added after launch.
+    var openedAt: Date?
+    /// See `Item.openedShelfLifeDays`.
+    var openedShelfLifeDays: Int?
     var createdAt: Date
     var updatedAt: Date
 
@@ -50,6 +54,8 @@ final class ItemEntity {
         notificationIdentifiers = item.notificationIdentifiers
         imageData = item.imageData
         hasUserPhoto = item.hasUserPhoto
+        openedAt = item.openedAt
+        openedShelfLifeDays = item.openedShelfLifeDays
         createdAt = item.createdAt
         updatedAt = item.updatedAt
     }
@@ -69,6 +75,8 @@ final class ItemEntity {
         notificationIdentifiers = item.notificationIdentifiers
         imageData = item.imageData
         hasUserPhoto = item.hasUserPhoto
+        openedAt = item.openedAt
+        openedShelfLifeDays = item.openedShelfLifeDays
         updatedAt = item.updatedAt
     }
 
@@ -86,6 +94,8 @@ final class ItemEntity {
             notificationIdentifiers: notificationIdentifiers,
             imageData: imageData,
             hasUserPhoto: hasUserPhoto ?? false,
+            openedAt: openedAt,
+            openedShelfLifeDays: openedShelfLifeDays,
             createdAt: createdAt,
             updatedAt: updatedAt
         )

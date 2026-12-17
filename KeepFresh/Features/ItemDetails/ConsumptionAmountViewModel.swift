@@ -48,10 +48,7 @@ final class ConsumptionAmountViewModel {
     }
 
     static func isCountUnit(_ unit: Item.Unit) -> Bool {
-        switch unit {
-        case .piece, .pack, .box: return true
-        case .gram, .kilogram, .milliliter, .liter: return false
-        }
+        unit.isCounted
     }
 
     var input: Input { Self.isCountUnit(item.unit) ? .stepper : .number }
@@ -75,7 +72,7 @@ final class ConsumptionAmountViewModel {
     /// when the batch needs naming.
     var detailText: String {
         guard showsExpiry else { return totalText }
-        return "\(totalText) · \(ExpiryStatusCalculator.displayText(for: item.expiryDate))"
+        return "\(totalText) · \(ExpiryStatusCalculator.displayText(for: item.effectiveExpiryDate))"
     }
 
     /// "2 pcs", for the stepper's value label.

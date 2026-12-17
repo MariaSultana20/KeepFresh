@@ -188,7 +188,7 @@ struct HomeStatsCalculator {
 
     func status(of item: Item) -> ExpiryStatus {
         ExpiryStatusCalculator.status(
-            for: item.expiryDate, referenceDate: now, policy: policy, calendar: calendar, timeZone: calendar.timeZone
+            for: item.effectiveExpiryDate(calendar: calendar), referenceDate: now, policy: policy, calendar: calendar, timeZone: calendar.timeZone
         )
     }
 
@@ -206,7 +206,7 @@ struct HomeStatsCalculator {
 
     /// Items already past their expiry date, oldest first.
     func overdue(_ items: [Item]) -> [Item] {
-        items.filter { status(of: $0) == .expired }.sorted { $0.expiryDate < $1.expiryDate }
+        items.filter { status(of: $0) == .expired }.sorted { $0.effectiveExpiryDate(calendar: calendar) < $1.effectiveExpiryDate(calendar: calendar) }
     }
 
     var today: Date { calendar.startOfDay(for: now) }
@@ -214,7 +214,7 @@ struct HomeStatsCalculator {
     /// The 7 days starting today (not the locale's week start), each with the
     /// items expiring on it.
     func weekDays(_ items: [Item]) -> [WeekDay] {
-        let byDay = Dictionary(grouping: items) { calendar.startOfDay(for: $0.expiryDate) }
+        let byDay = Dictionary(grouping: items) { calendar.startOfDay(for: $0.effectiveExpiryDate(calendar: calendar)) }
         return (0..<Self.weekLength).compactMap { offset in
             guard let date = calendar.date(byAdding: .day, value: offset, to: today) else { return nil }
             let dayItems = (byDay[date] ?? []).sorted(by: Self.byName)
@@ -227,7 +227,7 @@ struct HomeStatsCalculator {
 
     /// Every expiry date that has items, keyed by start of day.
     func dayMarks(_ items: [Item]) -> [Date: DayMark] {
-        Dictionary(grouping: items) { calendar.startOfDay(for: $0.expiryDate) }.mapValues { dayItems in
+        Dictionary(grouping: items) { calendar.startOfDay(for: $0.effectiveExpiryDate(calendar: calendar)) }.mapValues { dayItems in
             DayMark(
                 count: dayItems.count,
                 mostUrgentStatus: dayItems.map(status(of:)).min(by: Self.moreUrgent) ?? .good
@@ -238,7 +238,7 @@ struct HomeStatsCalculator {
     /// Items expiring on `date`'s day, sorted by name.
     func items(_ items: [Item], expiringOn date: Date) -> [Item] {
         let day = calendar.startOfDay(for: date)
-        return items.filter { calendar.startOfDay(for: $0.expiryDate) == day }.sorted(by: Self.byName)
+        return items.filter { calendar.startOfDay(for: $0.effectiveExpiryDate(calendar: calendar)) == day }.sorted(by: Self.byName)
     }
 
     // MARK: Events

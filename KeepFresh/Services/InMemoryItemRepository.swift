@@ -15,7 +15,7 @@ actor InMemoryItemRepository: ItemRepository {
     }
 
     func fetchAll() async throws -> [Item] {
-        itemsByID.values.sorted { $0.expiryDate < $1.expiryDate }
+        itemsByID.values.sorted { $0.effectiveExpiryDate < $1.effectiveExpiryDate }
     }
 
     func item(id: UUID) async throws -> Item? {

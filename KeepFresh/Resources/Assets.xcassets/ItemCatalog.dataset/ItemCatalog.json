@@ -11,7 +11,8 @@
     "low fat milk",
     "fresh milk"
    ],
-   "image": "Items/milk"
+   "image": "Items/milk",
+   "openedDays": 7
   },
   {
    "id": "chocolate-milk",
@@ -21,7 +22,8 @@
     "chocolate drink",
     "flavored milk"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 5
   },
   {
    "id": "butter",
@@ -31,7 +33,8 @@
     "salted butter",
     "unsalted butter"
    ],
-   "image": "Items/butter"
+   "image": "Items/butter",
+   "openedDays": 30
   },
   {
    "id": "margarine",
@@ -41,7 +44,8 @@
     "spread",
     "vegetable spread"
    ],
-   "image": "Items/margarine"
+   "image": "Items/margarine",
+   "openedDays": 30
   },
   {
    "id": "cheese",
@@ -50,7 +54,8 @@
    "synonyms": [
     "cheese block"
    ],
-   "image": "Items/cheese"
+   "image": "Items/cheese",
+   "openedDays": 21
   },
   {
    "id": "cheddar-cheese",
@@ -59,7 +64,8 @@
    "synonyms": [
     "cheddar"
    ],
-   "image": "Items/cheddar-cheese"
+   "image": "Items/cheddar-cheese",
+   "openedDays": 21
   },
   {
    "id": "mozzarella",
@@ -68,7 +74,8 @@
    "synonyms": [
     "mozzarella cheese"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 5
   },
   {
    "id": "parmesan",
@@ -78,7 +85,8 @@
     "parmesan cheese",
     "parmigiano"
    ],
-   "image": "Items/parmesan"
+   "image": "Items/parmesan",
+   "openedDays": 30
   },
   {
    "id": "cream-cheese",
@@ -87,14 +95,16 @@
    "synonyms": [
     "soft cheese"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 10
   },
   {
    "id": "cottage-cheese",
    "name": "Cottage Cheese",
    "category": "Dairy",
    "synonyms": [],
-   "image": "Items/cottage-cheese"
+   "image": "Items/cottage-cheese",
+   "openedDays": 7
   },
   {
    "id": "feta-cheese",
@@ -103,7 +113,8 @@
    "synonyms": [
     "feta"
    ],
-   "image": "Items/feta-cheese"
+   "image": "Items/feta-cheese",
+   "openedDays": 7
   },
   {
    "id": "sliced-cheese",
@@ -113,7 +124,8 @@
     "cheese slices",
     "burger cheese"
    ],
-   "image": "Items/sliced-cheese"
+   "image": "Items/sliced-cheese",
+   "openedDays": 7
   },
   {
    "id": "goats-cheese",
@@ -123,7 +135,8 @@
     "goat cheese",
     "chevre"
    ],
-   "image": "Items/goats-cheese"
+   "image": "Items/goats-cheese",
+   "openedDays": 7
   },
   {
    "id": "paneer",
@@ -133,7 +146,8 @@
     "cottage cheese block",
     "indian cheese"
    ],
-   "image": "Items/paneer"
+   "image": "Items/paneer",
+   "openedDays": 3
   },
   {
    "id": "yogurt",
@@ -145,7 +159,8 @@
     "dahi",
     "plain yogurt"
    ],
-   "image": "Items/yogurt"
+   "image": "Items/yogurt",
+   "openedDays": 5
   },
   {
    "id": "greek-yogurt",
@@ -155,7 +170,8 @@
     "greek yoghurt",
     "strained yogurt"
    ],
-   "image": "Items/greek-yogurt"
+   "image": "Items/greek-yogurt",
+   "openedDays": 5
   },
   {
    "id": "heavy-cream",
@@ -167,14 +183,16 @@
     "fresh cream",
     "cream"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 5
   },
   {
    "id": "sour-cream",
    "name": "Sour Cream",
    "category": "Dairy",
    "synonyms": [],
-   "image": null
+   "image": null,
+   "openedDays": 10
   },
   {
    "id": "whipped-cream",
@@ -183,7 +201,8 @@
    "synonyms": [
     "cream spray"
    ],
-   "image": "Items/whipped-cream"
+   "image": "Items/whipped-cream",
+   "openedDays": 7
   },
   {
    "id": "condensed-milk",
@@ -192,14 +211,16 @@
    "synonyms": [
     "sweetened condensed milk"
    ],
-   "image": "Items/condensed-milk"
+   "image": "Items/condensed-milk",
+   "openedDays": 14
   },
   {
    "id": "evaporated-milk",
    "name": "Evaporated Milk",
    "category": "Dairy",
    "synonyms": [],
-   "image": "Items/evaporated-milk"
+   "image": "Items/evaporated-milk",
+   "openedDays": 5
   },
   {
    "id": "ghee",
@@ -226,7 +247,8 @@
    "name": "Buttermilk",
    "category": "Dairy",
    "synonyms": [],
-   "image": "Items/buttermilk"
+   "image": "Items/buttermilk",
+   "openedDays": 7
   },
   {
    "id": "soy-milk",
@@ -235,28 +257,32 @@
    "synonyms": [
     "soya milk"
    ],
-   "image": "Items/soy-milk"
+   "image": "Items/soy-milk",
+   "openedDays": 7
   },
   {
    "id": "almond-milk",
    "name": "Almond Milk",
    "category": "Dairy",
    "synonyms": [],
-   "image": "Items/almond-milk"
+   "image": "Items/almond-milk",
+   "openedDays": 7
   },
   {
    "id": "oat-milk",
    "name": "Oat Milk",
    "category": "Dairy",
    "synonyms": [],
-   "image": "Items/oat-milk"
+   "image": "Items/oat-milk",
+   "openedDays": 7
   },
   {
    "id": "custard",
    "name": "Custard",
    "category": "Dairy",
    "synonyms": [],
-   "image": null
+   "image": null,
+   "openedDays": 3
   },
   {
    "id": "pudding",
@@ -265,7 +291,8 @@
    "synonyms": [
     "dessert cup"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 3
   },
   {
    "id": "bread",
@@ -277,7 +304,8 @@
     "loaf",
     "sandwich bread"
    ],
-   "image": "Items/bread"
+   "image": "Items/bread",
+   "openedDays": 5
   },
   {
    "id": "wholegrain-bread",
@@ -288,7 +316,8 @@
     "brown bread",
     "multigrain bread"
    ],
-   "image": "Items/wholegrain-bread"
+   "image": "Items/wholegrain-bread",
+   "openedDays": 5
   },
   {
    "id": "burger-buns",
@@ -298,14 +327,16 @@
     "hamburger buns",
     "buns"
    ],
-   "image": "Items/burger-buns"
+   "image": "Items/burger-buns",
+   "openedDays": 5
   },
   {
    "id": "hot-dog-buns",
    "name": "Hot Dog Buns",
    "category": "Bakery",
    "synonyms": [],
-   "image": "Items/hot-dog-buns"
+   "image": "Items/hot-dog-buns",
+   "openedDays": 5
   },
   {
    "id": "bagels",
@@ -314,7 +345,8 @@
    "synonyms": [
     "bagel"
    ],
-   "image": "Items/bagels"
+   "image": "Items/bagels",
+   "openedDays": 5
   },
   {
    "id": "croissants",
@@ -323,7 +355,8 @@
    "synonyms": [
     "croissant"
    ],
-   "image": "Items/croissants"
+   "image": "Items/croissants",
+   "openedDays": 2
   },
   {
    "id": "muffins",
@@ -332,14 +365,16 @@
    "synonyms": [
     "muffin"
    ],
-   "image": "Items/muffins"
+   "image": "Items/muffins",
+   "openedDays": 4
   },
   {
    "id": "english-muffins",
    "name": "English Muffins",
    "category": "Bakery",
    "synonyms": [],
-   "image": "Items/english-muffins"
+   "image": "Items/english-muffins",
+   "openedDays": 5
   },
   {
    "id": "tortillas",
@@ -350,7 +385,8 @@
     "flour tortilla",
     "tortilla wraps"
    ],
-   "image": "Items/tortillas"
+   "image": "Items/tortillas",
+   "openedDays": 7
   },
   {
    "id": "pita-bread",
@@ -360,7 +396,8 @@
     "pitta",
     "pita"
    ],
-   "image": "Items/pita-bread"
+   "image": "Items/pita-bread",
+   "openedDays": 5
   },
   {
    "id": "naan-bread",
@@ -369,7 +406,8 @@
    "synonyms": [
     "naan"
    ],
-   "image": "Items/naan-bread"
+   "image": "Items/naan-bread",
+   "openedDays": 5
   },
   {
    "id": "dinner-rolls",
@@ -379,14 +417,16 @@
     "bread rolls",
     "rolls"
    ],
-   "image": "Items/dinner-rolls"
+   "image": "Items/dinner-rolls",
+   "openedDays": 3
   },
   {
    "id": "brioche",
    "name": "Brioche",
    "category": "Bakery",
    "synonyms": [],
-   "image": "Items/brioche"
+   "image": "Items/brioche",
+   "openedDays": 4
   },
   {
    "id": "cake",
@@ -396,7 +436,8 @@
     "sponge cake",
     "fruit cake"
    ],
-   "image": "Items/cake"
+   "image": "Items/cake",
+   "openedDays": 4
   },
   {
    "id": "cupcakes",
@@ -425,7 +466,8 @@
     "pizza crust",
     "pizza dough"
    ],
-   "image": "Items/pizza-base"
+   "image": "Items/pizza-base",
+   "openedDays": 5
   },
   {
    "id": "rusk",
@@ -464,7 +506,8 @@
     "wiener",
     "hotdog"
    ],
-   "image": "Items/sausages"
+   "image": "Items/sausages",
+   "openedDays": 3
   },
   {
    "id": "bacon",
@@ -474,7 +517,8 @@
     "streaky bacon",
     "back bacon"
    ],
-   "image": "Items/bacon"
+   "image": "Items/bacon",
+   "openedDays": 7
   },
   {
    "id": "ham",
@@ -484,28 +528,32 @@
     "sliced ham",
     "deli ham"
    ],
-   "image": "Items/ham"
+   "image": "Items/ham",
+   "openedDays": 4
   },
   {
    "id": "salami",
    "name": "Salami",
    "category": "Meat & Seafood",
    "synonyms": [],
-   "image": "Items/salami"
+   "image": "Items/salami",
+   "openedDays": 21
   },
   {
    "id": "pepperoni",
    "name": "Pepperoni",
    "category": "Meat & Seafood",
    "synonyms": [],
-   "image": "Items/pepperoni"
+   "image": "Items/pepperoni",
+   "openedDays": 21
   },
   {
    "id": "chorizo",
    "name": "Chorizo",
    "category": "Meat & Seafood",
    "synonyms": [],
-   "image": "Items/chorizo"
+   "image": "Items/chorizo",
+   "openedDays": 21
   },
   {
    "id": "chicken-breast",
@@ -591,7 +639,8 @@
     "deli turkey",
     "turkey ham"
    ],
-   "image": "Items/turkey-slices"
+   "image": "Items/turkey-slices",
+   "openedDays": 4
   },
   {
    "id": "meatballs",
@@ -607,7 +656,8 @@
    "name": "Smoked Salmon",
    "category": "Meat & Seafood",
    "synonyms": [],
-   "image": "Items/smoked-salmon"
+   "image": "Items/smoked-salmon",
+   "openedDays": 3
   },
   {
    "id": "salmon",
@@ -656,7 +706,8 @@
     "surimi",
     "imitation crab"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 3
   },
   {
    "id": "pate",
@@ -665,7 +716,8 @@
    "synonyms": [
     "liver pate"
    ],
-   "image": "Items/pate"
+   "image": "Items/pate",
+   "openedDays": 3
   },
   {
    "id": "frozen-peas",
@@ -861,14 +913,16 @@
    "synonyms": [
     "oj"
    ],
-   "image": "Items/orange-juice"
+   "image": "Items/orange-juice",
+   "openedDays": 7
   },
   {
    "id": "apple-juice",
    "name": "Apple Juice",
    "category": "Beverages",
    "synonyms": [],
-   "image": "Items/apple-juice"
+   "image": "Items/apple-juice",
+   "openedDays": 7
   },
   {
    "id": "mango-juice",
@@ -877,21 +931,24 @@
    "synonyms": [
     "mango drink"
    ],
-   "image": "Items/mango-juice"
+   "image": "Items/mango-juice",
+   "openedDays": 7
   },
   {
    "id": "pineapple-juice",
    "name": "Pineapple Juice",
    "category": "Beverages",
    "synonyms": [],
-   "image": null
+   "image": null,
+   "openedDays": 7
   },
   {
    "id": "cranberry-juice",
    "name": "Cranberry Juice",
    "category": "Beverages",
    "synonyms": [],
-   "image": "Items/cranberry-juice"
+   "image": "Items/cranberry-juice",
+   "openedDays": 7
   },
   {
    "id": "cola",
@@ -903,14 +960,16 @@
     "coke",
     "fizzy drink"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 3
   },
   {
    "id": "lemonade",
    "name": "Lemonade",
    "category": "Beverages",
    "synonyms": [],
-   "image": "Items/lemonade"
+   "image": "Items/lemonade",
+   "openedDays": 5
   },
   {
    "id": "iced-tea",
@@ -919,7 +978,8 @@
    "synonyms": [
     "ice tea"
    ],
-   "image": "Items/iced-tea"
+   "image": "Items/iced-tea",
+   "openedDays": 5
   },
   {
    "id": "energy-drink",
@@ -962,7 +1022,8 @@
    "name": "Coconut Water",
    "category": "Beverages",
    "synonyms": [],
-   "image": "Items/coconut-water"
+   "image": "Items/coconut-water",
+   "openedDays": 2
   },
   {
    "id": "ground-coffee",
@@ -994,7 +1055,8 @@
    "synonyms": [
     "iced coffee"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 7
   },
   {
    "id": "tea-bags",
@@ -1040,14 +1102,16 @@
     "red wine",
     "white wine"
    ],
-   "image": "Items/wine"
+   "image": "Items/wine",
+   "openedDays": 5
   },
   {
    "id": "kombucha",
    "name": "Kombucha",
    "category": "Beverages",
    "synonyms": [],
-   "image": "Items/kombucha"
+   "image": "Items/kombucha",
+   "openedDays": 7
   },
   {
    "id": "protein-shake",
@@ -1063,7 +1127,8 @@
    "name": "Smoothie",
    "category": "Beverages",
    "synonyms": [],
-   "image": "Items/smoothie"
+   "image": "Items/smoothie",
+   "openedDays": 2
   },
   {
    "id": "rice",
@@ -1237,14 +1302,16 @@
     "fruit jam",
     "preserves"
    ],
-   "image": "Items/jam"
+   "image": "Items/jam",
+   "openedDays": 30
   },
   {
    "id": "peanut-butter",
    "name": "Peanut Butter",
    "category": "Pantry",
    "synonyms": [],
-   "image": "Items/peanut-butter"
+   "image": "Items/peanut-butter",
+   "openedDays": 90
   },
   {
    "id": "chocolate-spread",
@@ -1253,7 +1320,8 @@
    "synonyms": [
     "hazelnut spread"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 60
   },
   {
    "id": "maple-syrup",
@@ -1262,7 +1330,8 @@
    "synonyms": [
     "pancake syrup"
    ],
-   "image": "Items/maple-syrup"
+   "image": "Items/maple-syrup",
+   "openedDays": 180
   },
   {
    "id": "tomato-ketchup",
@@ -1272,7 +1341,8 @@
     "ketchup",
     "catsup"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 180
   },
   {
    "id": "mayonnaise",
@@ -1281,21 +1351,24 @@
    "synonyms": [
     "mayo"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 60
   },
   {
    "id": "mustard",
    "name": "Mustard",
    "category": "Pantry",
    "synonyms": [],
-   "image": "Items/mustard"
+   "image": "Items/mustard",
+   "openedDays": 180
   },
   {
    "id": "soy-sauce",
    "name": "Soy Sauce",
    "category": "Pantry",
    "synonyms": [],
-   "image": null
+   "image": null,
+   "openedDays": 180
   },
   {
    "id": "hot-sauce",
@@ -1305,7 +1378,8 @@
     "chili sauce",
     "sriracha"
    ],
-   "image": "Items/hot-sauce"
+   "image": "Items/hot-sauce",
+   "openedDays": 180
   },
   {
    "id": "barbecue-sauce",
@@ -1314,7 +1388,8 @@
    "synonyms": [
     "bbq sauce"
    ],
-   "image": "Items/barbecue-sauce"
+   "image": "Items/barbecue-sauce",
+   "openedDays": 120
   },
   {
    "id": "pasta-sauce",
@@ -1325,21 +1400,24 @@
     "marinara",
     "pasta sauce jar"
    ],
-   "image": "Items/pasta-sauce"
+   "image": "Items/pasta-sauce",
+   "openedDays": 5
   },
   {
    "id": "salsa",
    "name": "Salsa",
    "category": "Pantry",
    "synonyms": [],
-   "image": "Items/salsa"
+   "image": "Items/salsa",
+   "openedDays": 7
   },
   {
    "id": "pesto",
    "name": "Pesto",
    "category": "Pantry",
    "synonyms": [],
-   "image": "Items/pesto"
+   "image": "Items/pesto",
+   "openedDays": 7
   },
   {
    "id": "salad-dressing",
@@ -1348,7 +1426,8 @@
    "synonyms": [
     "vinaigrette"
    ],
-   "image": "Items/salad-dressing"
+   "image": "Items/salad-dressing",
+   "openedDays": 60
   },
   {
    "id": "tomato-puree",
@@ -1357,7 +1436,8 @@
    "synonyms": [
     "tomato paste"
    ],
-   "image": "Items/tomato-puree"
+   "image": "Items/tomato-puree",
+   "openedDays": 5
   },
   {
    "id": "chopped-tomatoes",
@@ -1367,14 +1447,16 @@
     "canned tomatoes",
     "tinned tomatoes"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 3
   },
   {
    "id": "baked-beans",
    "name": "Baked Beans",
    "category": "Pantry",
    "synonyms": [],
-   "image": "Items/baked-beans"
+   "image": "Items/baked-beans",
+   "openedDays": 3
   },
   {
    "id": "kidney-beans",
@@ -1414,7 +1496,8 @@
     "canned tuna",
     "tinned tuna"
    ],
-   "image": "Items/tuna"
+   "image": "Items/tuna",
+   "openedDays": 2
   },
   {
    "id": "sardines",
@@ -1423,7 +1506,8 @@
    "synonyms": [
     "canned sardines"
    ],
-   "image": "Items/sardines"
+   "image": "Items/sardines",
+   "openedDays": 2
   },
   {
    "id": "sweetcorn",
@@ -1449,7 +1533,8 @@
    "name": "Coconut Milk",
    "category": "Pantry",
    "synonyms": [],
-   "image": "Items/coconut-milk"
+   "image": "Items/coconut-milk",
+   "openedDays": 4
   },
   {
    "id": "stock-cube",
@@ -1600,7 +1685,8 @@
     "gherkins",
     "pickle"
    ],
-   "image": "Items/pickles"
+   "image": "Items/pickles",
+   "openedDays": 90
   },
   {
    "id": "black-olives",
@@ -1610,7 +1696,8 @@
     "olives",
     "green olives"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 14
   },
   {
    "id": "cinnamon",
@@ -1693,7 +1780,8 @@
    "name": "Tahini",
    "category": "Pantry",
    "synonyms": [],
-   "image": null
+   "image": null,
+   "openedDays": 90
   },
   {
    "id": "hummus",
@@ -1702,7 +1790,8 @@
    "synonyms": [
     "houmous"
    ],
-   "image": "Items/hummus"
+   "image": "Items/hummus",
+   "openedDays": 5
   },
   {
    "id": "tofu",
@@ -1711,7 +1800,8 @@
    "synonyms": [
     "bean curd"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 4
   },
   {
    "id": "potato-chips",
@@ -1921,7 +2011,8 @@
     "infant formula",
     "formula milk"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 30
   },
   {
    "id": "baby-food",
@@ -1931,7 +2022,8 @@
     "baby puree",
     "baby food jar"
    ],
-   "image": "Items/baby-food"
+   "image": "Items/baby-food",
+   "openedDays": 2
   },
   {
    "id": "baby-cereal",
@@ -2015,7 +2107,8 @@
    "synonyms": [
     "canned dog food"
    ],
-   "image": "Items/wet-dog-food"
+   "image": "Items/wet-dog-food",
+   "openedDays": 3
   },
   {
    "id": "dry-cat-food",
@@ -2034,7 +2127,8 @@
    "synonyms": [
     "canned cat food"
    ],
-   "image": null
+   "image": null,
+   "openedDays": 3
   },
   {
    "id": "dog-treats",

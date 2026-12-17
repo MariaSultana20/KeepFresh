@@ -50,4 +50,13 @@ final class ItemsFilterTests: XCTestCase {
         XCTAssertEqual(ItemsFilter.nextWeek.chipTitle(calendar: calendar, locale: locale), "Next 7 Days")
         XCTAssertEqual(ItemsFilter.day(date(2026, 12, 18)).chipAccessibilityLabel(calendar: calendar, locale: locale), "Filter: December 18")
     }
+
+    func test_openedItem_matchesByEffectiveDate() {
+        let opened = Item(name: "Milk", category: "Dairy", expiryDate: date(2027, 2, 1),
+                          openedAt: date(2026, 12, 15), openedShelfLifeDays: 3)
+        let now = date(2026, 12, 16, hour: 9)
+        XCTAssertTrue(ItemsFilter.status(.expiringSoon).matches(opened, policy: .default, now: now, calendar: calendar))
+        XCTAssertTrue(ItemsFilter.day(date(2026, 12, 18)).matches(opened, policy: .default, now: now, calendar: calendar))
+        XCTAssertTrue(ItemsFilter.nextWeek.matches(opened, policy: .default, now: now, calendar: calendar))
+    }
 }

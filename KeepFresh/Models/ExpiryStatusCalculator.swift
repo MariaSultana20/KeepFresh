@@ -28,6 +28,24 @@ enum ExpiryStatusCalculator {
         }
     }
 
+    /// The date an item really has to be used by. Sealed, that's the
+    /// printed date. Opened, it's the opening day plus `shelfLifeDays`,
+    /// unless the printed date comes first: opening never extends it.
+    /// Opening on Dec 16 with 5 days gives Dec 21.
+    static func effectiveExpiry(
+        printed: Date,
+        openedAt: Date?,
+        shelfLifeDays: Int?,
+        calendar: Calendar = .current
+    ) -> Date {
+        guard let openedAt, let shelfLifeDays,
+              let openedLimit = calendar.date(byAdding: .day, value: max(shelfLifeDays, 0), to: calendar.startOfDay(for: openedAt))
+        else { return printed }
+        // Compare days, not instants: a printed date stored at noon on the
+        // same day as the opened limit is still "the same day".
+        return calendar.startOfDay(for: printed) <= openedLimit ? printed : openedLimit
+    }
+
     /// Whole calendar days between the start of `referenceDate`'s day and
     /// the start of `expiryDate`'s day, evaluated in `timeZone`. Negative
     /// means the expiry date has already passed. Always compares

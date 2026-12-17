@@ -107,4 +107,17 @@ final class ItemGroupingTests: XCTestCase {
         XCTAssertTrue(ItemGrouping.siblings(of: c, in: [a, b, c]).isEmpty)
         XCTAssertTrue(ItemGrouping.batches(named: "   ", in: [a, b, c]).isEmpty)
     }
+
+    func test_openedBatch_sortsByEffectiveDate() {
+        var opened = item("Milk", day: 30)
+        opened.openedAt = base
+        opened.openedShelfLifeDays = 2
+        let sealed = item("Milk", day: 10)
+        let items = [sealed, opened, item("Bread", day: 5)]
+
+        let entries = ItemGrouping.entries(for: items, sort: .expirySoonest)
+        XCTAssertEqual(names(entries), ["[Milk ×2]", "Bread"])
+        guard case .group(let group) = entries.first else { return XCTFail("expected a group") }
+        XCTAssertEqual(group.soonest.id, opened.id, "the opened batch is used first")
+    }
 }

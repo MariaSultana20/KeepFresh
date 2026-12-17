@@ -169,6 +169,49 @@ final class ItemEditorViewController: UIViewController {
         return field
     }()
 
+    // "Already opened?" (Add only): off by default; on reveals the opened
+    // date and how many days the item lasts once opened.
+    private let alreadyOpenedSwitch: UISwitch = {
+        let toggle = UISwitch()
+        toggle.onTintColor = AppTheme.Color.primary
+        toggle.accessibilityIdentifier = "editor.alreadyOpened"
+        return toggle
+    }()
+
+    private let openedDatePicker: UIDatePicker = {
+        let picker = UIDatePicker()
+        picker.datePickerMode = .date
+        picker.preferredDatePickerStyle = .compact
+        picker.maximumDate = Date()
+        picker.accessibilityIdentifier = "editor.openedDate"
+        return picker
+    }()
+
+    private let openedDaysStepper: UIStepper = {
+        let stepper = UIStepper()
+        stepper.minimumValue = Double(OpenedShelfLife.range.lowerBound)
+        stepper.maximumValue = Double(OpenedShelfLife.range.upperBound)
+        stepper.accessibilityLabel = "Use within"
+        stepper.accessibilityIdentifier = "editor.openedDays"
+        return stepper
+    }()
+
+    private let openedDaysLabel: UILabel = {
+        let label = UILabel()
+        label.font = AppTheme.Font.body()
+        label.textColor = AppTheme.Color.textPrimary
+        label.adjustsFontForContentSizeCategory = true
+        label.numberOfLines = 0
+        return label
+    }()
+
+    private let openedDetails: UIStackView = {
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.isHidden = true
+        return stack
+    }()
+
     private let nameErrorLabel = ItemEditorViewController.makeErrorLabel()
     /// "You have 2 Milk · next Dec 18" under Name in Add mode, so a second
     /// purchase is a deliberate new batch. Read-only: tapping does nothing.
@@ -329,6 +372,9 @@ final class ItemEditorViewController: UIViewController {
             ),
             makeSection(header: "Note", rows: [makeRow(noteField, fillsHeight: true)]),
         ])
+        if viewModel.showsAlreadyOpenedOption {
+            contentStack.addArrangedSubview(makeAlreadyOpenedSection())
+        }
         contentStack.axis = .vertical
         contentStack.spacing = AppTheme.Spacing.xxl
         contentStack.translatesAutoresizingMaskIntoConstraints = false
@@ -361,6 +407,52 @@ final class ItemEditorViewController: UIViewController {
         ])
 
         [nameErrorLabel, categoryErrorLabel, quantityErrorLabel].forEach { $0.isHidden = true }
+    }
+
+    /// One card: the switch row, and under it (only while on) the opened
+    /// date and "Use within N days" rows.
+    private func makeAlreadyOpenedSection() -> UIView {
+        let switchRow = makeRow(makeLabeledRow("Already Opened?", control: alreadyOpenedSwitch))
+
+        openedDaysStepper.setContentHuggingPriority(.required, for: .horizontal)
+        openedDaysStepper.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let daysRow = AdaptiveRowStack(arrangedSubviews: [openedDaysLabel, openedDaysStepper])
+        daysRow.spacing = AppTheme.Spacing.md
+
+        [Self.makeSeparator(), makeRow(makeLabeledRow("Opened On", control: openedDatePicker)),
+         Self.makeSeparator(), makeRow(daysRow)].forEach(openedDetails.addArrangedSubview)
+
+        let card = UIStackView(arrangedSubviews: [switchRow, openedDetails])
+        card.axis = .vertical
+        let footer = UILabel()
+        footer.text = "The reminder uses whichever comes first: the printed date or the opened date plus these days."
+        footer.font = AppTheme.Font.caption()
+        footer.textColor = AppTheme.Color.textSecondary
+        footer.adjustsFontForContentSizeCategory = true
+        footer.numberOfLines = 0
+        return makeSection(header: "Opened", rows: [card], footer: [footer])
+    }
+
+    @objc private func alreadyOpenedChanged() {
+        if alreadyOpenedSwitch.isOn {
+            // Suggest from what's typed so far (remembered, catalog, category).
+            openedDaysStepper.value = Double(viewModel.suggestedOpenedDays(
+                name: nameField.text ?? "", category: selectedCategory
+            ))
+            openedDatePicker.date = Date()
+            updateOpenedDaysLabel()
+        }
+        UIView.animate(withDuration: 0.25) {
+            self.openedDetails.isHidden = !self.alreadyOpenedSwitch.isOn
+            self.openedDetails.alpha = self.alreadyOpenedSwitch.isOn ? 1 : 0
+        }
+    }
+
+    @objc private func updateOpenedDaysLabel() {
+        let days = Int(openedDaysStepper.value)
+        let text = days == 1 ? "Use within 1 day" : "Use within \(days) days"
+        openedDaysLabel.text = text
+        openedDaysStepper.accessibilityValue = days == 1 ? "1 day" : "\(days) days"
     }
 
     /// Caption header, a rounded card holding `rows` (hairlines between
@@ -523,6 +615,8 @@ final class ItemEditorViewController: UIViewController {
         [nameField, quantityField].forEach {
             $0.addTarget(self, action: #selector(formValuesChanged), for: .editingChanged)
         }
+        alreadyOpenedSwitch.addTarget(self, action: #selector(alreadyOpenedChanged), for: .valueChanged)
+        openedDaysStepper.addTarget(self, action: #selector(updateOpenedDaysLabel), for: .valueChanged)
     }
 
     private func bindViewModel() {
@@ -612,7 +706,10 @@ final class ItemEditorViewController: UIViewController {
             purchaseDate: purchaseDatePicker.date,
             expiryDate: expiryDatePicker.date,
             note: noteField.text ?? "",
-            reminderDaysBefore: reminderDays
+            reminderDaysBefore: reminderDays,
+            opened: viewModel.showsAlreadyOpenedOption && alreadyOpenedSwitch.isOn
+                ? .init(openedAt: openedDatePicker.date, days: Int(openedDaysStepper.value))
+                : nil
         )
     }
 

@@ -17,6 +17,10 @@ struct AppSettings: Codable, Equatable {
     var appearance: Appearance = .system
     /// The period Home's Progress card summarises.
     var progressPeriod: ProgressPeriod = .month
+    /// Days a product lasts once opened, remembered per `ItemNameKey` the
+    /// last time the user marked it as opened — their own figure beats any
+    /// catalog suggestion next time.
+    var openedDaysByNameKey: [String: Int] = [:]
 
     static let defaultReminderOptions = [0, 1, 3, 7, 14, 30]
     static let expiringSoonOptions = [3, 5, 7, 14]
@@ -29,6 +33,7 @@ struct AppSettings: Codable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case defaultReminderDaysBefore, reminderTime, expiringSoonDays, defaultUnit, appearance, progressPeriod
+        case openedDaysByNameKey
     }
 
     init(from decoder: Decoder) throws {
@@ -45,6 +50,8 @@ struct AppSettings: Codable, Equatable {
         appearance = (try? container.decodeIfPresent(Appearance.self, forKey: .appearance)) ?? defaults.appearance
         progressPeriod = (try? container.decodeIfPresent(ProgressPeriod.self, forKey: .progressPeriod))
             ?? defaults.progressPeriod
+        openedDaysByNameKey = try container.decodeIfPresent([String: Int].self, forKey: .openedDaysByNameKey)
+            ?? defaults.openedDaysByNameKey
     }
 }
 

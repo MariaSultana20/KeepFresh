@@ -70,10 +70,10 @@ struct ItemEvent: Identifiable, Codable, Equatable {
             kind: kind,
             date: date,
             statusAtEvent: ExpiryStatusCalculator.status(
-                for: item.expiryDate, referenceDate: date, policy: policy, calendar: calendar, timeZone: timeZone
+                for: item.effectiveExpiryDate(calendar: calendar), referenceDate: date, policy: policy, calendar: calendar, timeZone: timeZone
             ),
             daysFromExpiry: ExpiryStatusCalculator.daysUntilExpiry(
-                from: item.expiryDate, referenceDate: date, calendar: calendar, timeZone: timeZone
+                from: item.effectiveExpiryDate(calendar: calendar), referenceDate: date, calendar: calendar, timeZone: timeZone
             )
         )
     }

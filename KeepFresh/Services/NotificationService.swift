@@ -8,14 +8,16 @@ import UserNotifications
 /// `ExpiryStatusCalculator` stays pure.
 enum NotificationScheduling {
     /// `expiry.<itemUUID>.<expiryISODate>`, per implementation-plan.md §2 —
+    /// keyed to the effective (use-by) date, so opening an item moves it —
     /// stable for a given item+expiryDate pair, so replacing or cancelling
     /// a reminder is always deterministic rather than requiring the caller
     /// to remember what it scheduled last time.
     static func identifier(for item: Item) -> String {
-        "expiry.\(item.id.uuidString).\(isoDateFormatter.string(from: item.expiryDate))"
+        "expiry.\(item.id.uuidString).\(isoDateFormatter.string(from: item.effectiveExpiryDate))"
     }
 
-    /// `reminderDaysBefore` days before the (date-only) expiry date, at
+    /// `reminderDaysBefore` days before the (date-only) effective expiry
+    /// date (the opened use-by date when that comes first), at
     /// `time` local time (the user's Reminder Time setting, 09:00 by default).
     /// Returns nil if the arithmetic can't produce a date at all (should
     /// only happen with a pathological calendar); callers still need to
@@ -23,7 +25,7 @@ enum NotificationScheduling {
     static func fireDate(
         for item: Item, calendar: Calendar = .current, time: ReminderTime = ReminderTime.default
     ) -> Date? {
-        let startOfExpiry = calendar.startOfDay(for: item.expiryDate)
+        let startOfExpiry = calendar.startOfDay(for: item.effectiveExpiryDate(calendar: calendar))
         guard let reminderDay = calendar.date(byAdding: .day, value: -item.reminderDaysBefore, to: startOfExpiry) else {
             return nil
         }
@@ -115,7 +117,7 @@ final class LocalNotificationService: NotificationServiceProtocol {
         let identifier = NotificationScheduling.identifier(for: item)
         let content = UNMutableNotificationContent()
         content.title = "\(item.name) is expiring soon"
-        content.body = ExpiryStatusCalculator.displayText(for: item.expiryDate)
+        content.body = ExpiryStatusCalculator.displayText(for: item.effectiveExpiryDate(calendar: calendar))
         content.sound = .default
         content.userInfo = ["itemID": item.id.uuidString]
 
