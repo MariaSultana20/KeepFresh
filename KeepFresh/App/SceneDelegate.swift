@@ -41,11 +41,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         let itemRepository = SwiftDataItemRepository(modelContext: appDelegate.modelContainer.mainContext)
         let eventRepository = SwiftDataItemEventRepository(modelContext: appDelegate.modelContainer.mainContext)
+        let shoppingListRepository = SwiftDataShoppingListRepository(modelContext: appDelegate.modelContainer.mainContext)
         let settingsStore = appDelegate.settingsStore
         let coordinator = AppCoordinator(
             window: window,
             itemRepository: itemRepository,
             eventRepository: eventRepository,
+            shoppingListRepository: shoppingListRepository,
             authService: FirebaseAuthService(),
             notificationService: LocalNotificationService(),
             settingsStore: settingsStore,
@@ -175,7 +177,7 @@ enum ScreenshotRouter {
     }
 
     /// Mirrors `AppCoordinator`'s signed-in shell (Home, Items, Add,
-    /// Notifications, Settings) so tabbed screens capture with authentic
+    /// Shopping, Settings) so tabbed screens capture with authentic
     /// chrome, then selects the requested tab.
     private static func tabBar(
         selectedIndex: Int, repository: ItemRepository, notifications: NotificationServiceProtocol
@@ -189,9 +191,12 @@ enum ScreenshotRouter {
         let addPlaceholder = UIViewController()
         addPlaceholder.tabBarItem = UITabBarItem(title: "Add Item", image: UIImage(systemName: "plus.circle.fill"), tag: 2)
 
-        let notificationsVC = NotificationsViewController(itemRepository: repository, notificationService: notifications)
-        let notificationsNav = UINavigationController(rootViewController: notificationsVC)
-        notificationsNav.tabBarItem = UITabBarItem(title: "Notifications", image: UIImage(systemName: "bell.fill"), tag: 3)
+        let shopping = UINavigationController()
+        let shoppingCoordinator = ShoppingCoordinator(
+            navigationController: shopping,
+            service: ShoppingListService(repository: InMemoryShoppingListRepository())
+        )
+        shoppingCoordinator.start()
 
         let settings = UINavigationController()
         let settingsCoordinator = SettingsCoordinator(
@@ -202,7 +207,7 @@ enum ScreenshotRouter {
         settingsCoordinator.start()
 
         let tabBarController = UITabBarController()
-        tabBarController.viewControllers = [home, items, addPlaceholder, notificationsNav, settings]
+        tabBarController.viewControllers = [home, items, addPlaceholder, shopping, settings]
         tabBarController.tabBar.tintColor = AppTheme.Color.primary
         tabBarController.selectedIndex = selectedIndex
         return tabBarController
@@ -265,11 +270,23 @@ enum DemoSupport {
             window: window,
             itemRepository: InMemoryItemRepository(seedItems: seed),
             eventRepository: InMemoryItemEventRepository(seedEvents: seedEvents()),
+            shoppingListRepository: InMemoryShoppingListRepository(seedItems: seedShoppingList()),
             authService: DemoAuthService(user: user),
             notificationService: notifications,
             productImageService: BundledProductImageService(),
             settingsStore: InMemorySettingsStore()
         )
+    }
+
+    /// A few things to buy, one already in the cart.
+    private static func seedShoppingList() -> [ShoppingListItem] {
+        [
+            ShoppingListItem(name: "Eggs", quantity: 12, unit: .piece, createdAt: daysFromNow(-1)),
+            ShoppingListItem(name: "Dates (Medjool)", category: "Pantry", createdAt: daysFromNow(-1)),
+            ShoppingListItem(name: "Fresh Coriander", createdAt: daysFromNow(0)),
+            ShoppingListItem(name: "Plain Yogurt (Dahi)", category: "Dairy", quantity: 1, unit: .piece,
+                             isChecked: true, createdAt: daysFromNow(-2), checkedAt: daysFromNow(0)),
+        ]
     }
 
     /// A Muslim household's kitchen: halal meat, iftar staples, and South

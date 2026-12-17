@@ -6,7 +6,7 @@ import UIKit
 /// `window.rootViewController` directly.
 ///
 /// Signed in, the app shell is the five-tab `UITabBarController` from the
-/// design spec: Home, Items, Add Item, Notifications, Settings. Add Item has
+/// design spec: Home, Items, Add Item, Shopping, Settings. Add Item has
 /// no screen of its own — `UITabBarControllerDelegate` intercepts its
 /// selection below and presents `AddItemCoordinator` modally instead,
 /// returning to whichever tab was active before (App Store/Music's "+" tab
@@ -21,6 +21,7 @@ final class AppCoordinator: NSObject {
     private let authService: AuthServiceProtocol
     private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
+    private let shoppingListService: ShoppingListService
     private let notificationService: NotificationServiceProtocol
     private let productImageService: ProductImageServiceProtocol
     private let settingsStore: SettingsStore
@@ -37,6 +38,7 @@ final class AppCoordinator: NSObject {
     private var homeCoordinator: HomeCoordinator?
     private var itemsCoordinator: ItemsCoordinator?
     private var notificationsCoordinator: NotificationsCoordinator?
+    private var shoppingCoordinator: ShoppingCoordinator?
     private var settingsCoordinator: SettingsCoordinator?
     /// Retained only while the Add Item modal is on screen — released via
     /// `onFinished` once it dismisses. Without this the coordinator
@@ -91,6 +93,7 @@ final class AppCoordinator: NSObject {
         window: UIWindow,
         itemRepository: ItemRepository,
         eventRepository: ItemEventRepository,
+        shoppingListRepository: ShoppingListRepository,
         authService: AuthServiceProtocol = FirebaseAuthService(),
         notificationService: NotificationServiceProtocol = LocalNotificationService(),
         productImageService: ProductImageServiceProtocol = BundledProductImageService(),
@@ -111,6 +114,7 @@ final class AppCoordinator: NSObject {
             reminderSync?.requestSync()
         }
         self.eventRepository = eventRepository
+        self.shoppingListService = ShoppingListService(repository: shoppingListRepository)
         self.authService = authService
         self.notificationService = notificationService
         self.productImageService = productImageService
@@ -192,6 +196,7 @@ final class AppCoordinator: NSObject {
         homeCoordinator = nil
         itemsCoordinator = nil
         notificationsCoordinator = nil
+        shoppingCoordinator = nil
         settingsCoordinator = nil
         tabBarController = nil
 
@@ -247,15 +252,12 @@ final class AppCoordinator: NSObject {
             title: "Add Item", image: UIImage(systemName: "plus.circle.fill"), tag: 2
         )
 
-        let notificationsNavigationController = UINavigationController()
-        let notificationsCoordinator = NotificationsCoordinator(
-            navigationController: notificationsNavigationController,
-            itemRepository: itemRepository, notificationService: notificationService,
-            productImageService: productImageService, consumptionActions: consumptionActions,
-            openingActions: openingActions, expiryPolicy: expiryPolicy
+        let shoppingNavigationController = UINavigationController()
+        let shoppingCoordinator = ShoppingCoordinator(
+            navigationController: shoppingNavigationController, service: shoppingListService
         )
-        notificationsCoordinator.start()
-        self.notificationsCoordinator = notificationsCoordinator
+        shoppingCoordinator.start()
+        self.shoppingCoordinator = shoppingCoordinator
 
         let settingsNavigationController = UINavigationController()
         let settingsCoordinator = SettingsCoordinator(
@@ -286,7 +288,7 @@ final class AppCoordinator: NSObject {
             homeNavigationController,
             itemsNavigationController,
             addItemTabPlaceholder,
-            notificationsNavigationController,
+            shoppingNavigationController,
             settingsNavigationController,
         ]
         tabBarController.tabBar.tintColor = AppTheme.Color.primary
