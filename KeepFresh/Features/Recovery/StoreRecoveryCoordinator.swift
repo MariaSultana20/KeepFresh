@@ -85,7 +85,7 @@ final class StoreRecoveryCoordinator {
 
     private func startFresh() {
         do {
-            try store.moveStoreAside()
+            _ = try store.moveStoreAside()
         } catch {
             lastError = error
             showAlert(title: "Couldn't Start Fresh", message: error.localizedDescription)
