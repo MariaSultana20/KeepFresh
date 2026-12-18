@@ -1,4 +1,3 @@
-import GoogleSignIn
 import SwiftData
 import UIKit
 
@@ -62,16 +61,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         appCoordinator?.sceneWillEnterForeground()
     }
 
-    /// A backup file opened from another app goes to the import preview.
-    /// Anything else is Google Sign-In's OAuth redirect: `GIDSignIn`
-    /// inspects the URL itself and ignores what it doesn't recognize.
+    /// A backup file opened from another app goes to the import preview;
+    /// the app handles no other URLs.
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-        guard let url = URLContexts.first?.url else { return }
-        if Self.isBackupFile(url) {
-            appCoordinator?.openBackup(at: url)
-        } else {
-            GIDSignIn.sharedInstance.handle(url)
-        }
+        openBackups(in: URLContexts)
     }
 
     private func openBackups(in contexts: Set<UIOpenURLContext>) {

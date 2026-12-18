@@ -1,4 +1,3 @@
-import FirebaseCore
 import SwiftData
 import UIKit
 import UserNotifications
@@ -41,13 +40,6 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // whenever a screen first touches it — a schema/store failure
         // should surface at launch, not deep in some later user flow.
         _ = modelContainer
-
-        // Reads GoogleService-Info.plist. Must run before any
-        // FirebaseAuthService call — SceneDelegate constructs AppCoordinator
-        // (and its FirebaseAuthService) synchronously right after this
-        // method returns, so "configure before first use" is satisfied by
-        // ordering alone; no extra guard needed at the call site.
-        FirebaseApp.configure()
 
         let center = UNUserNotificationCenter.current()
         center.setNotificationCategories(NotificationResponseHandler.categories)
