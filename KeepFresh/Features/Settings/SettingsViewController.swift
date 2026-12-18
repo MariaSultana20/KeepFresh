@@ -33,6 +33,11 @@ final class SettingsViewController: UIViewController {
         viewModel.onStateChange = { [weak self] in self?.reload() }
         viewModel.onError = { [weak self] title, message in self?.presentAlert(title: title, message: message) }
         observeSettings()
+        // Tiles are drawn at a size that follows the text size; redraw them
+        // when it changes.
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: Self, _) in
+            self.tableView.reloadData()
+        }
         // Coming back from the Settings app is the usual way permission changes.
         NotificationCenter.default.addObserver(
             self, selector: #selector(refreshPermission),
@@ -231,6 +236,19 @@ extension SettingsViewController: UITableViewDataSource {
         var content = UIListContentConfiguration.valueCell()
         content.text = row.title
         content.secondaryText = row.value
+        if let icon = row.icon {
+            // Every tiled row reserves the same width so titles line up.
+            let side = IconTileRenderer.side(for: tableView.traitCollection)
+            // A busy row keeps its tile so nothing shifts; dimming it says
+            // the row can't be tapped right now.
+            content.image = IconTileRenderer.image(
+                symbol: icon.symbol, color: AppTheme.Color.iconTile(icon.tint), side: side,
+                dimmed: row.kind == .busy
+            )
+            content.imageProperties.reservedLayoutSize = CGSize(width: side, height: side)
+            content.imageProperties.maximumSize = CGSize(width: side, height: side)
+            content.imageToTextPadding = 12
+        }
         let previousAccessory = cell.accessoryView
         cell.accessoryType = .none
         cell.accessoryView = nil

@@ -24,12 +24,16 @@ enum IconTileRenderer {
         let symbol: String
         let color: UIColor
         let side: CGFloat
+        let dimmed: Bool
     }
 
     private static var cache: [Key: UIImage] = [:]
 
-    static func image(symbol: String, color: UIColor, side: CGFloat) -> UIImage {
-        let key = Key(symbol: symbol, color: color, side: side)
+    /// Opacity of a dimmed tile, for a row that can't be tapped right now.
+    static let dimmedAlpha: CGFloat = 0.4
+
+    static func image(symbol: String, color: UIColor, side: CGFloat, dimmed: Bool = false) -> UIImage {
+        let key = Key(symbol: symbol, color: color, side: side, dimmed: dimmed)
         if let cached = cache[key] { return cached }
 
         // Register each variant with the scale it was drawn at; without it
@@ -42,7 +46,10 @@ enum IconTileRenderer {
                 traits.displayScale = format.scale
             }
             asset.register(
-                draw(symbol: symbol, color: color.resolvedColor(with: traits), side: side, format: format),
+                draw(
+                    symbol: symbol, color: color.resolvedColor(with: traits), side: side,
+                    alpha: dimmed ? dimmedAlpha : 1, format: format
+                ),
                 with: traits
             )
         }
@@ -55,11 +62,16 @@ enum IconTileRenderer {
     }
 
     private static func draw(
-        symbol: String, color: UIColor, side: CGFloat, format: UIGraphicsImageRendererFormat
+        symbol: String, color: UIColor, side: CGFloat, alpha: CGFloat, format: UIGraphicsImageRendererFormat
     ) -> UIImage {
         let rect = CGRect(x: 0, y: 0, width: side, height: side)
         let renderer = UIGraphicsImageRenderer(size: rect.size, format: format)
-        return renderer.image { _ in
+        return renderer.image { context in
+            // Fade tile and glyph together, so the glyph doesn't show the
+            // tile through it.
+            context.cgContext.setAlpha(alpha)
+            context.cgContext.beginTransparencyLayer(auxiliaryInfo: nil)
+            defer { context.cgContext.endTransparencyLayer() }
             color.setFill()
             UIBezierPath(roundedRect: rect, cornerRadius: side * 0.225).fill()
 

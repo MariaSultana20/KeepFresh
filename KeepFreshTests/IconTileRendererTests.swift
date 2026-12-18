@@ -45,4 +45,11 @@ final class IconTileRendererTests: XCTestCase {
         let colors = SettingsViewModel.IconTint.allCases.map(AppTheme.Color.iconTile)
         XCTAssertEqual(Set(colors).count, colors.count, "Each tint needs its own color")
     }
+
+    func test_image_dimmedIsADifferentImageOfTheSameSize() {
+        let plain = IconTileRenderer.image(symbol: "star.fill", color: .systemYellow, side: 29)
+        let dimmed = IconTileRenderer.image(symbol: "star.fill", color: .systemYellow, side: 29, dimmed: true)
+        XCTAssertFalse(plain === dimmed)
+        XCTAssertEqual(dimmed.size, plain.size)
+    }
 }
