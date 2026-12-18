@@ -195,6 +195,19 @@ final class SettingsViewController: UIViewController {
         present(alert, animated: true)
     }
 
+    /// Trailing ↗ for rows that open another app or a web page. Decorative:
+    /// VoiceOver already says "link".
+    private static func leavesAppAccessory() -> UIImageView {
+        let configuration = UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium)
+            .applying(UIImage.SymbolConfiguration(weight: .semibold))
+        let imageView = UIImageView(image: UIImage(systemName: "arrow.up.forward", withConfiguration: configuration))
+        imageView.tintColor = AppTheme.Color.textSecondary
+        imageView.adjustsImageSizeForAccessibilityContentSizeCategory = true
+        imageView.isAccessibilityElement = false
+        imageView.sizeToFit()
+        return imageView
+    }
+
     private func row(at indexPath: IndexPath) -> SettingsViewModel.Row {
         sections[indexPath.section].rows[indexPath.row]
     }
@@ -259,7 +272,9 @@ extension SettingsViewController: UITableViewDataSource {
         case .navigation:
             cell.accessoryType = .disclosureIndicator
         case .link:
-            content.textProperties.color = AppTheme.Color.primary
+            // Label-colored text plus ↗: the tap leaves KeepFresh. Green text
+            // stays reserved for actions that happen here.
+            cell.accessoryView = Self.leavesAppAccessory()
             cell.accessibilityTraits = .link
         case .action:
             content.textProperties.color = AppTheme.Color.primary
