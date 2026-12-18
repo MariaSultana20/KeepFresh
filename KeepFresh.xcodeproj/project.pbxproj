@@ -54,6 +54,7 @@
 		99E1E77667864CFABC1370E7 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFD014AA423E47E5BFB6EC83 /* AppTheme.swift */; };
 		9A369412E1FD400A71957234 /* ItemsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75537A02BCE6037D9E166CA1 /* ItemsCoordinator.swift */; };
 		A6655CBAE33E480AB995040E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EF8C7AE17D4C4B1B8EAFA33B /* Assets.xcassets */; };
+		B2D0CAFE00000000000000C1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B2D0CAFE00000000000000C2 /* PrivacyInfo.xcprivacy */; };
 		A857883F843B44ECB8F1B2B3 /* PasswordField.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2597C9AB1164C01BB5ACFA8 /* PasswordField.swift */; };
 		C33C56762CF04F7CA1DFC927 /* HomeCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13102C6D22CB4B298989386C /* HomeCoordinator.swift */; };
 		C4EC921508B4F45B9EDCCF72 /* ItemEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9966BD0CBA93ED53005A36E /* ItemEditorViewModel.swift */; };
@@ -234,6 +235,7 @@
 		D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryStatusCalculatorTests.swift; sourceTree = "<group>"; };
 		D9966BD0CBA93ED53005A36E /* ItemEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorViewModel.swift; sourceTree = "<group>"; };
 		DD5A914A7E32453797D4E005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B2D0CAFE00000000000000C2 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		DE1E3505AB512808CA8F2747 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = Platforms/iPhoneOS.platform/Developer/Library/Frameworks/XCTest.framework; sourceTree = DEVELOPER_DIR; };
 		DFDCBEE4705029B9BC4D2364 /* ExpiryStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryStatus.swift; sourceTree = "<group>"; };
 		E47E8ACEF1FB8D7B2120FA93 /* KeepFreshTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KeepFreshTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -465,6 +467,7 @@
 				2DA9A77725CD4B1C96949D2E /* Shared */,
 				1F24DC2D35884457B3514BA9 /* Resources */,
 				DD5A914A7E32453797D4E005 /* Info.plist */,
+				B2D0CAFE00000000000000C2 /* PrivacyInfo.xcprivacy */,
 			);
 			path = KeepFresh;
 			sourceTree = "<group>";
@@ -808,6 +811,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A6655CBAE33E480AB995040E /* Assets.xcassets in Resources */,
+				B2D0CAFE00000000000000C1 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
