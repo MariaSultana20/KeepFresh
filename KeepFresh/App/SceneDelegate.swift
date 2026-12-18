@@ -197,7 +197,7 @@ enum ScreenshotRouter {
     private static func tabBar(
         selectedIndex: Int, repository: ItemRepository, notifications: NotificationServiceProtocol
     ) -> UITabBarController {
-        let home = UINavigationController(rootViewController: HomeViewController(user: user, itemRepository: repository))
+        let home = UINavigationController(rootViewController: HomeViewController(itemRepository: repository))
         home.tabBarItem = UITabBarItem(title: "Home", image: UIImage(systemName: "house.fill"), tag: 0)
 
         let items = UINavigationController(rootViewController: ItemsViewController(itemRepository: repository))

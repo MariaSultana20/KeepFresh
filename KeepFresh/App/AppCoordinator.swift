@@ -240,7 +240,7 @@ final class AppCoordinator: NSObject {
 
         let homeNavigationController = UINavigationController()
         let homeCoordinator = HomeCoordinator(
-            navigationController: homeNavigationController, user: user,
+            navigationController: homeNavigationController,
             itemRepository: itemRepository, eventRepository: eventRepository,
             settingsStore: settingsStore,
             productImageService: productImageService, consumptionActions: consumptionActions,
@@ -303,9 +303,6 @@ final class AppCoordinator: NSObject {
             self?.showAuthFlow()
         }
         settingsCoordinator.makeItemDetails = { [weak self] item in self?.makeItemDetails(for: item) }
-        settingsCoordinator.onUserUpdated = { [weak self] updatedUser in
-            self?.homeCoordinator?.update(user: updatedUser)
-        }
         settingsCoordinator.start()
         self.settingsCoordinator = settingsCoordinator
 

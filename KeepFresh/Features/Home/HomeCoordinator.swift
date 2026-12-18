@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Owns the Home tab's navigation stack within the signed-in tab bar shell.
+/// Owns the Home tab's navigation stack within the tab bar shell.
 @MainActor
 final class HomeCoordinator {
 
@@ -25,7 +25,7 @@ final class HomeCoordinator {
     private weak var homeViewController: HomeViewController?
 
     init(
-        navigationController: UINavigationController, user: AuthUser,
+        navigationController: UINavigationController,
         itemRepository: ItemRepository, eventRepository: ItemEventRepository,
         settingsStore: SettingsStore,
         productImageService: ProductImageServiceProtocol,
@@ -41,17 +41,14 @@ final class HomeCoordinator {
         self.eventRepository = eventRepository
         self.settingsStore = settingsStore
         self.productImageService = productImageService
-        self._initialUser = user
     }
-
-    private let _initialUser: AuthUser
 
     func start() {
         navigationController.tabBarItem = UITabBarItem(
             title: "Home", image: UIImage(systemName: "house.fill"), tag: 0
         )
         let homeViewController = HomeViewController(
-            user: _initialUser, itemRepository: itemRepository, eventRepository: eventRepository,
+            itemRepository: itemRepository, eventRepository: eventRepository,
             settingsStore: settingsStore, consumptionActions: consumptionActions, expiryPolicy: expiryPolicy
         )
         homeViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }
@@ -61,10 +58,6 @@ final class HomeCoordinator {
         homeViewController.onInsightsTapped = { [weak self] in self?.showInsights() }
         self.homeViewController = homeViewController
         navigationController.setViewControllers([homeViewController], animated: false)
-    }
-
-    func update(user: AuthUser) {
-        homeViewController?.update(user: user)
     }
 
     private func showCalendar() {
