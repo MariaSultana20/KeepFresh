@@ -1,25 +1,30 @@
+import os
 import SwiftData
 import UIKit
 import UserNotifications
 
 @main
-final class AppDelegate: UIResponder, UIApplicationDelegate {
+final class AppDelegate: UIResponder, UIApplicationDelegate, StoreRecovering {
 
-    /// The app's single SwiftData store — "local-only v1" persistence per
-    /// the Build Plan, created once here (not per-scene) so every window
-    /// would see one consistent data set if this app ever supported more
-    /// than one (it doesn't yet — see Info.plist's
-    /// UIApplicationSupportsMultipleScenes = false).
+    /// The app's single SwiftData store, opened once here (not per scene)
+    /// so every window would share one data set.
     ///
-    /// `SceneDelegate` reads this to build the `SwiftDataItemRepository`
-    /// it hands to `AppCoordinator`.
-    lazy var modelContainer: ModelContainer = {
-        do {
-            return try PersistentStore.makeContainer()
-        } catch {
-            fatalError("Failed to initialize the SwiftData ModelContainer: \(error)")
-        }
-    }()
+    /// A `Result`, not a crash: if the store can't be opened (low storage,
+    /// a damaged file, or a background launch before the first unlock after
+    /// a reboot, while the file is still encrypted), `SceneDelegate` shows
+    /// the recovery screen instead of the app.
+    private(set) var persistence: Result<ModelContainer, Error> = .failure(StoreNotOpenedYet())
+
+    private struct StoreNotOpenedYet: Error {}
+
+    /// Thrown in DEBUG builds launched with `-simulateStoreFailure`, to
+    /// check the recovery screen without damaging a file.
+    private struct SimulatedStoreFailure: LocalizedError {
+        var errorDescription: String? { "Simulated store failure (-simulateStoreFailure)." }
+    }
+
+    private let storeRecovery = StoreRecoveryService(storeURL: PersistentStore.defaultStoreURL)
+    private static let logger = Logger(subsystem: "com.maria.keepfresh", category: "Persistence")
 
     /// The notification center's delegate. Owned here (not by a scene) so it
     /// exists before launch finishes: iOS delivers the tap that launched the
@@ -36,24 +41,53 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        // Force the lazy ModelContainer to initialize now rather than on
-        // whenever a screen first touches it — a schema/store failure
-        // should surface at launch, not deep in some later user flow.
-        _ = modelContainer
+        // Open the store now, so a failure shows up at launch rather than
+        // deep in some later flow.
+        openStore()
 
         let center = UNUserNotificationCenter.current()
         center.setNotificationCategories(NotificationResponseHandler.categories)
-        notificationResponseHandler.actionPerformer = makeReminderActions()
         center.delegate = notificationResponseHandler
         return true
+    }
+
+    // MARK: StoreRecovering
+
+    /// Opens the store if it isn't open yet; once open, it stays open.
+    /// Reminder actions are wired only to an open store: until then Used It
+    /// and Remind Tomorrow do nothing, rather than crash in the background.
+    @discardableResult
+    func openStore() -> Result<ModelContainer, Error> {
+        if case .success = persistence { return persistence }
+        persistence = Result { try Self.makeContainer() }
+        switch persistence {
+        case .success(let container):
+            notificationResponseHandler.actionPerformer = makeReminderActions(container: container)
+        case .failure(let error):
+            Self.logger.error("Couldn't open the store: \(String(describing: error), privacy: .public)")
+        }
+        return persistence
+    }
+
+    func moveStoreAside() throws -> URL {
+        try storeRecovery.moveStoreAside()
+    }
+
+    private static func makeContainer() throws -> ModelContainer {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-simulateStoreFailure") {
+            throw SimulatedStoreFailure()
+        }
+        #endif
+        return try PersistentStore.makeContainer()
     }
 
     /// Used It / Remind Tomorrow run in the background, possibly with no
     /// scene connected, so they get their own services here rather than
     /// borrowing `AppCoordinator`'s. Same SwiftData context and settings,
     /// so both sides see the same data.
-    private func makeReminderActions() -> ReminderActionPerforming {
-        let context = modelContainer.mainContext
+    private func makeReminderActions(container: ModelContainer) -> ReminderActionPerforming {
+        let context = container.mainContext
         let itemRepository = SwiftDataItemRepository(modelContext: context)
         let settingsStore = settingsStore
         let notifications = LocalNotificationService()

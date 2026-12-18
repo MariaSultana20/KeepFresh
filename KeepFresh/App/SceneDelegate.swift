@@ -5,6 +5,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     var window: UIWindow?
     private var appCoordinator: AppCoordinator?
+    /// Only while the store can't be opened.
+    private var storeRecoveryCoordinator: StoreRecoveryCoordinator?
 
     func scene(
         _ scene: UIScene,
@@ -13,7 +15,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     ) {
         guard let windowScene = scene as? UIWindowScene else { return }
         guard let appDelegate = UIApplication.shared.delegate as? AppDelegate else {
-            fatalError("SceneDelegate requires AppDelegate to own the SwiftData ModelContainer")
+            fatalError("SceneDelegate requires AppDelegate to own the SwiftData store")
         }
 
         let window = UIWindow(windowScene: windowScene)
@@ -38,23 +40,40 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             return
         }
 
-        let itemRepository = SwiftDataItemRepository(modelContext: appDelegate.modelContainer.mainContext)
-        let eventRepository = SwiftDataItemEventRepository(modelContext: appDelegate.modelContainer.mainContext)
-        let shoppingListRepository = SwiftDataShoppingListRepository(modelContext: appDelegate.modelContainer.mainContext)
-        let settingsStore = appDelegate.settingsStore
+        // Tries again if launch couldn't open the store: a background launch
+        // before the first unlock fails only until the iPhone is unlocked.
+        switch appDelegate.openStore() {
+        case .success(let container):
+            startApp(in: window, container: container, appDelegate: appDelegate)
+            // Launched by opening a backup from Files, Mail or AirDrop.
+            openBackups(in: connectionOptions.urlContexts)
+        case .failure(let error):
+            let recovery = StoreRecoveryCoordinator(
+                window: window, store: appDelegate, error: error, notificationService: LocalNotificationService()
+            )
+            recovery.onRecovered = { [weak self, weak window, unowned appDelegate] container in
+                guard let self, let window else { return }
+                self.storeRecoveryCoordinator = nil
+                self.startApp(in: window, container: container, appDelegate: appDelegate)
+            }
+            storeRecoveryCoordinator = recovery
+            recovery.start()
+        }
+    }
+
+    private func startApp(in window: UIWindow, container: ModelContainer, appDelegate: AppDelegate) {
+        let context = container.mainContext
         let coordinator = AppCoordinator(
             window: window,
-            itemRepository: itemRepository,
-            eventRepository: eventRepository,
-            shoppingListRepository: shoppingListRepository,
+            itemRepository: SwiftDataItemRepository(modelContext: context),
+            eventRepository: SwiftDataItemEventRepository(modelContext: context),
+            shoppingListRepository: SwiftDataShoppingListRepository(modelContext: context),
             notificationService: LocalNotificationService(),
-            settingsStore: settingsStore,
+            settingsStore: appDelegate.settingsStore,
             notificationResponses: appDelegate.notificationResponseHandler
         )
         appCoordinator = coordinator
         coordinator.start()
-        // Launched by opening a backup from Files, Mail or AirDrop.
-        openBackups(in: connectionOptions.urlContexts)
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) {

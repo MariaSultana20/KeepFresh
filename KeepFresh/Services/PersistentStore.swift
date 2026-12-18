@@ -48,6 +48,9 @@ enum PersistentStore {
     /// The live schema.
     static let schema = Schema(versionedSchema: SchemaV2.self)
 
+    /// Where `makeContainer()` keeps the store when given no `url`.
+    static var defaultStoreURL: URL { ModelConfiguration(schema: schema).url }
+
     /// The on-disk store. With no `url` this is SwiftData's default
     /// location (`Application Support/default.store`), where every earlier
     /// build kept its data: changing it would make existing installs start
