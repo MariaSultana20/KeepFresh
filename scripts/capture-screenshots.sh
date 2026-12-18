@@ -20,7 +20,7 @@ DERIVED="$PROJECT_DIR/build/screenshots-dd"
 OUT_DIR="$PROJECT_DIR/docs/media/screenshots"
 
 # Screens captured in light only, and the subset also captured in dark.
-LIGHT_SCREENS=(signIn home items addItem itemDetails notifications profile)
+LIGHT_SCREENS=(home items addItem itemDetails notifications settings)
 DARK_SCREENS=(home items)
 
 mkdir -p "$OUT_DIR"

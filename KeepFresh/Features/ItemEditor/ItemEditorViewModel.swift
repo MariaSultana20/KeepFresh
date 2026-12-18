@@ -19,7 +19,7 @@ struct ItemFormValidation {
 /// model for both Add and Edit, per the Build Plan's "one shared view in
 /// two modes" spec — pass `existingItem` for Edit, leave it nil for Add.
 ///
-/// Deliberately UIKit-free, like `AuthViewModel` — no alerts, no haptics —
+/// Deliberately UIKit-free — no alerts, no haptics —
 /// so it stays testable and the view controller only translates its
 /// published state into UI.
 /// Where the user wants to get their own item photo from.
@@ -453,8 +453,8 @@ final class ItemEditorViewModel {
                 onSaved?(item)
             } catch {
                 // ItemRepository's errors are whatever SwiftData/the fetch
-                // layer throws (there's no ItemRepositoryError case today,
-                // unlike AuthError) — surface localizedDescription rather
+                // layer throws (there's no ItemRepositoryError case
+                // today) — surface localizedDescription rather
                 // than silently failing, and leave a note for a future pass
                 // to give this a friendlier, typed error surface.
                 errorMessage = "Couldn't save this item: \(error.localizedDescription)"

@@ -22,12 +22,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         // Automated screenshot capture (scripts/capture-screenshots.sh) runs
         // the app with -screenshotMode to render one seeded screen in
-        // isolation, bypassing Firebase sign-in and SwiftData entirely. This
+        // isolation, on in-memory fakes instead of SwiftData. This
         // branch is dead code in normal use — nothing else sets that flag.
         if ScreenshotSupport.isActive, ScreenshotSupport.requestedScreen == "demo" {
             // Full interactive app (real coordinators and navigation) on
-            // in-memory fakes, signed in as a demo persona — used to record
-            // walkthrough videos.
+            // in-memory fakes — used to record walkthrough videos.
             let coordinator = DemoSupport.makeCoordinator(window: window)
             appCoordinator = coordinator
             coordinator.start()
@@ -92,7 +91,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 /// normal use: `SceneDelegate` only consults it when the process is launched
 /// with `-screenshotMode`, so the shipping app never touches any of this. It
 /// lets each screen be rendered in isolation against in-memory fakes — no
-/// Firebase sign-in, no SwiftData, no notification permission prompt — so
+/// SwiftData, no notification permission prompt — so
 /// captures are reliable and reproducible. Lives here rather than in its own
 /// file so it needs no separate Xcode target-membership wiring.
 enum ScreenshotSupport {
@@ -120,8 +119,6 @@ enum ScreenshotSupport {
 @MainActor
 enum ScreenshotRouter {
 
-    private static let user = AuthUser(id: "demo", email: "maria@example.com", displayName: "Maria")
-
     static func makeRoot() -> UIViewController {
         // One seed array shared by the repository and the notification
         // service — regenerating it would mint fresh UUIDs, so preloaded
@@ -136,16 +133,13 @@ enum ScreenshotRouter {
         let productImages = InMemoryProductImageService()
 
         switch ScreenshotSupport.requestedScreen {
-        case "signIn":
-            return SignInViewController(viewModel: AuthViewModel(authService: MockAuthService()))
-
         case "items":
             return tabBar(selectedIndex: 1, repository: repository, notifications: notifications)
 
         case "notifications":
             return tabBar(selectedIndex: 3, repository: repository, notifications: notifications)
 
-        case "settings", "profile":
+        case "settings":
             return tabBar(selectedIndex: 4, repository: repository, notifications: notifications)
 
         case "addItem":
@@ -190,7 +184,7 @@ enum ScreenshotRouter {
         }
     }
 
-    /// Mirrors `AppCoordinator`'s signed-in shell (Home, Items, Add,
+    /// Mirrors `AppCoordinator`'s tab shell (Home, Items, Add,
     /// Shopping, Settings) so tabbed screens capture with authentic
     /// chrome, then selects the requested tab.
     private static func tabBar(
@@ -271,12 +265,10 @@ enum ScreenshotRouter {
     }
 }
 
-/// Seeded, signed-in demo of the full app for recording walkthrough videos
+/// Seeded demo of the full app for recording walkthrough videos
 /// (`-screenshotMode -screenshotScreen demo`). Inert in normal use.
 @MainActor
 enum DemoSupport {
-
-    static let user = AuthUser(id: "demo-aisha", email: "aisha.rahman@example.com", displayName: "Aisha")
 
     static func makeCoordinator(window: UIWindow) -> AppCoordinator {
         let seed = seedItems()
@@ -410,25 +402,6 @@ enum DemoSupport {
         }
         return events.filter { $0.date <= Date() }.sorted { $0.date > $1.date }
     }
-}
-
-/// Demo-only auth: always "signed in" as the demo persona.
-private final class DemoAuthService: AuthServiceProtocol {
-    private var user: AuthUser
-    init(user: AuthUser) { self.user = user }
-
-    func signInWithApple() async throws -> AuthUser { user }
-    func signInWithGoogle() async throws -> AuthUser { user }
-    func signIn(email: String, password: String) async throws -> AuthUser { user }
-    func signUp(email: String, password: String) async throws -> AuthUser { user }
-    func sendPasswordReset(email: String) async throws {}
-    func signOut() async throws {}
-    func updateDisplayName(_ displayName: String, for user: AuthUser) async throws -> AuthUser {
-        self.user = AuthUser(id: user.id, email: user.email, displayName: displayName)
-        return self.user
-    }
-    func deleteAccount() async throws {}
-    func restoreSession() async -> AuthUser? { user }
 }
 
 /// Screenshot-mode-only host that presents the Add Item sheet through its

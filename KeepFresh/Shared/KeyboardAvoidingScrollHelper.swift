@@ -5,10 +5,9 @@ import UIKit
 /// keyboard hides) for any view controller whose form lives in a
 /// `UIScrollView`.
 ///
-/// Extracted so a third screen doesn't duplicate the ~20-line
-/// `registerForKeyboardNotifications` / `keyboardWillChange` block that
-/// `SignInViewController` and `CreateAccountViewController` each still carry
-/// today — flagged as tech debt in
+/// Extracted so form screens don't each duplicate the ~20-line
+/// `registerForKeyboardNotifications` / `keyboardWillChange` block —
+/// flagged as tech debt in
 /// `claude/KeepFresh-App-Structure-Feature-Flow.md` §6: "worth pulling into
 /// a small... reusable helper object before a third copy lands... three
 /// copies is where duplicated logic starts silently drifting." Item Editor

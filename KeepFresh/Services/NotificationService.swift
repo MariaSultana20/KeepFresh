@@ -59,8 +59,7 @@ struct ScheduledReminder: Equatable {
 /// Abstraction over local notification scheduling — the seam between
 /// `ReminderSyncService` (which plans every reminder at once with
 /// `ReminderPlanner`) and however reminders are actually delivered,
-/// mirroring how `AuthServiceProtocol` and `ItemRepository` isolate their
-/// own concerns. Nothing schedules or cancels one item's reminder on its
+/// mirroring how `ItemRepository` isolates storage. Nothing schedules or cancels one item's reminder on its
 /// own any more: every change re-plans and calls `sync(_:)`.
 protocol NotificationServiceProtocol {
     /// Makes the pending reminders match `planned` exactly: removes any

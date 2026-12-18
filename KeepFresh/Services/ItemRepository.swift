@@ -5,8 +5,7 @@ import Foundation
 /// other storage API) directly — so the storage layer can change without
 /// touching a view controller. `SwiftDataItemRepository` is the v1 (local-
 /// only) implementation; an optional Firestore-backed one could sit behind
-/// this same protocol later per the Build Plan, exactly like
-/// `AuthServiceProtocol` already isolates auth from its implementation.
+/// this same protocol later per the Build Plan.
 ///
 /// Deliberately a plain async CRUD surface, not a Combine/reactive one —
 /// callers that need to observe changes (Home's live counts, Items' list)
