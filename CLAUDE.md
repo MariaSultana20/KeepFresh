@@ -17,14 +17,14 @@ iOS expiry tracker: users log packaged products and get a local notification bef
 ## Stack
 - Swift 5, UIKit **100% programmatic** (no SwiftUI, storyboards, XIBs), iOS 17+, iPhone only (`TARGETED_DEVICE_FAMILY = 1`).
 - Architecture: **MVVM-C** — Coordinators own all navigation/presentation; ViewControllers render state and forward intents; ViewModels (UIKit-free) hold presentation logic.
-- Persistence: SwiftData, local-only for v1. Auth: Firebase Auth + GoogleSignIn-iOS (SPM) + Sign in with Apple. Notifications: `UNUserNotificationCenter` local only.
+- Persistence: SwiftData, local-only for v1. No sign-in and no third-party SDKs in 1.0 (the auth code lives on branch `feat/accounts` for 1.1; see `docs/DECISIONS.md` #2). Notifications: `UNUserNotificationCenter` local only.
 - Bundle ID `com.maria.keepfresh`; tests target `KeepFreshTests` (XCTest).
 
 ## Layout
 ```
 KeepFresh/
   App/        AppDelegate, SceneDelegate, AppCoordinator, AppTheme (design tokens)
-  Features/   Auth, Home, Items, AddItem, ItemEditor, ItemDetails, Notifications (Upcoming Reminders, in Settings), Shopping, Profile (Account screen), Settings
+  Features/   Home, Items, AddItem, ItemEditor, ItemDetails, Notifications (Upcoming Reminders, in Settings), Shopping, Settings, History, Insights, Calendar
   Models/     Item, ExpiryStatus, ExpiryStatusCalculator, CategoryIcon
   Services/   *Protocol + production impl + in-memory/mock fake for each seam
   Shared/     Reusable views (PrimaryButton, ItemRowView, EmptyStateView, ...)
@@ -33,7 +33,7 @@ KeepFreshTests/
 ```
 
 ## Conventions (follow these)
-- Every cross-cutting service is a protocol injected via initializer — no singletons in feature code. Seams: `AuthServiceProtocol` (Firebase / Mock), `ItemRepository` (SwiftData / InMemory), `NotificationServiceProtocol` (Local / InMemory). New logic ships with a fake + unit tests.
+- Every cross-cutting service is a protocol injected via initializer — no singletons in feature code. Seams: `ItemRepository` (SwiftData / InMemory), `NotificationServiceProtocol` (Local / InMemory). New logic ships with a fake + unit tests.
 - Expiry status rules live **only** in `ExpiryStatusCalculator` (pure; takes `Date`, `Calendar`, `TimeZone`). Expired = before today; Expiring soon = today…+N days; Good = >N days, where N comes from the `ExpiryPolicy` passed in (default 7, user-set in Settings). Never duplicate these in views.
 - Colors/fonts/metrics come from `AppTheme` (dynamic system colors → Dark Mode works). No hardcoded hex.
 - Async work: `async throws`, UI types `@MainActor`, bridge UIKit actions with `Task`. Don't swallow errors with `try?` on user-visible paths — surface them.
@@ -58,7 +58,7 @@ KeepFreshTests/
 - Run a build after every change; earlier sessions edited `project.pbxproj` by hand without a compiler. Prefer adding files through Xcode so it maintains the project file.
 
 ## Secrets & safety
-- `GoogleService-Info.plist` (repo root) holds a live Firebase API key and is **gitignored**; the GitHub repo (`MariaSultana20/KeepFresh`) is **public**. Never stage, print, or paste it. Run `git status` after any Xcode file operation (Xcode's drag-and-drop has staged it before).
+- `GoogleService-Info.plist` (repo root, used only by `feat/accounts`) holds a live Firebase API key and is **gitignored**; the GitHub repo (`MariaSultana20/KeepFresh`) is **public**. Never stage, print, or paste it. Run `git status` after any Xcode file operation (Xcode's drag-and-drop has staged it before).
 - Don't add other secrets/keys to tracked files.
 
 ## Git
