@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import KeepFresh
 
 @MainActor
@@ -98,10 +99,23 @@ final class SettingsViewModelTests: XCTestCase {
         Item(name: name, category: "Dairy", expiryDate: Date().addingTimeInterval(10 * 86_400), reminderDaysBefore: 1)
     }
 
-    func test_dataSection_hasHistoryExportImportAndDeleteAll() {
+    func test_dataSection_hasHistoryExportAndImport() {
         let data = makeViewModel().sections.first { $0.id == .data }
-        XCTAssertEqual(data?.rows.map(\.id), [.history, .exportData, .importBackup, .deleteAllItems])
-        XCTAssertEqual(data?.rows.map(\.kind), [.navigation, .action, .action, .destructive])
+        XCTAssertEqual(data?.rows.map(\.id), [.history, .exportData, .importBackup])
+        XCTAssertEqual(data?.rows.map(\.kind), [.navigation, .action, .action])
+    }
+
+    func test_deleteAll_isAloneInItsOwnSectionAfterData() {
+        let sections = makeViewModel().sections
+        let dataIndex = sections.firstIndex { $0.id == .data }
+        let dangerIndex = sections.firstIndex { $0.id == .dangerZone }
+
+        XCTAssertEqual(dangerIndex, dataIndex.map { $0 + 1 })
+        let danger = dangerIndex.map { sections[$0] }
+        XCTAssertEqual(danger?.rows.map(\.id), [.deleteAllItems])
+        XCTAssertEqual(danger?.rows.first?.kind, .destructive)
+        XCTAssertNil(danger?.header)
+        XCTAssertNotNil(danger?.footer)
     }
 
     func test_deleteAllItems_removesItemsAndReminders() async throws {
@@ -223,13 +237,26 @@ final class SettingsViewModelTests: XCTestCase {
         let provider = FakeNotificationPermissionProvider(current: .notSetUp, grantsOnRequest: true)
         let viewModel = makeViewModel(permission: provider)
         await viewModel.refreshPermission()
-        XCTAssertEqual(notificationsRow(viewModel)?.value, "Not Set Up")
+        XCTAssertEqual(notificationsRow(viewModel)?.value, "Turn On")
         XCTAssertEqual(viewModel.notificationsAction, .requestPermission)
 
         await viewModel.requestNotificationPermission()
 
         XCTAssertEqual(provider.requestCount, 1)
         XCTAssertEqual(notificationsRow(viewModel)?.value, "On")
+    }
+
+    func test_permission_rowKind_saysWhereTheTapGoes() async {
+        let expected: [(NotificationPermissionStatus, SettingsViewModel.RowKind)] = [
+            (.notSetUp, .prompt), // the system prompt appears here
+            (.off, .link),        // only the Settings app can turn it on
+            (.on, .link),
+        ]
+        for (status, kind) in expected {
+            let viewModel = makeViewModel(permission: FakeNotificationPermissionProvider(current: status))
+            await viewModel.refreshPermission()
+            XCTAssertEqual(notificationsRow(viewModel)?.kind, kind, "\(status)")
+        }
     }
 
     func test_permission_off_explainsInFooter() async {
@@ -290,5 +317,59 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(store.settings.expiryPolicy, ExpiryPolicy(expiringSoonDays: 3))
         let row = viewModel.sections.flatMap(\.rows).first { $0.id == .expiringSoon }
         XCTAssertEqual(row?.value, "3 Days")
+    }
+
+    // MARK: Row icons
+
+    private var fullConfig: AppConfig {
+        AppConfig(
+            privacyPolicyURL: URL(string: "https://example.com/privacy"),
+            supportEmail: "help@example.com",
+            appStoreID: "123"
+        )
+    }
+
+    private func allRows() -> [SettingsViewModel.Row] {
+        makeViewModel(config: fullConfig).sections.flatMap(\.rows)
+    }
+
+    func test_icons_everyRowButAccountAndDeleteAllHasOne() {
+        for row in allRows() {
+            switch row.id {
+            case .account, .deleteAllItems:
+                XCTAssertNil(row.icon, "\(row.id)")
+            default:
+                XCTAssertNotNil(row.icon, "\(row.id)")
+            }
+        }
+    }
+
+    func test_icons_noTwoRowsShareASymbol() {
+        let symbols = allRows().compactMap(\.icon?.symbol)
+        XCTAssertEqual(Set(symbols).count, symbols.count)
+    }
+
+    func test_icons_symbolsExist() {
+        for icon in allRows().compactMap(\.icon) {
+            XCTAssertNotNil(UIImage(systemName: icon.symbol), icon.symbol)
+        }
+    }
+
+    func test_icons_everyReminderRowSharesOneTint() {
+        let reminderRows: [SettingsViewModel.RowID] = [.reminderTime, .reminderStyle, .upcomingReminders, .defaultReminder]
+        let tints = Set(reminderRows.compactMap { SettingsViewModel.icon(for: $0)?.tint })
+        XCTAssertEqual(tints, [.indigo])
+    }
+
+    func test_icons_onlyExpiringSoonUsesTheStatusColor() {
+        let users = allRows().filter { $0.icon?.tint == .expiringSoon }.map(\.id)
+        XCTAssertEqual(users, [.expiringSoon])
+    }
+
+    func test_icons_busyImportRowKeepsItsIcon() {
+        XCTAssertEqual(
+            SettingsViewModel.Row(id: .importBackup, title: "Importing…", kind: .busy).icon,
+            SettingsViewModel.icon(for: .importBackup)
+        )
     }
 }

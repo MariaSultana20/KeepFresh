@@ -11,6 +11,8 @@
 		20D7F0498B954996A11E9732 /* ItemPhotoProcessorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F2F34C1CFEB4188ADA1027A /* ItemPhotoProcessorTests.swift */; };
 		BBE5EEB6D46E4AA58718F442 /* ItemPhotoUpdaterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 973D2B222B054CEC9B58180A /* ItemPhotoUpdaterTests.swift */; };
 		32F0DED1D6B0BD4A8B556A2B /* AdaptiveSegmentedControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF05ADE3E54CD4DFFB7AE87D /* AdaptiveSegmentedControl.swift */; };
+		A1C0FFEE0000000000000001 /* IconTileRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000002 /* IconTileRenderer.swift */; };
+		A1C0FFEE0000000000000003 /* IconTileRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000004 /* IconTileRendererTests.swift */; };
 		52A1F607879D4B2E9EE3C9D0 /* ItemPhotoPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87A17523B40246F7ACFA6E7D /* ItemPhotoPicker.swift */; };
 		ABB72AF0235CCBC28221DE4C /* UISegmentedControl+DynamicType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */; };
 		3336B2E55803CC77B4127A50 /* CategoryPickerViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F6BABCA71DB496F7531F59E /* CategoryPickerViewModelTests.swift */; };
@@ -90,6 +92,7 @@
 		5E362DE1EF84D50CADBA5C79 /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D5A5FC4565C06C82C4449F /* SettingsViewModel.swift */; };
 		7911B3C9D2F481269E0896F4 /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4F5C1A6C9ECABE42F594AC3 /* SettingsViewController.swift */; };
 		F29C8C569BAD4A2C17A2F610 /* SettingsAccountCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C11945FD8914F37B26AA51F /* SettingsAccountCell.swift */; };
+		A1C0FFEE0000000000000005 /* SettingsTimeCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000006 /* SettingsTimeCell.swift */; };
 		49CE6A2B60E76E6DC4570FEF /* SettingsViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96FAAEC92A8D21AC1BFECD7 /* SettingsViewModelTests.swift */; };
 		B80E0B980A9E2028F3901FAA /* SettingsOptionListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A898C523727A3349D9C812D /* SettingsOptionListViewController.swift */; };
 		3399F3697FD825493831665F /* NotificationSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCD9FC86BC5BCEE95170C233 /* NotificationSyncTests.swift */; };
@@ -192,6 +195,8 @@
 		1F2F34C1CFEB4188ADA1027A /* ItemPhotoProcessorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoProcessorTests.swift; sourceTree = "<group>"; };
 		973D2B222B054CEC9B58180A /* ItemPhotoUpdaterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoUpdaterTests.swift; sourceTree = "<group>"; };
 		EF05ADE3E54CD4DFFB7AE87D /* AdaptiveSegmentedControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveSegmentedControl.swift; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000002 /* IconTileRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconTileRenderer.swift; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000004 /* IconTileRendererTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconTileRendererTests.swift; sourceTree = "<group>"; };
 		87A17523B40246F7ACFA6E7D /* ItemPhotoPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoPicker.swift; sourceTree = "<group>"; };
 		63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UISegmentedControl+DynamicType.swift"; sourceTree = "<group>"; };
 		5F6BABCA71DB496F7531F59E /* CategoryPickerViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPickerViewModelTests.swift; sourceTree = "<group>"; };
@@ -277,6 +282,7 @@
 		C1D5A5FC4565C06C82C4449F /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
 		A4F5C1A6C9ECABE42F594AC3 /* SettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewController.swift; sourceTree = "<group>"; };
 		2C11945FD8914F37B26AA51F /* SettingsAccountCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAccountCell.swift; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000006 /* SettingsTimeCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTimeCell.swift; sourceTree = "<group>"; };
 		D96FAAEC92A8D21AC1BFECD7 /* SettingsViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModelTests.swift; sourceTree = "<group>"; };
 		1A898C523727A3349D9C812D /* SettingsOptionListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsOptionListViewController.swift; sourceTree = "<group>"; };
 		FCD9FC86BC5BCEE95170C233 /* NotificationSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSyncTests.swift; sourceTree = "<group>"; };
@@ -459,6 +465,7 @@
 			isa = PBXGroup;
 			children = (
 				EF05ADE3E54CD4DFFB7AE87D /* AdaptiveSegmentedControl.swift */,
+				A1C0FFEE0000000000000002 /* IconTileRenderer.swift */,
 				87A17523B40246F7ACFA6E7D /* ItemPhotoPicker.swift */,
 				63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */,
 				A4A6769939244CB28C22ECC4 /* PrimaryButton.swift */,
@@ -645,6 +652,7 @@
 				B91E9073839AF873D9D6D8B7 /* SettingsStoreTests.swift */,
 				860E8B7B9FC82359086D9B5B /* ItemNameKeyTests.swift */,
 				D96FAAEC92A8D21AC1BFECD7 /* SettingsViewModelTests.swift */,
+				A1C0FFEE0000000000000004 /* IconTileRendererTests.swift */,
 				FCD9FC86BC5BCEE95170C233 /* NotificationSyncTests.swift */,
 				26F4D1B6E86E3DF34593D007 /* ItemEventRepositoryTests.swift */,
 				C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */,
@@ -701,6 +709,7 @@
 				C1D5A5FC4565C06C82C4449F /* SettingsViewModel.swift */,
 				A4F5C1A6C9ECABE42F594AC3 /* SettingsViewController.swift */,
 				2C11945FD8914F37B26AA51F /* SettingsAccountCell.swift */,
+				A1C0FFEE0000000000000006 /* SettingsTimeCell.swift */,
 				1A898C523727A3349D9C812D /* SettingsOptionListViewController.swift */,
 			);
 			path = Settings;
@@ -901,6 +910,7 @@
 				83B1B0E331C00AB9742F82D8 /* SettingsStoreTests.swift in Sources */,
 				B475D6936AE4E6CE30C6B280 /* ItemNameKeyTests.swift in Sources */,
 				49CE6A2B60E76E6DC4570FEF /* SettingsViewModelTests.swift in Sources */,
+				A1C0FFEE0000000000000003 /* IconTileRendererTests.swift in Sources */,
 				3399F3697FD825493831665F /* NotificationSyncTests.swift in Sources */,
 				94FC704F9D30F5E24EE66651 /* ItemEventRepositoryTests.swift in Sources */,
 				0BD88AE1BC48942B66305E34 /* ItemConsumptionServiceTests.swift in Sources */,
@@ -984,6 +994,7 @@
 				38CA07A19CA7B826E1FAB286 /* ItemRowView.swift in Sources */,
 				D723AEB1B89EE1080AE72A67 /* KeyboardAvoidingScrollHelper.swift in Sources */,
 				32F0DED1D6B0BD4A8B556A2B /* AdaptiveSegmentedControl.swift in Sources */,
+				A1C0FFEE0000000000000001 /* IconTileRenderer.swift in Sources */,
 				52A1F607879D4B2E9EE3C9D0 /* ItemPhotoPicker.swift in Sources */,
 				ABB72AF0235CCBC28221DE4C /* UISegmentedControl+DynamicType.swift in Sources */,
 				3C4465495B2A490B9E66D4F0 /* InsetLabel.swift in Sources */,
@@ -997,6 +1008,7 @@
 				5E362DE1EF84D50CADBA5C79 /* SettingsViewModel.swift in Sources */,
 				7911B3C9D2F481269E0896F4 /* SettingsViewController.swift in Sources */,
 				F29C8C569BAD4A2C17A2F610 /* SettingsAccountCell.swift in Sources */,
+				A1C0FFEE0000000000000005 /* SettingsTimeCell.swift in Sources */,
 				B80E0B980A9E2028F3901FAA /* SettingsOptionListViewController.swift in Sources */,
 				8081F5B009564653D6EA1EDB /* NotificationPermissionProvider.swift in Sources */,
 				B51F958ED4A5B9B8275BDAB1 /* ExpiryPolicy.swift in Sources */,

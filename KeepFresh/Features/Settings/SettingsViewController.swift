@@ -33,6 +33,11 @@ final class SettingsViewController: UIViewController {
         viewModel.onStateChange = { [weak self] in self?.reload() }
         viewModel.onError = { [weak self] title, message in self?.presentAlert(title: title, message: message) }
         observeSettings()
+        // Tiles are drawn at a size that follows the text size; redraw them
+        // when it changes.
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: Self, _) in
+            self.tableView.reloadData()
+        }
         // Coming back from the Settings app is the usual way permission changes.
         NotificationCenter.default.addObserver(
             self, selector: #selector(refreshPermission),
@@ -58,6 +63,7 @@ final class SettingsViewController: UIViewController {
         tableView.backgroundColor = AppTheme.Color.groupedBackground
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: Self.valueCellIdentifier)
         tableView.register(SettingsAccountCell.self, forCellReuseIdentifier: SettingsAccountCell.reuseIdentifier)
+        tableView.register(SettingsTimeCell.self, forCellReuseIdentifier: SettingsTimeCell.reuseIdentifier)
         tableView.accessibilityIdentifier = "settings-table"
         tableView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(tableView)
@@ -105,32 +111,20 @@ final class SettingsViewController: UIViewController {
 
     // MARK: Reminder time
 
-    private func timePicker(reusing existing: UIView?) -> UIDatePicker {
-        let picker = existing as? UIDatePicker ?? {
-            let picker = UIDatePicker()
-            picker.datePickerMode = .time
-            picker.preferredDatePickerStyle = .compact
-            picker.minuteInterval = 15
-            picker.accessibilityLabel = "Reminder Time"
-            picker.accessibilityIdentifier = "settings-reminder-time-picker"
-            picker.addTarget(self, action: #selector(reminderTimeChanged(_:)), for: .valueChanged)
-            return picker
-        }()
+    private func configureTimeCell(
+        _ cell: SettingsTimeCell, content: UIListContentConfiguration, row: SettingsViewModel.Row
+    ) -> SettingsTimeCell {
+        var content = content
+        content.secondaryTextProperties.color = AppTheme.Color.textSecondary
         let time = viewModel.reminderTime
-        if let date = Calendar.current.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: Date()),
-           picker.date != date {
-            picker.setDate(date, animated: false)
+        let date = Calendar.current.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: Date()) ?? Date()
+        cell.onTimeChange = { [weak self] date in
+            let components = Calendar.current.dateComponents([.hour, .minute], from: date)
+            self?.viewModel.setReminderTime(hour: components.hour ?? 9, minute: components.minute ?? 0)
         }
-        // An accessory view keeps the frame it's given. Measure the compact
-        // pill (`sizeToFit` measures against the current, wider bounds), or
-        // the picker reserves ~216pt and wraps "Reminder Time".
-        picker.frame.size = picker.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
-        return picker
-    }
-
-    @objc private func reminderTimeChanged(_ picker: UIDatePicker) {
-        let components = Calendar.current.dateComponents([.hour, .minute], from: picker.date)
-        viewModel.setReminderTime(hour: components.hour ?? 9, minute: components.minute ?? 0)
+        cell.configure(content: content, time: date)
+        cell.accessibilityIdentifier = "settings-row-\(row.id)"
+        return cell
     }
 
     func update(user: AuthUser) {
@@ -190,6 +184,19 @@ final class SettingsViewController: UIViewController {
         present(alert, animated: true)
     }
 
+    /// Trailing ↗ for rows that open another app or a web page. Decorative:
+    /// VoiceOver already says "link".
+    private static func leavesAppAccessory() -> UIImageView {
+        let configuration = UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium)
+            .applying(UIImage.SymbolConfiguration(weight: .semibold))
+        let imageView = UIImageView(image: UIImage(systemName: "arrow.up.forward", withConfiguration: configuration))
+        imageView.tintColor = AppTheme.Color.textSecondary
+        imageView.adjustsImageSizeForAccessibilityContentSizeCategory = true
+        imageView.isAccessibilityElement = false
+        imageView.sizeToFit()
+        return imageView
+    }
+
     private func row(at indexPath: IndexPath) -> SettingsViewModel.Row {
         sections[indexPath.section].rows[indexPath.row]
     }
@@ -227,11 +234,30 @@ extension SettingsViewController: UITableViewDataSource {
             return cell
         }
 
-        let cell = tableView.dequeueReusableCell(withIdentifier: Self.valueCellIdentifier, for: indexPath)
         var content = UIListContentConfiguration.valueCell()
         content.text = row.title
         content.secondaryText = row.value
-        let previousAccessory = cell.accessoryView
+        if let icon = row.icon {
+            // Every tiled row reserves the same width so titles line up.
+            let side = IconTileRenderer.side(for: tableView.traitCollection)
+            // A busy row keeps its tile so nothing shifts; dimming it says
+            // the row can't be tapped right now.
+            content.image = IconTileRenderer.image(
+                symbol: icon.symbol, color: AppTheme.Color.iconTile(icon.tint), side: side,
+                dimmed: row.kind == .busy
+            )
+            content.imageProperties.reservedLayoutSize = CGSize(width: side, height: side)
+            content.imageProperties.maximumSize = CGSize(width: side, height: side)
+            content.imageToTextPadding = 12
+        }
+        if row.kind == .time {
+            let cell = tableView.dequeueReusableCell(
+                withIdentifier: SettingsTimeCell.reuseIdentifier, for: indexPath
+            ) as! SettingsTimeCell
+            return configureTimeCell(cell, content: content, row: row)
+        }
+
+        let cell = tableView.dequeueReusableCell(withIdentifier: Self.valueCellIdentifier, for: indexPath)
         cell.accessoryType = .none
         cell.accessoryView = nil
         cell.selectionStyle = .default
@@ -241,10 +267,15 @@ extension SettingsViewController: UITableViewDataSource {
         case .navigation:
             cell.accessoryType = .disclosureIndicator
         case .link:
-            content.textProperties.color = AppTheme.Color.primary
+            // Label-colored text plus ↗: the tap leaves KeepFresh. Green text
+            // stays reserved for actions that happen here.
+            cell.accessoryView = Self.leavesAppAccessory()
             cell.accessibilityTraits = .link
         case .action:
             content.textProperties.color = AppTheme.Color.primary
+            cell.accessibilityTraits = .button
+        case .prompt:
+            content.secondaryTextProperties.color = AppTheme.Color.primary
             cell.accessibilityTraits = .button
         case .info:
             cell.selectionStyle = .none
@@ -257,12 +288,8 @@ extension SettingsViewController: UITableViewDataSource {
             spinner.startAnimating()
             cell.accessoryView = spinner
             cell.selectionStyle = .none
-        case .time:
-            cell.selectionStyle = .none
-            content.secondaryTextProperties.color = AppTheme.Color.textSecondary
-            cell.accessoryView = timePicker(reusing: previousAccessory)
-        case .account:
-            break
+        case .time, .account:
+            break // own cells, configured above
         }
         cell.contentConfiguration = content
         cell.accessibilityIdentifier = "settings-row-\(row.id)"
@@ -282,9 +309,7 @@ extension SettingsViewController: UITableViewDelegate {
         let row = row(at: indexPath)
         // Rows that push keep their highlight until the pop (deselected in
         // viewWillAppear); everything else clears straight away.
-        // Notifications looks like a navigation row but asks for permission
-        // or leaves the app, so it doesn't stay highlighted either.
-        if (row.kind != .navigation && row.kind != .account) || row.id == .notifications {
+        if row.kind != .navigation && row.kind != .account {
             tableView.deselectRow(at: indexPath, animated: true)
         }
         let sourceView = tableView.cellForRow(at: indexPath) ?? tableView

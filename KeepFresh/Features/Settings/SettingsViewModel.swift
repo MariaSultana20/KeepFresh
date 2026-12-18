@@ -7,7 +7,7 @@ import Foundation
 final class SettingsViewModel {
 
     enum SectionID: Hashable {
-        case account, reminders, items, display, data, about
+        case account, reminders, items, display, data, dangerZone, about
     }
 
     enum RowID: Hashable {
@@ -28,6 +28,9 @@ final class SettingsViewModel {
         case link
         /// Does something in place (tinted text, no chevron), e.g. Export Data.
         case action
+        /// Asks for something in place: plain title, tinted value, no
+        /// chevron, e.g. Notifications ▸ Turn On before permission is asked.
+        case prompt
         /// Read-only value.
         case info
         /// Red text, asks for confirmation first.
@@ -38,11 +41,47 @@ final class SettingsViewModel {
         case time
     }
 
+    /// The color of a row's icon tile. Each color means one thing wherever
+    /// it appears (see `icon(for:)`); there's deliberately no plain orange,
+    /// which the app reserves for the Expiring Soon status.
+    enum IconTint: Equatable, CaseIterable {
+        /// The iOS notification permission.
+        case red
+        /// Anything about reminders.
+        case indigo
+        /// General and system settings.
+        case blue
+        /// Records and read-only info.
+        case gray
+        /// The user's data (brand color).
+        case green
+        /// Ratings.
+        case yellow
+        /// The app's Expiring Soon status color; only the Expiring Soon row.
+        case expiringSoon
+    }
+
+    /// A decorative SF Symbol on a colored tile, shown before the row title.
+    struct RowIcon: Equatable {
+        let symbol: String
+        let tint: IconTint
+    }
+
     struct Row: Equatable {
         let id: RowID
         let title: String
         var value: String?
         let kind: RowKind
+        /// Nil for the account card (it has its avatar) and destructive rows.
+        let icon: RowIcon?
+
+        init(id: RowID, title: String, value: String? = nil, kind: RowKind) {
+            self.id = id
+            self.title = title
+            self.value = value
+            self.kind = kind
+            self.icon = SettingsViewModel.icon(for: id)
+        }
     }
 
     struct Section: Equatable {
@@ -112,6 +151,7 @@ final class SettingsViewModel {
             itemsSection,
             displaySection,
             dataSection,
+            dangerZoneSection,
             aboutSection,
         ]
     }
@@ -126,7 +166,7 @@ final class SettingsViewModel {
             header: "Reminders",
             footer: footer,
             rows: [
-                Row(id: .notifications, title: "Notifications", value: permissionText, kind: .navigation),
+                Row(id: .notifications, title: "Notifications", value: permissionText, kind: notificationsRowKind),
                 Row(id: .reminderTime, title: "Reminder Time",
                     value: isResyncingReminders ? "Updating…" : nil, kind: .time),
                 Row(id: .reminderStyle, title: "Reminder Style",
@@ -161,17 +201,52 @@ final class SettingsViewModel {
     }
 
     private var dataSection: Section {
-        let deleteAll = isDeletingAllItems
-            ? Row(id: .deleteAllItems, title: "Deleting Items…", kind: .busy)
-            : Row(id: .deleteAllItems, title: "Delete All Items", kind: .destructive)
-        return Section(id: .data, header: "Data", rows: [
+        Section(id: .data, header: "Data", rows: [
             Row(id: .history, title: "History", kind: .navigation),
             Row(id: .exportData, title: "Export Data", kind: .action),
             isImporting
                 ? Row(id: .importBackup, title: "Importing…", kind: .busy)
                 : Row(id: .importBackup, title: "Import Backup", kind: .action),
-            deleteAll,
         ])
+    }
+
+    /// Delete All sits on its own, away from the safe Export/Import rows,
+    /// the way iOS separates Sign Out and Reset.
+    private var dangerZoneSection: Section {
+        let deleteAll = isDeletingAllItems
+            ? Row(id: .deleteAllItems, title: "Deleting Items…", kind: .busy)
+            : Row(id: .deleteAllItems, title: "Delete All Items", kind: .destructive)
+        return Section(
+            id: .dangerZone,
+            footer: "Removes every item and its reminders. This can't be undone.",
+            rows: [deleteAll]
+        )
+    }
+
+    // MARK: Row icons
+
+    /// The one place that decides each row's icon. Colors mean the same
+    /// thing in every section: all reminder rows are indigo (Default
+    /// Reminder included), and only Expiring Soon uses the status orange.
+    nonisolated static func icon(for id: RowID) -> RowIcon? {
+        switch id {
+        case .account, .deleteAllItems: nil
+        case .notifications: RowIcon(symbol: "bell.badge.fill", tint: .red)
+        case .reminderTime: RowIcon(symbol: "clock.fill", tint: .indigo)
+        case .reminderStyle: RowIcon(symbol: "rectangle.stack.fill", tint: .indigo)
+        case .upcomingReminders: RowIcon(symbol: "list.bullet.rectangle.fill", tint: .indigo)
+        case .defaultReminder: RowIcon(symbol: "calendar.badge.clock", tint: .indigo)
+        case .defaultUnit: RowIcon(symbol: "scalemass.fill", tint: .blue)
+        case .appearance: RowIcon(symbol: "circle.lefthalf.filled", tint: .blue)
+        case .expiringSoon: RowIcon(symbol: "hourglass", tint: .expiringSoon)
+        case .history: RowIcon(symbol: "clock.arrow.circlepath", tint: .gray)
+        case .exportData: RowIcon(symbol: "square.and.arrow.up", tint: .green)
+        case .importBackup: RowIcon(symbol: "square.and.arrow.down", tint: .green)
+        case .version: RowIcon(symbol: "info.circle.fill", tint: .gray)
+        case .privacyPolicy: RowIcon(symbol: "hand.raised.fill", tint: .blue)
+        case .contactSupport: RowIcon(symbol: "envelope.fill", tint: .blue)
+        case .rateApp: RowIcon(symbol: "star.fill", tint: .yellow)
+        }
     }
 
     private var aboutSection: Section {
@@ -206,9 +281,16 @@ final class SettingsViewModel {
         switch permissionStatus {
         case .on: "On"
         case .off: "Off"
-        case .notSetUp: "Not Set Up"
+        case .notSetUp: "Turn On"
         case nil: nil
         }
+    }
+
+    /// The row says where a tap goes: before iOS has asked, the prompt
+    /// appears right here; after that, only the Settings app can change it,
+    /// so the row is marked as leaving KeepFresh.
+    private var notificationsRowKind: RowKind {
+        permissionStatus == .notSetUp ? .prompt : .link
     }
 
     /// What tapping the Notifications row should do.

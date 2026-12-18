@@ -57,6 +57,21 @@ enum AppTheme {
         /// cards in Light Mode, near-black behind raised grey in Dark Mode.
         static let groupedBackground = UIColor.systemGroupedBackground
         static let groupedCardBackground = UIColor.secondarySystemGroupedBackground
+
+        /// Fill for a Settings icon tile. System colors (they adapt to Dark
+        /// Mode), except the brand green for data rows and the app's own
+        /// Expiring Soon orange, so that setting matches the badges it controls.
+        static func iconTile(_ tint: SettingsViewModel.IconTint) -> UIColor {
+            switch tint {
+            case .red: .systemRed
+            case .indigo: .systemIndigo
+            case .blue: .systemBlue
+            case .gray: .systemGray
+            case .green: primary
+            case .yellow: .systemYellow
+            case .expiringSoon: expiringSoon
+            }
+        }
     }
 
     /// A single spacing scale so gaps/margins across screens stay on a
