@@ -14,6 +14,8 @@ final class SettingsCoordinator: NSObject {
     var makeItemDetails: ((Item) -> UIViewController?)?
     /// A backup was imported; AppCoordinator re-plans every reminder.
     var onDataImported: (() -> Void)?
+    /// Erase All Data finished; AppCoordinator rebuilds every tab empty.
+    var onDataErased: (() -> Void)?
 
     private let navigationController: UINavigationController
     private let itemRepository: ItemRepository
@@ -129,6 +131,8 @@ final class SettingsCoordinator: NSObject {
             showBackupPicker()
         case .defaultReminder, .defaultUnit, .appearance, .expiringSoon, .reminderStyle:
             showOptionList(for: row)
+        case .eraseAllData:
+            confirmEraseAllData(from: sourceView)
         case .version, .deleteAllItems, .reminderTime:
             // Version is read-only; Reminder Time is an inline picker; Delete
             // All confirms and runs on the Settings screen itself.
@@ -354,6 +358,47 @@ final class SettingsCoordinator: NSObject {
         let alert = UIAlertController(title: title, message: error.localizedDescription, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         presentFromTop(alert)
+    }
+
+    // MARK: Erase All Data
+
+    /// Offers a last backup before anything goes, like iOS's Erase All
+    /// Content and Settings offers to finish uploading to iCloud first.
+    private func confirmEraseAllData(from sourceView: UIView) {
+        let sheet = UIAlertController(
+            title: SettingsViewModel.eraseAllConfirmationTitle,
+            message: SettingsViewModel.eraseAllConfirmationMessage,
+            preferredStyle: .actionSheet
+        )
+        sheet.addAction(UIAlertAction(title: "Export Data First", style: .default) { [weak self] _ in
+            self?.exportBackup(from: sourceView)
+        })
+        sheet.addAction(UIAlertAction(title: "Erase All Data", style: .destructive) { [weak self] _ in
+            self?.eraseAllData()
+        })
+        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        sheet.popoverPresentationController?.sourceView = sourceView
+        navigationController.present(sheet, animated: true)
+    }
+
+    private func eraseAllData() {
+        guard let viewModel = settingsViewController?.viewModel, !viewModel.isErasingAllData,
+              let shoppingListRepository else { return }
+        let service = DataEraseService(
+            itemRepository: itemRepository, eventRepository: eventRepository,
+            shoppingListRepository: shoppingListRepository,
+            notificationService: notificationService, settingsStore: settingsStore
+        )
+        viewModel.isErasingAllData = true
+        Task {
+            defer { viewModel.isErasingAllData = false }
+            do {
+                try await service.eraseAll()
+                onDataErased?()
+            } catch {
+                showError(title: "Couldn't Erase Everything", error: error)
+            }
+        }
     }
 
     // MARK: Contact Support

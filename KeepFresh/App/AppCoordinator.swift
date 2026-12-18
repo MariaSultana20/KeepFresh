@@ -178,7 +178,7 @@ final class AppCoordinator: NSObject {
     }
 
     /// Builds the tab bar shell and makes it the window's root.
-    private func showMainInterface() {
+    private func showMainInterface(animated: Bool = false) {
         requestReminderSync()
 
         let homeNavigationController = UINavigationController()
@@ -235,6 +235,9 @@ final class AppCoordinator: NSObject {
         settingsCoordinator.onDataImported = { [weak self] in
             self?.requestReminderSync()
         }
+        settingsCoordinator.onDataErased = { [weak self] in
+            self?.rebuildAfterErase()
+        }
         settingsCoordinator.makeItemDetails = { [weak self] item in self?.makeItemDetails(for: item) }
         settingsCoordinator.start()
         self.settingsCoordinator = settingsCoordinator
@@ -251,13 +254,22 @@ final class AppCoordinator: NSObject {
         tabBarController.delegate = self
         self.tabBarController = tabBarController
 
-        window.rootViewController = tabBarController
+        window.setRootViewController(tabBarController, animated: animated)
         // A reminder tapped at launch opens now.
         notificationResponses?.routerBecameReady()
         if let url = pendingBackupURL {
             pendingBackupURL = nil
             openBackup(at: url)
         }
+    }
+
+    /// Everything was erased: a fresh shell drops every screen and cache
+    /// that still shows old data, and opens on an empty Home like a new
+    /// install.
+    private func rebuildAfterErase() {
+        toastPresenter.dismissCurrent(animated: false)
+        addItemCoordinator = nil
+        showMainInterface(animated: true)
     }
 
     /// Presents the Add Item modal over the current tab bar shell. Shared by

@@ -14,7 +14,7 @@ final class SettingsViewModel {
         case notifications, reminderTime, reminderStyle, upcomingReminders
         case defaultReminder, defaultUnit
         case appearance, expiringSoon
-        case history, exportData, importBackup, deleteAllItems
+        case history, exportData, importBackup, deleteAllItems, eraseAllData
         case version, privacyPolicy, contactSupport, rateApp
     }
 
@@ -190,16 +190,20 @@ final class SettingsViewModel {
         ])
     }
 
-    /// Delete All sits on its own, away from the safe Export/Import rows,
-    /// the way iOS separates Sign Out and Reset.
+    /// The destructive rows sit on their own, away from the safe
+    /// Export/Import rows, the way iOS separates Reset from the rest.
     private var dangerZoneSection: Section {
         let deleteAll = isDeletingAllItems
             ? Row(id: .deleteAllItems, title: "Deleting Items…", kind: .busy)
             : Row(id: .deleteAllItems, title: "Delete All Items", kind: .destructive)
+        let eraseAll = isErasingAllData
+            ? Row(id: .eraseAllData, title: "Erasing…", kind: .busy)
+            : Row(id: .eraseAllData, title: "Erase All Data", kind: .destructive)
         return Section(
             id: .dangerZone,
-            footer: "Removes every item and its reminders. This can't be undone.",
-            rows: [deleteAll]
+            footer: "Delete All Items keeps your history and settings. Erase All Data removes everything "
+                + "KeepFresh stored on this iPhone. Neither can be undone.",
+            rows: [deleteAll, eraseAll]
         )
     }
 
@@ -210,7 +214,7 @@ final class SettingsViewModel {
     /// Reminder included), and only Expiring Soon uses the status orange.
     nonisolated static func icon(for id: RowID) -> RowIcon? {
         switch id {
-        case .deleteAllItems: nil
+        case .deleteAllItems, .eraseAllData: nil
         case .notifications: RowIcon(symbol: "bell.badge.fill", tint: .red)
         case .reminderTime: RowIcon(symbol: "clock.fill", tint: .indigo)
         case .reminderStyle: RowIcon(symbol: "rectangle.stack.fill", tint: .indigo)
@@ -472,6 +476,18 @@ final class SettingsViewModel {
     static let deleteAllConfirmationMessage =
         "This removes every item, its photo and reminders. Your history and settings stay."
     static let nothingToDeleteMessage = "No items to delete."
+
+    // MARK: Erase All Data
+
+    static let eraseAllConfirmationTitle = "Erase All Data?"
+    static let eraseAllConfirmationMessage =
+        "This erases every item and photo, your history, shopping list, reminders and settings "
+        + "from this iPhone. It can't be undone. Export a backup first to keep a copy."
+
+    /// Set by the coordinator while Erase All Data runs.
+    var isErasingAllData = false {
+        didSet { if isErasingAllData != oldValue { onStateChange?() } }
+    }
 
     private(set) var isDeletingAllItems = false {
         didSet { onStateChange?() }

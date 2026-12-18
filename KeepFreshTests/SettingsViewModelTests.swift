@@ -93,17 +93,30 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(data?.rows.map(\.kind), [.navigation, .action, .action])
     }
 
-    func test_deleteAll_isAloneInItsOwnSectionAfterData() {
+    func test_destructiveRows_sitInTheirOwnSectionAfterData() {
         let sections = makeViewModel().sections
         let dataIndex = sections.firstIndex { $0.id == .data }
         let dangerIndex = sections.firstIndex { $0.id == .dangerZone }
 
         XCTAssertEqual(dangerIndex, dataIndex.map { $0 + 1 })
         let danger = dangerIndex.map { sections[$0] }
-        XCTAssertEqual(danger?.rows.map(\.id), [.deleteAllItems])
-        XCTAssertEqual(danger?.rows.first?.kind, .destructive)
+        XCTAssertEqual(danger?.rows.map(\.id), [.deleteAllItems, .eraseAllData])
+        XCTAssertEqual(danger?.rows.map(\.kind), [.destructive, .destructive])
         XCTAssertNil(danger?.header)
         XCTAssertNotNil(danger?.footer)
+    }
+
+    func test_eraseAllData_showsBusyRowWhileRunning() {
+        let viewModel = makeViewModel()
+        var changes = 0
+        viewModel.onStateChange = { changes += 1 }
+
+        viewModel.isErasingAllData = true
+
+        let row = viewModel.sections.flatMap(\.rows).first { $0.id == .eraseAllData }
+        XCTAssertEqual(row?.kind, .busy)
+        XCTAssertEqual(row?.title, "Erasing…")
+        XCTAssertEqual(changes, 1)
     }
 
     func test_deleteAllItems_removesItemsAndReminders() async throws {
@@ -321,10 +334,10 @@ final class SettingsViewModelTests: XCTestCase {
         makeViewModel(config: fullConfig).sections.flatMap(\.rows)
     }
 
-    func test_icons_everyRowButDeleteAllHasOne() {
+    func test_icons_everyRowButTheDestructiveOnesHasOne() {
         for row in allRows() {
             switch row.id {
-            case .deleteAllItems:
+            case .deleteAllItems, .eraseAllData:
                 XCTAssertNil(row.icon, "\(row.id)")
             default:
                 XCTAssertNotNil(row.icon, "\(row.id)")

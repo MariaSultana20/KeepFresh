@@ -15,6 +15,8 @@
 		A1C0FFEE0000000000000003 /* IconTileRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000004 /* IconTileRendererTests.swift */; };
 		B2D0CAFE00000000000000A1 /* HomeGreeting.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2D0CAFE00000000000000A2 /* HomeGreeting.swift */; };
 		B2D0CAFE00000000000000A3 /* HomeGreetingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2D0CAFE00000000000000A4 /* HomeGreetingTests.swift */; };
+		B2D0CAFE00000000000000B1 /* DataEraseService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2D0CAFE00000000000000B2 /* DataEraseService.swift */; };
+		B2D0CAFE00000000000000B3 /* DataEraseServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2D0CAFE00000000000000B4 /* DataEraseServiceTests.swift */; };
 		52A1F607879D4B2E9EE3C9D0 /* ItemPhotoPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87A17523B40246F7ACFA6E7D /* ItemPhotoPicker.swift */; };
 		ABB72AF0235CCBC28221DE4C /* UISegmentedControl+DynamicType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */; };
 		3336B2E55803CC77B4127A50 /* CategoryPickerViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F6BABCA71DB496F7531F59E /* CategoryPickerViewModelTests.swift */; };
@@ -200,6 +202,8 @@
 		A1C0FFEE0000000000000004 /* IconTileRendererTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconTileRendererTests.swift; sourceTree = "<group>"; };
 		B2D0CAFE00000000000000A2 /* HomeGreeting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeGreeting.swift; sourceTree = "<group>"; };
 		B2D0CAFE00000000000000A4 /* HomeGreetingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeGreetingTests.swift; sourceTree = "<group>"; };
+		B2D0CAFE00000000000000B2 /* DataEraseService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataEraseService.swift; sourceTree = "<group>"; };
+		B2D0CAFE00000000000000B4 /* DataEraseServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataEraseServiceTests.swift; sourceTree = "<group>"; };
 		87A17523B40246F7ACFA6E7D /* ItemPhotoPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoPicker.swift; sourceTree = "<group>"; };
 		63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UISegmentedControl+DynamicType.swift"; sourceTree = "<group>"; };
 		5F6BABCA71DB496F7531F59E /* CategoryPickerViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPickerViewModelTests.swift; sourceTree = "<group>"; };
@@ -533,6 +537,7 @@
 				94D5C9186A26450CB2C8A812 /* AuthServiceProtocol.swift */,
 				C5F5890015404E0BAEF47DB3 /* MockAuthService.swift */,
 				814DFA54DDD50F84704F9240 /* AccountDeletionService.swift */,
+				B2D0CAFE00000000000000B2 /* DataEraseService.swift */,
 				78F25A015F4E31E5CB99A14D /* FirebaseAuthService.swift */,
 				455FD6E6C78DC002BA2F61B0 /* EmailValidator.swift */,
 				A814A9869DD3651840C25F4A /* ItemRepository.swift */,
@@ -649,6 +654,7 @@
 				5F6BABCA71DB496F7531F59E /* CategoryPickerViewModelTests.swift */,
 				99E41976E0FBFCB6F91A8424 /* ProfileViewModelTests.swift */,
 				2FC568F86575D4867C33885B /* AccountDeletionServiceTests.swift */,
+				B2D0CAFE00000000000000B4 /* DataEraseServiceTests.swift */,
 				6DA5EBD9391D8858F3E26A52 /* EditProfileViewModelTests.swift */,
 				B65500185E65856E812FACC6 /* CategoryIconTests.swift */,
 				F8B7546EC3B22CB3ACCC2CC6 /* ProductCatalogTests.swift */,
@@ -909,6 +915,7 @@
 				3336B2E55803CC77B4127A50 /* CategoryPickerViewModelTests.swift in Sources */,
 				CD1760967D649DA0C82F146A /* ProfileViewModelTests.swift in Sources */,
 				8B283DF8CFE3D4FAE60C6048 /* AccountDeletionServiceTests.swift in Sources */,
+				B2D0CAFE00000000000000B3 /* DataEraseServiceTests.swift in Sources */,
 				5BF2D1F4690573E21E04C123 /* EditProfileViewModelTests.swift in Sources */,
 				83B1B0E331C00AB9742F82D8 /* SettingsStoreTests.swift in Sources */,
 				B475D6936AE4E6CE30C6B280 /* ItemNameKeyTests.swift in Sources */,
@@ -962,6 +969,7 @@
 				7F24488430AC4C19AF5397EB /* AuthServiceProtocol.swift in Sources */,
 				299AADF46E4541B9B4D7D5F8 /* MockAuthService.swift in Sources */,
 				B2CCAEA90B8039CF85E49D0D /* AccountDeletionService.swift in Sources */,
+				B2D0CAFE00000000000000B1 /* DataEraseService.swift in Sources */,
 				67775B5067F141E6B1D820E5 /* PrimaryButton.swift in Sources */,
 				57081D366AC14A2E9E6ABF6A /* SocialSignInButton.swift in Sources */,
 				FCEC865D698F4854AEF5B9BD /* EmptyStateView.swift in Sources */,
