@@ -415,8 +415,29 @@ final class SettingsCoordinator: NSObject {
             navigationController.present(mail, animated: true)
         } else if let url = viewModel.supportMailtoURL(systemVersion: systemVersion) {
             // No Mail account: hand off to whichever mail app is the default.
-            UIApplication.shared.open(url)
+            // With no mail app at all the open fails; show the address so
+            // the tap never does nothing.
+            UIApplication.shared.open(url) { [weak self] opened in
+                if !opened { self?.showSupportAddress(email) }
+            }
+        } else {
+            showSupportAddress(email)
         }
+    }
+
+    /// Fallback when no mail app can take the message: the address, ready to copy.
+    private func showSupportAddress(_ email: String) {
+        let alert = UIAlertController(
+            title: "Contact Support",
+            message: "No mail app is set up on this device. Write to us at \(email).",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Copy Address", style: .default) { [weak self] _ in
+            UIPasteboard.general.string = email
+            self?.toastPresenter?.show(message: "Address copied")
+        })
+        alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+        navigationController.present(alert, animated: true)
     }
 }
 
