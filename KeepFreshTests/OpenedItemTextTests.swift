@@ -21,7 +21,6 @@ final class OpenedItemTextTests: XCTestCase {
     func test_sealedItem_hasNoOpenedText() {
         let sealed = item(printed: day(1, 20))
         XCTAssertNil(OpenedItemText.badge(for: sealed, referenceDate: day(12, 17), calendar: calendar))
-        XCTAssertEqual(OpenedItemText.rowPrefix(for: sealed), "")
         XCTAssertNil(OpenedItemText.useBy(for: sealed, calendar: calendar, locale: locale))
     }
 
@@ -32,7 +31,6 @@ final class OpenedItemTextTests: XCTestCase {
         XCTAssertEqual(OpenedItemText.badge(for: opened, referenceDate: day(12, 20), calendar: calendar), "Opened · 1 day left")
         XCTAssertEqual(OpenedItemText.badge(for: opened, referenceDate: day(12, 21, hour: 20), calendar: calendar), "Opened · Last day")
         XCTAssertEqual(OpenedItemText.badge(for: opened, referenceDate: day(12, 22), calendar: calendar), "Opened · Expired")
-        XCTAssertEqual(OpenedItemText.rowPrefix(for: opened), "Opened · ")
     }
 
     func test_useBy_namesTheOpenedDate() {

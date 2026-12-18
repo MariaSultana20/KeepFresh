@@ -169,6 +169,8 @@
 		1F1A23B18E7467E4BE520FFB /* StoreRecoveryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE04266D674FBC6914C3A195 /* StoreRecoveryViewController.swift */; };
 		5FA8D8D4782B2FC730D64CE7 /* StoreRecoveryCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62DEB3836D423C60BC9806BA /* StoreRecoveryCoordinator.swift */; };
 		2DB6AAF47CC20DC37ACB7EF6 /* StoreRecoveryServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A8367D6BA4EC9294614DBE3 /* StoreRecoveryServiceTests.swift */; };
+		48D317FFB79C9C56629FF7FA /* ItemRowText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4AF7536B727F31DB05C7B19 /* ItemRowText.swift */; };
+		F8F780973D2F44787650EE4D /* ItemRowTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F61F2C64A151AFA1AF8B71E /* ItemRowTextTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -351,6 +353,8 @@
 		DE04266D674FBC6914C3A195 /* StoreRecoveryViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreRecoveryViewController.swift; sourceTree = "<group>"; };
 		62DEB3836D423C60BC9806BA /* StoreRecoveryCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreRecoveryCoordinator.swift; sourceTree = "<group>"; };
 		5A8367D6BA4EC9294614DBE3 /* StoreRecoveryServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreRecoveryServiceTests.swift; sourceTree = "<group>"; };
+		C4AF7536B727F31DB05C7B19 /* ItemRowText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemRowText.swift; sourceTree = "<group>"; };
+		4F61F2C64A151AFA1AF8B71E /* ItemRowTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemRowTextTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -375,6 +379,7 @@
 		06A092A263050F9205095F7B /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				C4AF7536B727F31DB05C7B19 /* ItemRowText.swift */,
 				CF0F73691E7D98BA0494B294 /* Item.swift */,
 				DFDCBEE4705029B9BC4D2364 /* ExpiryStatus.swift */,
 				31AC34F854953ED42E4CFEFD /* ExpiryStatusCalculator.swift */,
@@ -602,6 +607,7 @@
 		A9D42858850D2B8782247386 /* KeepFreshTests */ = {
 			isa = PBXGroup;
 			children = (
+				4F61F2C64A151AFA1AF8B71E /* ItemRowTextTests.swift */,
 				5A8367D6BA4EC9294614DBE3 /* StoreRecoveryServiceTests.swift */,
 				0A3996F8995D6EBBB229E480 /* SchemaMigrationTests.swift */,
 				3E012FF3F7B6E71A0AA51D67 /* SaveOrRollBackTests.swift */,
@@ -855,6 +861,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F8F780973D2F44787650EE4D /* ItemRowTextTests.swift in Sources */,
 				2DB6AAF47CC20DC37ACB7EF6 /* StoreRecoveryServiceTests.swift in Sources */,
 				F32856C0D437A6247ACD4BBF /* SchemaMigrationTests.swift in Sources */,
 				6C27E174E49B9161860ECFD7 /* SaveOrRollBackTests.swift in Sources */,
@@ -907,6 +914,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				48D317FFB79C9C56629FF7FA /* ItemRowText.swift in Sources */,
 				5FA8D8D4782B2FC730D64CE7 /* StoreRecoveryCoordinator.swift in Sources */,
 				1F1A23B18E7467E4BE520FFB /* StoreRecoveryViewController.swift in Sources */,
 				E5085CA0D525B7242D613890 /* StoreRecoveryService.swift in Sources */,

@@ -456,7 +456,7 @@ final class ItemDetailsViewController: UIViewController {
         rowsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         rowsStack.addArrangedSubview(DetailRow(
             icon: "shippingbox", title: "Quantity",
-            value: "\(item.formattedQuantity) \(item.unit.displayName)"
+            value: ItemRowText.quantity(item.quantity, unit: item.unit)
         ))
         if let purchaseDate = item.purchaseDate {
             rowsStack.addArrangedSubview(DetailRow(
@@ -468,7 +468,7 @@ final class ItemDetailsViewController: UIViewController {
         if let useBy = OpenedItemText.useBy(for: item) {
             // Opened: the date that matters first, the printed one under it.
             rowsStack.addArrangedSubview(DetailRow(
-                icon: "calendar.badge.clock", title: "Use By",
+                icon: "hourglass", title: "Use By",
                 value: "\(ItemDetailsViewController.dateFormatter.string(from: useBy.date)) \(useBy.source)",
                 detail: expiryText, detailColor: status.textColor
             ))
@@ -820,7 +820,7 @@ private final class BatchRow: UIControl {
         dateLabel.adjustsFontForContentSizeCategory = true
         dateLabel.numberOfLines = 0
 
-        let quantity = "\(item.formattedQuantity) \(item.unit.displayName)"
+        let quantity = ItemRowText.quantity(item.quantity, unit: item.unit)
         let quantityLabel = UILabel()
         quantityLabel.text = quantity
         quantityLabel.font = AppTheme.Font.caption()

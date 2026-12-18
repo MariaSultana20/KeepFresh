@@ -27,7 +27,7 @@ struct ItemsGroup: Equatable {
             "Next \(Self.shortDate(soonest.effectiveExpiryDate(calendar: calendar), calendar: calendar, locale: locale))",
             "\(batches.count) batches",
         ]
-        if let total { parts.append("\(Item.formatQuantity(total.quantity)) \(total.unit.displayName)") }
+        if let total { parts.append(ItemRowText.quantity(total.quantity, unit: total.unit)) }
         return parts.joined(separator: " · ")
     }
 
