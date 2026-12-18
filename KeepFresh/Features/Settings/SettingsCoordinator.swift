@@ -3,16 +3,12 @@ import SafariServices
 import UIKit
 import UniformTypeIdentifiers
 
-/// Owns the Settings tab's navigation stack: the Settings list, the Account
-/// screen it pushes, the Edit Profile sheet and the About links.
+/// Owns the Settings tab's navigation stack: the Settings list, the screens
+/// it pushes (Upcoming Reminders, History, option lists), backups and the
+/// About links.
 @MainActor
 final class SettingsCoordinator: NSObject {
 
-    /// Bubbled up to AppCoordinator.
-    var onSignOut: (() -> Void)?
-    var onUserUpdated: ((AuthUser) -> Void)?
-    /// The account is gone; AppCoordinator returns to sign-in.
-    var onAccountDeleted: (() -> Void)?
     /// Builds Item Details for a tap in Upcoming Reminders. AppCoordinator
     /// owns the actions that screen needs, so it supplies the screen.
     var makeItemDetails: ((Item) -> UIViewController?)?
@@ -20,7 +16,6 @@ final class SettingsCoordinator: NSObject {
     var onDataImported: (() -> Void)?
 
     private let navigationController: UINavigationController
-    private let authService: AuthServiceProtocol
     private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
     private let shoppingListRepository: ShoppingListRepository?
@@ -30,16 +25,11 @@ final class SettingsCoordinator: NSObject {
     private let config: AppConfig
     private let productImageService: ProductImageServiceProtocol?
     private let toastPresenter: ToastPresenter?
-    private var user: AuthUser
 
     private weak var settingsViewController: SettingsViewController?
-    /// Held so a successful Edit Profile save can refresh Account in place.
-    private weak var accountViewController: AccountViewController?
 
     init(
         navigationController: UINavigationController,
-        user: AuthUser,
-        authService: AuthServiceProtocol,
         itemRepository: ItemRepository,
         eventRepository: ItemEventRepository,
         notificationService: NotificationServiceProtocol,
@@ -52,8 +42,6 @@ final class SettingsCoordinator: NSObject {
     ) {
         self.permissionProvider = permissionProvider
         self.navigationController = navigationController
-        self.user = user
-        self.authService = authService
         self.itemRepository = itemRepository
         self.eventRepository = eventRepository
         self.shoppingListRepository = shoppingListRepository
@@ -73,7 +61,7 @@ final class SettingsCoordinator: NSObject {
         navigationController.tabBarItem.tag = 4
 
         let viewModel = SettingsViewModel(
-            user: user, settingsStore: settingsStore, itemRepository: itemRepository,
+            settingsStore: settingsStore, itemRepository: itemRepository,
             notificationService: notificationService, permissionProvider: permissionProvider, config: config
         )
         let settingsViewController = SettingsViewController(viewModel: viewModel)
@@ -117,8 +105,6 @@ final class SettingsCoordinator: NSObject {
 
     private func handle(_ row: SettingsViewModel.RowID, from sourceView: UIView) {
         switch row {
-        case .account:
-            showAccount()
         case .privacyPolicy:
             guard let url = config.privacyPolicyURL else { return }
             let safari = SFSafariViewController(url: url)
@@ -368,60 +354,6 @@ final class SettingsCoordinator: NSObject {
         let alert = UIAlertController(title: title, message: error.localizedDescription, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         presentFromTop(alert)
-    }
-
-    // MARK: Account
-
-    private func showAccount() {
-        let accountDeletionService = AccountDeletionService(
-            authService: authService,
-            itemRepository: itemRepository,
-            notificationService: notificationService,
-            settingsStore: settingsStore,
-            eventRepository: eventRepository,
-            shoppingListRepository: shoppingListRepository
-        )
-        let accountViewController = AccountViewController(
-            viewModel: ProfileViewModel(user: user, accountDeletionService: accountDeletionService)
-        )
-        accountViewController.navigationItem.largeTitleDisplayMode = .never
-        accountViewController.onSignOutTapped = { [weak self] in
-            self?.onSignOut?()
-        }
-        accountViewController.onEditProfileTapped = { [weak self] in
-            self?.showEditProfile()
-        }
-        accountViewController.onAccountDeleted = { [weak self] in
-            self?.onAccountDeleted?()
-        }
-        // Last chance to keep a copy: the full backup, then back here to
-        // delete (or not).
-        accountViewController.onExportDataFirst = { [weak self] sourceView in
-            self?.exportBackup(from: sourceView)
-        }
-        self.accountViewController = accountViewController
-        navigationController.pushViewController(accountViewController, animated: true)
-    }
-
-    /// Edit Profile is a sheet with Cancel/Save, like the Item Editor: a
-    /// short task that ends, rather than a place to navigate to.
-    private func showEditProfile() {
-        let viewModel = EditProfileViewModel(authService: authService, user: user)
-        viewModel.onSaved = { [weak self] updatedUser in
-            guard let self else { return }
-            user = updatedUser
-            accountViewController?.update(user: updatedUser)
-            settingsViewController?.update(user: updatedUser)
-            onUserUpdated?(updatedUser)
-            navigationController.dismiss(animated: true)
-        }
-        let editProfileViewController = EditProfileViewController(viewModel: viewModel)
-        editProfileViewController.onCancel = { [weak self] in
-            self?.navigationController.dismiss(animated: true)
-        }
-        let sheet = UINavigationController(rootViewController: editProfileViewController)
-        sheet.modalPresentationStyle = .pageSheet
-        navigationController.present(sheet, animated: true)
     }
 
     // MARK: Contact Support

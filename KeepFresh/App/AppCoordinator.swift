@@ -281,8 +281,6 @@ final class AppCoordinator: NSObject {
         let settingsNavigationController = UINavigationController()
         let settingsCoordinator = SettingsCoordinator(
             navigationController: settingsNavigationController,
-            user: user,
-            authService: authService,
             itemRepository: itemRepository,
             eventRepository: eventRepository,
             notificationService: notificationService,
@@ -293,14 +291,6 @@ final class AppCoordinator: NSObject {
         )
         settingsCoordinator.onDataImported = { [weak self] in
             self?.requestReminderSync()
-        }
-        settingsCoordinator.onSignOut = { [weak self] in
-            self?.signOut()
-        }
-        settingsCoordinator.onAccountDeleted = { [weak self] in
-            // The provider already ended the session; go straight to
-            // sign-in without another signOut() round trip.
-            self?.showAuthFlow()
         }
         settingsCoordinator.makeItemDetails = { [weak self] item in self?.makeItemDetails(for: item) }
         settingsCoordinator.start()

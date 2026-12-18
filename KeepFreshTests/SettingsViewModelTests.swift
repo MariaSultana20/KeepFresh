@@ -5,7 +5,6 @@ import UIKit
 @MainActor
 final class SettingsViewModelTests: XCTestCase {
 
-    private let user = AuthUser(id: "u1", email: "aisha@example.com", displayName: "Aisha Rahman")
     private let info: [String: Any] = ["CFBundleShortVersionString": "1.2", "CFBundleVersion": "34"]
 
     private func makeViewModel(
@@ -16,7 +15,7 @@ final class SettingsViewModelTests: XCTestCase {
         permission: NotificationPermissionProvider = FakeNotificationPermissionProvider()
     ) -> SettingsViewModel {
         SettingsViewModel(
-            user: user, settingsStore: store ?? InMemorySettingsStore(),
+            settingsStore: store ?? InMemorySettingsStore(),
             itemRepository: repository, notificationService: notifications ?? InMemoryNotificationService(),
             permissionProvider: permission, config: config, infoDictionary: info
         )
@@ -32,14 +31,11 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(reminders?.rows.last?.kind, .navigation)
     }
 
-    func test_accountCardComesFirst() {
-        let viewModel = makeViewModel()
+    func test_sections_startWithReminders_noAccount() {
+        // 1.0 has no sign-in, so there is no account card above Reminders.
+        let ids = makeViewModel().sections.map(\.id)
 
-        XCTAssertEqual(viewModel.sections.first?.id, .account)
-        XCTAssertEqual(viewModel.accountTitle, "Aisha Rahman")
-        XCTAssertEqual(viewModel.accountSubtitle, "aisha@example.com")
-        XCTAssertEqual(viewModel.accountInitials, "AR")
-        XCTAssertEqual(viewModel.accountAccessibilityLabel, "Aisha Rahman, aisha@example.com, Account")
+        XCTAssertEqual(ids, [.reminders, .items, .display, .data, .dangerZone, .about])
     }
 
     func test_aboutSection_withoutConfig_showsOnlyVersion() {
@@ -64,7 +60,7 @@ final class SettingsViewModelTests: XCTestCase {
 
     func test_versionText_withoutBuild() {
         let viewModel = SettingsViewModel(
-            user: user, settingsStore: InMemorySettingsStore(),
+            settingsStore: InMemorySettingsStore(),
             itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(),
             permissionProvider: FakeNotificationPermissionProvider(),
             infoDictionary: ["CFBundleShortVersionString": "2.0"]
@@ -83,14 +79,6 @@ final class SettingsViewModelTests: XCTestCase {
         let body = components.queryItems?.first { $0.name == "body" }?.value ?? ""
         XCTAssertTrue(body.contains("KeepFresh 1.2 (34)"))
         XCTAssertTrue(body.contains("iOS 18.2"))
-    }
-
-    func test_updateUser_refreshesAccountCard() {
-        let viewModel = makeViewModel()
-        viewModel.update(user: AuthUser(id: "u1", email: "aisha@example.com", displayName: "Aisha"))
-
-        XCTAssertEqual(viewModel.accountTitle, "Aisha")
-        XCTAssertEqual(viewModel.accountInitials, "A")
     }
 
     // MARK: Delete All Items
@@ -333,10 +321,10 @@ final class SettingsViewModelTests: XCTestCase {
         makeViewModel(config: fullConfig).sections.flatMap(\.rows)
     }
 
-    func test_icons_everyRowButAccountAndDeleteAllHasOne() {
+    func test_icons_everyRowButDeleteAllHasOne() {
         for row in allRows() {
             switch row.id {
-            case .account, .deleteAllItems:
+            case .deleteAllItems:
                 XCTAssertNil(row.icon, "\(row.id)")
             default:
                 XCTAssertNotNil(row.icon, "\(row.id)")

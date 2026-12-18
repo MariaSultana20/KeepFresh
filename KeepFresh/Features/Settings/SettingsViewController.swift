@@ -1,7 +1,7 @@
 import UIKit
 
 /// The Settings tab: an inset-grouped list laid out like the iPhone Settings
-/// app, starting with the account card. Renders `SettingsViewModel.sections`
+/// app. Renders `SettingsViewModel.sections`
 /// and forwards row taps to `SettingsCoordinator`, which owns navigation.
 final class SettingsViewController: UIViewController {
 
@@ -62,7 +62,6 @@ final class SettingsViewController: UIViewController {
         tableView.delegate = self
         tableView.backgroundColor = AppTheme.Color.groupedBackground
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: Self.valueCellIdentifier)
-        tableView.register(SettingsAccountCell.self, forCellReuseIdentifier: SettingsAccountCell.reuseIdentifier)
         tableView.register(SettingsTimeCell.self, forCellReuseIdentifier: SettingsTimeCell.reuseIdentifier)
         tableView.accessibilityIdentifier = "settings-table"
         tableView.translatesAutoresizingMaskIntoConstraints = false
@@ -125,11 +124,6 @@ final class SettingsViewController: UIViewController {
         cell.configure(content: content, time: date)
         cell.accessibilityIdentifier = "settings-row-\(row.id)"
         return cell
-    }
-
-    func update(user: AuthUser) {
-        viewModel.update(user: user)
-        reload()
     }
 
     deinit {
@@ -221,19 +215,6 @@ extension SettingsViewController: UITableViewDataSource {
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let row = row(at: indexPath)
-        if row.kind == .account {
-            let cell = tableView.dequeueReusableCell(
-                withIdentifier: SettingsAccountCell.reuseIdentifier, for: indexPath
-            ) as! SettingsAccountCell
-            cell.configure(
-                initials: viewModel.accountInitials,
-                title: viewModel.accountTitle,
-                subtitle: viewModel.accountSubtitle,
-                accessibilityLabel: viewModel.accountAccessibilityLabel
-            )
-            return cell
-        }
-
         var content = UIListContentConfiguration.valueCell()
         content.text = row.title
         content.secondaryText = row.value
@@ -288,8 +269,8 @@ extension SettingsViewController: UITableViewDataSource {
             spinner.startAnimating()
             cell.accessoryView = spinner
             cell.selectionStyle = .none
-        case .time, .account:
-            break // own cells, configured above
+        case .time:
+            break // own cell, configured above
         }
         cell.contentConfiguration = content
         cell.accessibilityIdentifier = "settings-row-\(row.id)"
@@ -309,7 +290,7 @@ extension SettingsViewController: UITableViewDelegate {
         let row = row(at: indexPath)
         // Rows that push keep their highlight until the pop (deselected in
         // viewWillAppear); everything else clears straight away.
-        if row.kind != .navigation && row.kind != .account {
+        if row.kind != .navigation {
             tableView.deselectRow(at: indexPath, animated: true)
         }
         let sourceView = tableView.cellForRow(at: indexPath) ?? tableView

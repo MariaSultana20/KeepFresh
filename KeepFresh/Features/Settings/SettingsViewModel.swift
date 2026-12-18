@@ -7,11 +7,10 @@ import Foundation
 final class SettingsViewModel {
 
     enum SectionID: Hashable {
-        case account, reminders, items, display, data, dangerZone, about
+        case reminders, items, display, data, dangerZone, about
     }
 
     enum RowID: Hashable {
-        case account
         case notifications, reminderTime, reminderStyle, upcomingReminders
         case defaultReminder, defaultUnit
         case appearance, expiringSoon
@@ -20,8 +19,6 @@ final class SettingsViewModel {
     }
 
     enum RowKind: Equatable {
-        /// The account card at the top.
-        case account
         /// Opens another screen (chevron).
         case navigation
         /// Leaves the screen: a web page, Mail, the App Store.
@@ -72,7 +69,7 @@ final class SettingsViewModel {
         let title: String
         var value: String?
         let kind: RowKind
-        /// Nil for the account card (it has its avatar) and destructive rows.
+        /// Nil for destructive rows.
         let icon: RowIcon?
 
         init(id: RowID, title: String, value: String? = nil, kind: RowKind) {
@@ -105,10 +102,8 @@ final class SettingsViewModel {
     private var resyncTask: Task<Void, Never>?
     private let config: AppConfig
     private let infoDictionary: [String: Any]
-    private var account: ProfileViewModel
 
     init(
-        user: AuthUser,
         settingsStore: SettingsStore,
         itemRepository: ItemRepository,
         notificationService: NotificationServiceProtocol,
@@ -126,27 +121,12 @@ final class SettingsViewModel {
         self.notificationService = notificationService
         self.config = config
         self.infoDictionary = infoDictionary
-        self.account = ProfileViewModel(user: user, infoDictionary: infoDictionary)
-    }
-
-    // MARK: Account card
-
-    func update(user: AuthUser) {
-        account.update(user: user)
-    }
-
-    var accountTitle: String { account.headerTitle }
-    var accountSubtitle: String? { account.headerSubtitle }
-    var accountInitials: String { account.initials }
-    var accountAccessibilityLabel: String {
-        [account.headerTitle, account.headerSubtitle, "Account"].compactMap { $0 }.joined(separator: ", ")
     }
 
     // MARK: Sections
 
     var sections: [Section] {
         [
-            Section(id: .account, rows: [Row(id: .account, title: accountTitle, value: accountSubtitle, kind: .account)]),
             remindersSection,
             itemsSection,
             displaySection,
@@ -230,7 +210,7 @@ final class SettingsViewModel {
     /// Reminder included), and only Expiring Soon uses the status orange.
     nonisolated static func icon(for id: RowID) -> RowIcon? {
         switch id {
-        case .account, .deleteAllItems: nil
+        case .deleteAllItems: nil
         case .notifications: RowIcon(symbol: "bell.badge.fill", tint: .red)
         case .reminderTime: RowIcon(symbol: "clock.fill", tint: .indigo)
         case .reminderStyle: RowIcon(symbol: "rectangle.stack.fill", tint: .indigo)
@@ -490,7 +470,7 @@ final class SettingsViewModel {
 
     static let deleteAllConfirmationTitle = "Delete All Items?"
     static let deleteAllConfirmationMessage =
-        "This removes every item, its photo and reminders. Your history and account stay."
+        "This removes every item, its photo and reminders. Your history and settings stay."
     static let nothingToDeleteMessage = "No items to delete."
 
     private(set) var isDeletingAllItems = false {

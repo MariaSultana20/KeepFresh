@@ -93,7 +93,6 @@
 		8FF6AAB4087FAC51CCCB75F5 /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0DF99502602E27AF7948AC4 /* AppConfig.swift */; };
 		5E362DE1EF84D50CADBA5C79 /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D5A5FC4565C06C82C4449F /* SettingsViewModel.swift */; };
 		7911B3C9D2F481269E0896F4 /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4F5C1A6C9ECABE42F594AC3 /* SettingsViewController.swift */; };
-		F29C8C569BAD4A2C17A2F610 /* SettingsAccountCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C11945FD8914F37B26AA51F /* SettingsAccountCell.swift */; };
 		A1C0FFEE0000000000000005 /* SettingsTimeCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000006 /* SettingsTimeCell.swift */; };
 		49CE6A2B60E76E6DC4570FEF /* SettingsViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96FAAEC92A8D21AC1BFECD7 /* SettingsViewModelTests.swift */; };
 		B80E0B980A9E2028F3901FAA /* SettingsOptionListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A898C523727A3349D9C812D /* SettingsOptionListViewController.swift */; };
@@ -285,7 +284,6 @@
 		F0DF99502602E27AF7948AC4 /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
 		C1D5A5FC4565C06C82C4449F /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
 		A4F5C1A6C9ECABE42F594AC3 /* SettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewController.swift; sourceTree = "<group>"; };
-		2C11945FD8914F37B26AA51F /* SettingsAccountCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAccountCell.swift; sourceTree = "<group>"; };
 		A1C0FFEE0000000000000006 /* SettingsTimeCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTimeCell.swift; sourceTree = "<group>"; };
 		D96FAAEC92A8D21AC1BFECD7 /* SettingsViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModelTests.swift; sourceTree = "<group>"; };
 		1A898C523727A3349D9C812D /* SettingsOptionListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsOptionListViewController.swift; sourceTree = "<group>"; };
@@ -714,7 +712,6 @@
 				EBD19CCBE3D7213DCF9B8890 /* SettingsCoordinator.swift */,
 				C1D5A5FC4565C06C82C4449F /* SettingsViewModel.swift */,
 				A4F5C1A6C9ECABE42F594AC3 /* SettingsViewController.swift */,
-				2C11945FD8914F37B26AA51F /* SettingsAccountCell.swift */,
 				A1C0FFEE0000000000000006 /* SettingsTimeCell.swift */,
 				1A898C523727A3349D9C812D /* SettingsOptionListViewController.swift */,
 			);
@@ -1014,7 +1011,6 @@
 				8FF6AAB4087FAC51CCCB75F5 /* AppConfig.swift in Sources */,
 				5E362DE1EF84D50CADBA5C79 /* SettingsViewModel.swift in Sources */,
 				7911B3C9D2F481269E0896F4 /* SettingsViewController.swift in Sources */,
-				F29C8C569BAD4A2C17A2F610 /* SettingsAccountCell.swift in Sources */,
 				A1C0FFEE0000000000000005 /* SettingsTimeCell.swift in Sources */,
 				B80E0B980A9E2028F3901FAA /* SettingsOptionListViewController.swift in Sources */,
 				8081F5B009564653D6EA1EDB /* NotificationPermissionProvider.swift in Sources */,

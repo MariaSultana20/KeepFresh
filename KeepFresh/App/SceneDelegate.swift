@@ -217,7 +217,7 @@ enum ScreenshotRouter {
 
         let settings = UINavigationController()
         let settingsCoordinator = SettingsCoordinator(
-            navigationController: settings, user: user, authService: MockAuthService(),
+            navigationController: settings,
             itemRepository: repository, eventRepository: InMemoryItemEventRepository(),
             notificationService: notifications, settingsStore: InMemorySettingsStore()
         )
