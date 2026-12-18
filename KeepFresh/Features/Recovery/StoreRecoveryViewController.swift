@@ -32,8 +32,8 @@ final class StoreRecoveryViewController: UIViewController {
         let message = EmptyStateView(
             symbolName: "exclamationmark.triangle",
             title: "KeepFresh Can't Open Your Data",
-            message: "This can happen when your iPhone is low on storage or the data is damaged. "
-                + "Try again first. If you just restarted your iPhone, unlock it and try again."
+            message: "This can happen when your device is low on storage or the data is damaged. "
+                + "Try again first. If you just restarted your device, unlock it and try again."
         )
 
         tryAgainButton.setTitle("Try Again", for: .normal)

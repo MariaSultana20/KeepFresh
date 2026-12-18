@@ -61,7 +61,7 @@ final class StoreRecoveryCoordinator {
                 lastError = error
                 showAlert(
                     title: "Still Can't Open Your Data",
-                    message: "Free up some storage or restart your iPhone, then try again."
+                    message: "Free up some storage or restart your device, then try again."
                 )
             }
         }
@@ -72,7 +72,7 @@ final class StoreRecoveryCoordinator {
     private func confirmStartFresh() {
         let alert = UIAlertController(
             title: "Start Fresh?",
-            message: "Your items, history and shopping list on this iPhone will be removed. "
+            message: "Your items, history and shopping list on this device will be removed. "
                 + "This can't be undone from the app.",
             preferredStyle: .alert
         )

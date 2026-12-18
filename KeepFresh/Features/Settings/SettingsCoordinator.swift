@@ -166,7 +166,7 @@ final class SettingsCoordinator: NSObject {
     private func showExportOptions(from sourceView: UIView) {
         let sheet = UIAlertController(
             title: "Export Data",
-            message: "A backup holds everything and can be restored in KeepFresh on any iPhone. "
+            message: "A backup holds everything and can be restored in KeepFresh on any device. "
                 + "Spreadsheet files open in Numbers, Excel or Google Sheets.",
             preferredStyle: .actionSheet
         )
@@ -280,8 +280,8 @@ final class SettingsCoordinator: NSObject {
     private func confirmImport(of backup: Backup) {
         let alert = UIAlertController(
             title: "Import Backup?",
-            message: Self.describe(backup) + "\n\nMerge adds what's in the backup and keeps everything on this iPhone. "
-                + "Replace All makes this iPhone match the backup.",
+            message: Self.describe(backup) + "\n\nMerge adds what's in the backup and keeps everything on this device. "
+                + "Replace All makes this device match the backup.",
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "Merge", style: .default) { [weak self] _ in
@@ -298,7 +298,7 @@ final class SettingsCoordinator: NSObject {
     private func confirmReplace(with backup: Backup) {
         let alert = UIAlertController(
             title: "Replace Everything?",
-            message: "Items, history, the shopping list and settings on this iPhone will be replaced by the backup. "
+            message: "Items, history, the shopping list and settings on this device will be replaced by the backup. "
                 + "This can't be undone.",
             preferredStyle: .alert
         )

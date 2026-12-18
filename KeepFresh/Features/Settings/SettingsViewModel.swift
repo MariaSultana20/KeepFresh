@@ -202,7 +202,7 @@ final class SettingsViewModel {
         return Section(
             id: .dangerZone,
             footer: "Delete All Items keeps your history and settings. Erase All Data removes everything "
-                + "KeepFresh stored on this iPhone. Neither can be undone.",
+                + "KeepFresh stored on this device. Neither can be undone.",
             rows: [deleteAll, eraseAll]
         )
     }
@@ -388,7 +388,7 @@ final class SettingsViewModel {
             let options = AppSettings.Appearance.allCases
             return OptionList(
                 title: "Appearance",
-                footer: "Automatic follows your iPhone's Light or Dark setting.",
+                footer: "Automatic follows your device's Light or Dark setting.",
                 options: options.map(Self.appearanceTitle),
                 selectedIndex: options.firstIndex(of: settings.appearance)
             )
@@ -486,7 +486,7 @@ final class SettingsViewModel {
     static let eraseAllConfirmationTitle = "Erase All Data?"
     static let eraseAllConfirmationMessage =
         "This erases every item and photo, your history, shopping list, reminders and settings "
-        + "from this iPhone. It can't be undone. Export a backup first to keep a copy."
+        + "from this device. It can't be undone. Export a backup first to keep a copy."
 
     /// Set by the coordinator while Erase All Data runs.
     var isErasingAllData = false {
