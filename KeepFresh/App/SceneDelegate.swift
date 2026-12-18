@@ -31,6 +31,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let coordinator = DemoSupport.makeCoordinator(window: window)
             appCoordinator = coordinator
             coordinator.start()
+            DemoSupport.openRequestedScreen(in: window, coordinator: coordinator)
             openBackups(in: connectionOptions.urlContexts)
             return
         }
@@ -282,8 +283,12 @@ enum ScreenshotRouter {
 @MainActor
 enum DemoSupport {
 
+    /// The items the demo started with; `openRequestedScreen` opens one.
+    private static var seed: [Item] = []
+
     static func makeCoordinator(window: UIWindow) -> AppCoordinator {
         let seed = seedItems()
+        Self.seed = seed
         let notifications = InMemoryNotificationService()
         notifications.preload(seed)
         return AppCoordinator(
@@ -295,6 +300,38 @@ enum DemoSupport {
             productImageService: BundledProductImageService(),
             settingsStore: InMemorySettingsStore()
         )
+    }
+
+    /// Opens the screen named by `-demoScreen <name>` the way a user would
+    /// reach it, for App Store screenshots (`capture-screenshots.sh`, store
+    /// mode): home (default), items, details, calendar, insights, shopping.
+    static func openRequestedScreen(in window: UIWindow, coordinator: AppCoordinator) {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flagIndex = arguments.firstIndex(of: "-demoScreen"), flagIndex + 1 < arguments.count else { return }
+        let screen = arguments[flagIndex + 1]
+        // After the first layout pass, so pushes land on a visible stack.
+        DispatchQueue.main.async {
+            guard let tabBarController = window.rootViewController as? UITabBarController else { return }
+            let home = (tabBarController.viewControllers?.first as? UINavigationController)?
+                .viewControllers.first as? HomeViewController
+            switch screen {
+            case "items":
+                tabBarController.selectedIndex = 1
+            case "shopping":
+                tabBarController.selectedIndex = 3
+            case "calendar":
+                home?.onCalendarTapped?()
+            case "insights":
+                home?.onInsightsTapped?()
+            case "details":
+                // Has a photo, a note and expires this week.
+                if let item = seed.first(where: { $0.name == "Fresh Milk" }) {
+                    coordinator.open(.item(item.id))
+                }
+            default:
+                break
+            }
+        }
     }
 
     /// A few things to buy, one already in the cart.
