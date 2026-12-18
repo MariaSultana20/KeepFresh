@@ -37,6 +37,9 @@ final class EmptyStateView: UIView {
         titleLabel.textAlignment = .center
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.numberOfLines = 0
+        // A heading, so the VoiceOver rotor can jump to it (it's the page's
+        // only title on the recovery screen).
+        titleLabel.accessibilityTraits = .header
 
         var arrangedSubviews: [UIView] = [iconCircle, titleLabel]
         var textLabels: [UILabel] = [titleLabel]

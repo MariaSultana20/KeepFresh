@@ -86,6 +86,7 @@ final class ItemEditorViewController: UIViewController {
         field.autocapitalizationType = .words
         field.textContentType = .none
         field.accessibilityIdentifier = "item-name-field"
+        field.accessibilityLabel = "Item Name"
         field.returnKeyType = .next
         return field
     }()
@@ -101,6 +102,7 @@ final class ItemEditorViewController: UIViewController {
         field.clearButtonMode = .never
         field.text = "1"
         field.accessibilityIdentifier = "item-quantity-field"
+        field.accessibilityLabel = "Quantity"
         return field
     }()
 
@@ -148,7 +150,18 @@ final class ItemEditorViewController: UIViewController {
     }()
 
     private lazy var reminderControl: ReselectableSegmentedControl = {
-        var titles = ItemEditorViewController.reminderOptions.map { $0 == 0 ? "On day" : "\($0)d" }
+        // VoiceOver reads a segment title's own accessibilityLabel, so "3d"
+        // is spoken as "3 days before" rather than "3 d".
+        var titles: [NSString] = ItemEditorViewController.reminderOptions.map { days in
+            guard days > 0 else {
+                let title = "On day" as NSString
+                title.accessibilityLabel = "On the expiry day"
+                return title
+            }
+            let title = "\(days)d" as NSString
+            title.accessibilityLabel = days == 1 ? "1 day before" : "\(days) days before"
+            return title
+        }
         titles.append("Custom")
         let control = ReselectableSegmentedControl(items: titles)
         // Short "1d"…"30d" segments give their spare width to "On day" and
@@ -166,6 +179,7 @@ final class ItemEditorViewController: UIViewController {
         field.autocapitalizationType = .sentences
         field.returnKeyType = .done
         field.accessibilityIdentifier = "item-note-field"
+        field.accessibilityLabel = "Note"
         return field
     }()
 
@@ -539,6 +553,12 @@ final class ItemEditorViewController: UIViewController {
         label.textColor = AppTheme.Color.textPrimary
         label.adjustsFontForContentSizeCategory = true
         label.numberOfLines = 0
+        // The caption names the control for VoiceOver ("Already Opened?,
+        // switch") and isn't read again on its own. A compact date picker
+        // keeps its own inner "Date Picker" button, so there the caption
+        // stays readable just before it.
+        control.accessibilityLabel = title
+        label.isAccessibilityElement = control is UIDatePicker
         control.setContentHuggingPriority(.required, for: .horizontal)
         control.setContentCompressionResistancePriority(.required, for: .horizontal)
 
@@ -814,6 +834,7 @@ final class ItemEditorViewController: UIViewController {
 
     private func updateUnitButton() {
         unitButton.configuration?.title = selectedUnit.displayName
+        unitButton.accessibilityValue = selectedUnit.displayName
         unitButton.menu = UIMenu(children: Item.Unit.allCases.map { unit in
             UIAction(title: unit.displayName, state: unit == selectedUnit ? .on : .off) { [weak self] _ in
                 self?.selectedUnit = unit

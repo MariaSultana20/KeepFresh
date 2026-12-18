@@ -945,6 +945,13 @@ private final class DetailRow: UIView {
             rowStack.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
 
+        // VoiceOver reads the row as one field ("Expiry Date, 20 Dec, 2026,
+        // Expires in 2 days") rather than one swipe per caption and value.
+        isAccessibilityElement = true
+        accessibilityTraits = .staticText
+        accessibilityLabel = title
+        accessibilityValue = [value, detail].compactMap { $0 }.joined(separator: ", ")
+
         placeDetailLabel()
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: Self, _) in
             self.placeDetailLabel()
