@@ -162,6 +162,9 @@
 		0A45D274761E42576FF04F9B /* BackupImporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB4A441216C9F1133AE75F79 /* BackupImporterTests.swift */; };
 		E536AC77B10187E83DBC6E19 /* ModelContext+SaveOrRollBack.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5FD5991EC8307DF2A9BA215 /* ModelContext+SaveOrRollBack.swift */; };
 		6C27E174E49B9161860ECFD7 /* SaveOrRollBackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E012FF3F7B6E71A0AA51D67 /* SaveOrRollBackTests.swift */; };
+		B1385C26ADA82C3D2035F24D /* SchemaV1.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC5B7685D739D01EB9000F8F /* SchemaV1.swift */; };
+		37FCC85CD7DD2D178C070AC7 /* PersistentStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20148208995AF6624A4F2D3 /* PersistentStore.swift */; };
+		F32856C0D437A6247ACD4BBF /* SchemaMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3996F8995D6EBBB229E480 /* SchemaMigrationTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -337,6 +340,9 @@
 		AB4A441216C9F1133AE75F79 /* BackupImporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupImporterTests.swift; sourceTree = "<group>"; };
 		F5FD5991EC8307DF2A9BA215 /* ModelContext+SaveOrRollBack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModelContext+SaveOrRollBack.swift"; sourceTree = "<group>"; };
 		3E012FF3F7B6E71A0AA51D67 /* SaveOrRollBackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveOrRollBackTests.swift; sourceTree = "<group>"; };
+		AC5B7685D739D01EB9000F8F /* SchemaV1.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaV1.swift; sourceTree = "<group>"; };
+		A20148208995AF6624A4F2D3 /* PersistentStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistentStore.swift; sourceTree = "<group>"; };
+		0A3996F8995D6EBBB229E480 /* SchemaMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaMigrationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -491,6 +497,8 @@
 		52A98B756CC84AC8A29AADA0 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				A20148208995AF6624A4F2D3 /* PersistentStore.swift */,
+				AC5B7685D739D01EB9000F8F /* SchemaV1.swift */,
 				F5FD5991EC8307DF2A9BA215 /* ModelContext+SaveOrRollBack.swift */,
 				B2D0CAFE00000000000000B2 /* DataEraseService.swift */,
 				A814A9869DD3651840C25F4A /* ItemRepository.swift */,
@@ -584,6 +592,7 @@
 		A9D42858850D2B8782247386 /* KeepFreshTests */ = {
 			isa = PBXGroup;
 			children = (
+				0A3996F8995D6EBBB229E480 /* SchemaMigrationTests.swift */,
 				3E012FF3F7B6E71A0AA51D67 /* SaveOrRollBackTests.swift */,
 				A6A46C4F62DD4EF896C1D330 /* AdaptiveSegmentedControlTests.swift */,
 				1F2F34C1CFEB4188ADA1027A /* ItemPhotoProcessorTests.swift */,
@@ -826,6 +835,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F32856C0D437A6247ACD4BBF /* SchemaMigrationTests.swift in Sources */,
 				6C27E174E49B9161860ECFD7 /* SaveOrRollBackTests.swift in Sources */,
 				126AF1E642C11AE51F385866 /* KeepFreshTests.swift in Sources */,
 				0D28BD4C817A279B4753A17F /* CategoryIconTests.swift in Sources */,
@@ -876,6 +886,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				37FCC85CD7DD2D178C070AC7 /* PersistentStore.swift in Sources */,
+				B1385C26ADA82C3D2035F24D /* SchemaV1.swift in Sources */,
 				E536AC77B10187E83DBC6E19 /* ModelContext+SaveOrRollBack.swift in Sources */,
 				DC1C2D6DB33C4D339A111655 /* AppDelegate.swift in Sources */,
 				12337AFA30C97CB500A5C9FF /* InMemoryProductImageService.swift in Sources */,

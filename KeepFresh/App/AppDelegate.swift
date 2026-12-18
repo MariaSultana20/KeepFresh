@@ -15,7 +15,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     /// it hands to `AppCoordinator`.
     lazy var modelContainer: ModelContainer = {
         do {
-            return try ModelContainer(for: ItemEntity.self, ItemEventEntity.self, ShoppingListItemEntity.self)
+            return try PersistentStore.makeContainer()
         } catch {
             fatalError("Failed to initialize the SwiftData ModelContainer: \(error)")
         }

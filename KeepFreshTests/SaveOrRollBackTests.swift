@@ -30,10 +30,7 @@ final class SaveOrRollBackTests: XCTestCase {
     private var shopping: SwiftDataShoppingListRepository!
 
     override func setUp() async throws {
-        container = try ModelContainer(
-            for: ItemEntity.self, ItemEventEntity.self, ShoppingListItemEntity.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-        )
+        container = try PersistentStore.makeInMemoryContainer()
         flaky = FlakySaver()
         let context = container.mainContext
         items = SwiftDataItemRepository(modelContext: context, saver: flaky.saver)

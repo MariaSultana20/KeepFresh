@@ -46,54 +46,56 @@ actor InMemoryShoppingListRepository: ShoppingListRepository {
     }
 }
 
-/// On-disk form of a `ShoppingListItem`. Only
-/// `SwiftDataShoppingListRepository` touches it. The unit is stored as its
-/// raw string, as in `ItemEntity`.
-@Model
-final class ShoppingListItemEntity {
-    @Attribute(.unique) var id: UUID
-    var name: String
-    var nameKey: String
-    var category: String?
-    var quantity: Double?
-    var unitRawValue: String?
-    var isChecked: Bool
-    var createdAt: Date
-    var checkedAt: Date?
+extension SchemaV2 {
+    /// On-disk form of a `ShoppingListItem`. Only
+    /// `SwiftDataShoppingListRepository` touches it. The unit is stored as its
+    /// raw string, as in `ItemEntity`.
+    @Model
+    final class ShoppingListItemEntity {
+        @Attribute(.unique) var id: UUID
+        var name: String
+        var nameKey: String
+        var category: String?
+        var quantity: Double?
+        var unitRawValue: String?
+        var isChecked: Bool
+        var createdAt: Date
+        var checkedAt: Date?
 
-    init(item: ShoppingListItem) {
-        id = item.id
-        name = item.name
-        nameKey = item.nameKey
-        category = item.category
-        quantity = item.quantity
-        unitRawValue = item.unit?.rawValue
-        isChecked = item.isChecked
-        createdAt = item.createdAt
-        checkedAt = item.checkedAt
-    }
+        init(item: ShoppingListItem) {
+            id = item.id
+            name = item.name
+            nameKey = item.nameKey
+            category = item.category
+            quantity = item.quantity
+            unitRawValue = item.unit?.rawValue
+            isChecked = item.isChecked
+            createdAt = item.createdAt
+            checkedAt = item.checkedAt
+        }
 
-    func update(from item: ShoppingListItem) {
-        name = item.name
-        nameKey = item.nameKey
-        category = item.category
-        quantity = item.quantity
-        unitRawValue = item.unit?.rawValue
-        isChecked = item.isChecked
-        createdAt = item.createdAt
-        checkedAt = item.checkedAt
-    }
+        func update(from item: ShoppingListItem) {
+            name = item.name
+            nameKey = item.nameKey
+            category = item.category
+            quantity = item.quantity
+            unitRawValue = item.unit?.rawValue
+            isChecked = item.isChecked
+            createdAt = item.createdAt
+            checkedAt = item.checkedAt
+        }
 
-    func asItem() -> ShoppingListItem {
-        var item = ShoppingListItem(
-            id: id, name: name, category: category, quantity: quantity,
-            unit: unitRawValue.flatMap(Item.Unit.init(rawValue:)),
-            isChecked: isChecked, createdAt: createdAt, checkedAt: checkedAt
-        )
-        // Keep the stored key, so a later change to the normalisation rule
-        // doesn't silently split existing duplicates.
-        item.nameKey = nameKey
-        return item
+        func asItem() -> ShoppingListItem {
+            var item = ShoppingListItem(
+                id: id, name: name, category: category, quantity: quantity,
+                unit: unitRawValue.flatMap(Item.Unit.init(rawValue:)),
+                isChecked: isChecked, createdAt: createdAt, checkedAt: checkedAt
+            )
+            // Keep the stored key, so a later change to the normalisation rule
+            // doesn't silently split existing duplicates.
+            item.nameKey = nameKey
+            return item
+        }
     }
 }
 
