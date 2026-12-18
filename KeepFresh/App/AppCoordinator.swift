@@ -1,12 +1,11 @@
 import os
 import UIKit
 
-/// Root coordinator. Owns the window and decides whether the user sees the
-/// auth flow or the signed-in app shell — nothing else should touch
-/// `window.rootViewController` directly.
+/// Root coordinator. Owns the window and the app shell — nothing else
+/// should touch `window.rootViewController` directly. There is no sign-in
+/// in 1.0: the app opens straight into the shell.
 ///
-/// Signed in, the app shell is the five-tab `UITabBarController` from the
-/// design spec: Home, Items, Add Item, Shopping, Settings. Add Item has
+/// The shell is the five-tab `UITabBarController` from the design spec: Home, Items, Add Item, Shopping, Settings. Add Item has
 /// no screen of its own — `UITabBarControllerDelegate` intercepts its
 /// selection below and presents `AddItemCoordinator` modally instead,
 /// returning to whichever tab was active before (App Store/Music's "+" tab
@@ -18,7 +17,6 @@ import UIKit
 final class AppCoordinator: NSObject {
 
     private let window: UIWindow
-    private let authService: AuthServiceProtocol
     private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
     private let shoppingListRepository: ShoppingListRepository
@@ -28,14 +26,12 @@ final class AppCoordinator: NSObject {
     private let settingsStore: SettingsStore
     /// Re-plans every pending reminder. Requested after each item write
     /// (through the repository wrapper), each settings change and each
-    /// return to the foreground, while signed in.
+    /// return to the foreground.
     private let reminderSync: ReminderSyncService
-    private var isSignedIn = false
     /// Turns reminder taps into navigation; nil in demo/screenshot runs.
     private let notificationResponses: NotificationResponseHandler?
     private static let logger = Logger(subsystem: "com.maria.keepfresh", category: "Reminders")
 
-    private var authCoordinator: AuthCoordinator?
     private var homeCoordinator: HomeCoordinator?
     private var itemsCoordinator: ItemsCoordinator?
     private var shoppingCoordinator: ShoppingCoordinator?
@@ -96,7 +92,6 @@ final class AppCoordinator: NSObject {
         itemRepository: ItemRepository,
         eventRepository: ItemEventRepository,
         shoppingListRepository: ShoppingListRepository,
-        authService: AuthServiceProtocol = FirebaseAuthService(),
         notificationService: NotificationServiceProtocol = LocalNotificationService(),
         productImageService: ProductImageServiceProtocol = BundledProductImageService(),
         settingsStore: SettingsStore,
@@ -118,7 +113,6 @@ final class AppCoordinator: NSObject {
         self.eventRepository = eventRepository
         self.shoppingListRepository = shoppingListRepository
         self.shoppingListService = ShoppingListService(repository: shoppingListRepository)
-        self.authService = authService
         self.notificationService = notificationService
         self.productImageService = productImageService
         self.settingsStore = settingsStore
@@ -128,25 +122,11 @@ final class AppCoordinator: NSObject {
     }
 
     func start() {
-        // A persisted session skips Sign In entirely rather than making
-        // the user log in again every launch — see
-        // AuthServiceProtocol.restoreSession() for why this has to be
-        // awaited rather than read synchronously. The placeholder covers
-        // the (normally near-instant, no network involved) gap while
-        // that's in flight, so there's no flash of Sign In before
-        // snapping to Home when a session does exist.
         applyAppearance(settingsStore.settings.appearance)
         observeSettings()
         notificationResponses?.router = self
-        window.rootViewController = launchPlaceholder()
+        showMainInterface()
         window.makeKeyAndVisible()
-        Task {
-            if let user = await authService.restoreSession() {
-                showSignedInInterface(for: user, animated: false)
-            } else {
-                showAuthFlow()
-            }
-        }
     }
 
     private func observeSettings() {
@@ -170,62 +150,26 @@ final class AppCoordinator: NSObject {
         window.overrideUserInterfaceStyle = style
     }
 
-    /// Shown only for the brief window `restoreSession()` takes to check
-    /// for a locally-cached session. Matches the plain background of
-    /// `UILaunchScreen` in Info.plist so it reads as a continuation of
-    /// the system launch screen rather than a distinct extra screen.
-    private func launchPlaceholder() -> UIViewController {
-        let viewController = UIViewController()
-        viewController.view.backgroundColor = AppTheme.Color.background
-        return viewController
-    }
-
     /// The app came back to the foreground: days may have passed, so
     /// reminders that fired are topped up and the plan is redone.
     func sceneWillEnterForeground() {
         requestReminderSync()
     }
 
-    /// Only while signed in, so the permission prompt never shows over
-    /// Sign In.
+    /// The permission prompt comes from here, and only once there is a
+    /// reminder to schedule, so a first launch with no items shows none.
     private func requestReminderSync() {
-        guard isSignedIn else { return }
         reminderSync.requestSync()
     }
 
-    private func showAuthFlow() {
-        isSignedIn = false
-        toastPresenter.dismissCurrent(animated: false)
-        homeCoordinator = nil
-        itemsCoordinator = nil
-        shoppingCoordinator = nil
-        settingsCoordinator = nil
-        tabBarController = nil
-
-        let navigationController = UINavigationController()
-        navigationController.setNavigationBarHidden(true, animated: false)
-
-        let coordinator = AuthCoordinator(
-            navigationController: navigationController,
-            authService: authService
-        )
-        coordinator.onAuthenticated = { [weak self] user in
-            self?.showSignedInInterface(for: user)
-        }
-        authCoordinator = coordinator
-        coordinator.start()
-
-        window.rootViewController = navigationController
-    }
-
-    /// A backup opened from Files, Mail or AirDrop, waiting for sign-in.
+    /// A backup opened from Files, Mail or AirDrop before the shell exists.
     private var pendingBackupURL: URL?
 
     /// Shows the import preview for a backup file opened from another app,
-    /// on the Settings tab. Before sign-in it waits; the file stays where
-    /// iOS copied it until then.
+    /// on the Settings tab. If the shell isn't built yet it waits; the file
+    /// stays where iOS copied it until then.
     func openBackup(at url: URL) {
-        guard isSignedIn, let tabBarController, let settingsCoordinator else {
+        guard let tabBarController, let settingsCoordinator else {
             pendingBackupURL = url
             return
         }
@@ -233,9 +177,8 @@ final class AppCoordinator: NSObject {
         settingsCoordinator.importBackup(from: url)
     }
 
-    private func showSignedInInterface(for user: AuthUser, animated: Bool = true) {
-        authCoordinator = nil
-        isSignedIn = true
+    /// Builds the tab bar shell and makes it the window's root.
+    private func showMainInterface() {
         requestReminderSync()
 
         let homeNavigationController = UINavigationController()
@@ -308,8 +251,8 @@ final class AppCoordinator: NSObject {
         tabBarController.delegate = self
         self.tabBarController = tabBarController
 
-        window.setRootViewController(tabBarController, animated: animated)
-        // A reminder tapped at launch (or during Sign In) opens now.
+        window.rootViewController = tabBarController
+        // A reminder tapped at launch opens now.
         notificationResponses?.routerBecameReady()
         if let url = pendingBackupURL {
             pendingBackupURL = nil
@@ -365,35 +308,6 @@ final class AppCoordinator: NSObject {
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )
     }
-
-    private func signOut() {
-        Task {
-            do {
-                try await authService.signOut()
-                showAuthFlow()
-            } catch {
-                presentSignOutError(error)
-            }
-        }
-    }
-
-    /// A failed sign-out leaves the signed-in UI on screen rather than
-    /// navigating to the auth flow as if it had succeeded — against
-    /// `MockAuthService` this path was unreachable (`signOut()` never
-    /// threw), but a real backend can genuinely fail here, and silently
-    /// treating that as success would leave the user believing they're
-    /// signed out while the app is still in a signed-in state.
-    private func presentSignOutError(_ error: Error) {
-        let message = (error as? AuthError)?.errorDescription ?? error.localizedDescription
-        let alert = UIAlertController(
-            title: "Couldn't Sign Out",
-            message: message,
-            preferredStyle: .alert
-        )
-        alert.addAction(UIAlertAction(title: "OK", style: .default))
-        window.rootViewController?.present(alert, animated: true)
-    }
-
 }
 
 extension AppCoordinator: UITabBarControllerDelegate {
@@ -422,7 +336,7 @@ extension UIWindow {
 extension AppCoordinator: ReminderRouting {
 
     var isReadyForReminderRoutes: Bool {
-        isSignedIn && tabBarController != nil
+        tabBarController != nil
     }
 
     func open(_ route: ReminderRoute) {

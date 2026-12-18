@@ -49,7 +49,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             itemRepository: itemRepository,
             eventRepository: eventRepository,
             shoppingListRepository: shoppingListRepository,
-            authService: FirebaseAuthService(),
             notificationService: LocalNotificationService(),
             settingsStore: settingsStore,
             notificationResponses: appDelegate.notificationResponseHandler
@@ -288,7 +287,6 @@ enum DemoSupport {
             itemRepository: InMemoryItemRepository(seedItems: seed),
             eventRepository: InMemoryItemEventRepository(seedEvents: seedEvents()),
             shoppingListRepository: InMemoryShoppingListRepository(seedItems: seedShoppingList()),
-            authService: DemoAuthService(user: user),
             notificationService: notifications,
             productImageService: BundledProductImageService(),
             settingsStore: InMemorySettingsStore()
