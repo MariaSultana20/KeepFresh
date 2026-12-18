@@ -103,9 +103,12 @@ final class ShoppingListItemEntity {
 final class SwiftDataShoppingListRepository: ShoppingListRepository {
 
     private let modelContext: ModelContext
+    private let saver: ModelContextSaver
 
-    init(modelContext: ModelContext) {
+    /// `saver` is for tests that need a save to fail.
+    init(modelContext: ModelContext, saver: @escaping ModelContextSaver = ModelContext.defaultSaver) {
         self.modelContext = modelContext
+        self.saver = saver
     }
 
     func allItems() async throws -> [ShoppingListItem] {
@@ -121,28 +124,21 @@ final class SwiftDataShoppingListRepository: ShoppingListRepository {
         } else {
             modelContext.insert(ShoppingListItemEntity(item: item))
         }
-        try saveOrRollBack()
+        try modelContext.saveOrRollBack(using: saver)
     }
 
     func delete(ids: [UUID]) async throws {
         guard !ids.isEmpty else { return }
         let descriptor = FetchDescriptor<ShoppingListItemEntity>(predicate: #Predicate { ids.contains($0.id) })
         try modelContext.fetch(descriptor).forEach(modelContext.delete)
-        try saveOrRollBack()
+        try modelContext.saveOrRollBack(using: saver)
     }
 
     func deleteAll() async throws {
-        try modelContext.delete(model: ShoppingListItemEntity.self)
-        try saveOrRollBack()
-    }
-
-    /// Don't leave a half-applied change behind for the next save to pick up.
-    private func saveOrRollBack() throws {
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
+        // Not `delete(model:)`: that batch delete reaches the store at once,
+        // so a failed save couldn't roll it back. Deleting each row keeps
+        // the change pending until the save.
+        try modelContext.fetch(FetchDescriptor<ShoppingListItemEntity>()).forEach(modelContext.delete)
+        try modelContext.saveOrRollBack(using: saver)
     }
 }

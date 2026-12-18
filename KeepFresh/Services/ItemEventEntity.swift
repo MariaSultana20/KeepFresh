@@ -52,20 +52,17 @@ final class ItemEventEntity {
 final class SwiftDataItemEventRepository: ItemEventRepository {
 
     private let modelContext: ModelContext
+    private let saver: ModelContextSaver
 
-    init(modelContext: ModelContext) {
+    /// `saver` is for tests that need a save to fail.
+    init(modelContext: ModelContext, saver: @escaping ModelContextSaver = ModelContext.defaultSaver) {
         self.modelContext = modelContext
+        self.saver = saver
     }
 
     func record(_ event: ItemEvent) async throws {
         modelContext.insert(ItemEventEntity(event: event))
-        do {
-            try modelContext.save()
-        } catch {
-            // Don't leave an unsaved insert behind for the next save to pick up.
-            modelContext.rollback()
-            throw error
-        }
+        try modelContext.saveOrRollBack(using: saver)
     }
 
     func events(in interval: DateInterval?) async throws -> [ItemEvent] {
@@ -83,11 +80,14 @@ final class SwiftDataItemEventRepository: ItemEventRepository {
         descriptor.fetchLimit = 1
         guard let existing = try modelContext.fetch(descriptor).first else { return }
         modelContext.delete(existing)
-        try modelContext.save()
+        try modelContext.saveOrRollBack(using: saver)
     }
 
     func deleteAll() async throws {
-        try modelContext.delete(model: ItemEventEntity.self)
-        try modelContext.save()
+        // Not `delete(model:)`: that batch delete reaches the store at once,
+        // so a failed save couldn't roll it back. Deleting each row keeps
+        // the change pending until the save.
+        try modelContext.fetch(FetchDescriptor<ItemEventEntity>()).forEach(modelContext.delete)
+        try modelContext.saveOrRollBack(using: saver)
     }
 }
