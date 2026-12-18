@@ -74,12 +74,19 @@ final class SettingsCoordinator: NSObject {
         navigationController.setViewControllers([settingsViewController], animated: false)
     }
 
-    /// Opens Settings › Default Reminder from elsewhere in the app, on top
-    /// of the Settings list.
-    func showDefaultReminder() {
-        guard let settingsViewController else { return }
-        navigationController.popToViewController(settingsViewController, animated: false)
-        showOptionList(for: .defaultReminder)
+    /// A picker for one of the Settings option lists, wired to save through
+    /// Settings' view model. Other tabs push it on their own stack (Home's
+    /// Insights › Change Reminder) so the user isn't moved to another tab.
+    func makeOptionListViewController(for row: SettingsViewModel.RowID) -> UIViewController? {
+        guard let viewModel = settingsViewController?.viewModel,
+              let list = viewModel.optionList(for: row) else { return nil }
+        let picker = SettingsOptionListViewController(list: list)
+        picker.onSelect = { [weak viewModel, weak picker] index in
+            viewModel?.selectOption(at: index, for: row)
+            // Re-read so the checkmark reflects what was actually saved.
+            if let updated = viewModel?.optionList(for: row) { picker?.update(list: updated) }
+        }
+        return picker
     }
 
     private func handleNotificationsRow() {
@@ -94,14 +101,7 @@ final class SettingsCoordinator: NSObject {
     }
 
     private func showOptionList(for row: SettingsViewModel.RowID) {
-        guard let viewModel = settingsViewController?.viewModel,
-              let list = viewModel.optionList(for: row) else { return }
-        let picker = SettingsOptionListViewController(list: list)
-        picker.onSelect = { [weak viewModel, weak picker] index in
-            viewModel?.selectOption(at: index, for: row)
-            // Re-read so the checkmark reflects what was actually saved.
-            if let updated = viewModel?.optionList(for: row) { picker?.update(list: updated) }
-        }
+        guard let picker = makeOptionListViewController(for: row) else { return }
         navigationController.pushViewController(picker, animated: true)
     }
 
