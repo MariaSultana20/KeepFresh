@@ -279,6 +279,9 @@ extension SettingsViewController: UITableViewDataSource {
         case .action:
             content.textProperties.color = AppTheme.Color.primary
             cell.accessibilityTraits = .button
+        case .prompt:
+            content.secondaryTextProperties.color = AppTheme.Color.primary
+            cell.accessibilityTraits = .button
         case .info:
             cell.selectionStyle = .none
         case .destructive:
@@ -315,9 +318,7 @@ extension SettingsViewController: UITableViewDelegate {
         let row = row(at: indexPath)
         // Rows that push keep their highlight until the pop (deselected in
         // viewWillAppear); everything else clears straight away.
-        // Notifications looks like a navigation row but asks for permission
-        // or leaves the app, so it doesn't stay highlighted either.
-        if (row.kind != .navigation && row.kind != .account) || row.id == .notifications {
+        if row.kind != .navigation && row.kind != .account {
             tableView.deselectRow(at: indexPath, animated: true)
         }
         let sourceView = tableView.cellForRow(at: indexPath) ?? tableView

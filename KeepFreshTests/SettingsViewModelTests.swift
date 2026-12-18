@@ -237,13 +237,26 @@ final class SettingsViewModelTests: XCTestCase {
         let provider = FakeNotificationPermissionProvider(current: .notSetUp, grantsOnRequest: true)
         let viewModel = makeViewModel(permission: provider)
         await viewModel.refreshPermission()
-        XCTAssertEqual(notificationsRow(viewModel)?.value, "Not Set Up")
+        XCTAssertEqual(notificationsRow(viewModel)?.value, "Turn On")
         XCTAssertEqual(viewModel.notificationsAction, .requestPermission)
 
         await viewModel.requestNotificationPermission()
 
         XCTAssertEqual(provider.requestCount, 1)
         XCTAssertEqual(notificationsRow(viewModel)?.value, "On")
+    }
+
+    func test_permission_rowKind_saysWhereTheTapGoes() async {
+        let expected: [(NotificationPermissionStatus, SettingsViewModel.RowKind)] = [
+            (.notSetUp, .prompt), // the system prompt appears here
+            (.off, .link),        // only the Settings app can turn it on
+            (.on, .link),
+        ]
+        for (status, kind) in expected {
+            let viewModel = makeViewModel(permission: FakeNotificationPermissionProvider(current: status))
+            await viewModel.refreshPermission()
+            XCTAssertEqual(notificationsRow(viewModel)?.kind, kind, "\(status)")
+        }
     }
 
     func test_permission_off_explainsInFooter() async {

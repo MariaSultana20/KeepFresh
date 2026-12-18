@@ -28,6 +28,9 @@ final class SettingsViewModel {
         case link
         /// Does something in place (tinted text, no chevron), e.g. Export Data.
         case action
+        /// Asks for something in place: plain title, tinted value, no
+        /// chevron, e.g. Notifications ▸ Turn On before permission is asked.
+        case prompt
         /// Read-only value.
         case info
         /// Red text, asks for confirmation first.
@@ -163,7 +166,7 @@ final class SettingsViewModel {
             header: "Reminders",
             footer: footer,
             rows: [
-                Row(id: .notifications, title: "Notifications", value: permissionText, kind: .navigation),
+                Row(id: .notifications, title: "Notifications", value: permissionText, kind: notificationsRowKind),
                 Row(id: .reminderTime, title: "Reminder Time",
                     value: isResyncingReminders ? "Updating…" : nil, kind: .time),
                 Row(id: .reminderStyle, title: "Reminder Style",
@@ -278,9 +281,16 @@ final class SettingsViewModel {
         switch permissionStatus {
         case .on: "On"
         case .off: "Off"
-        case .notSetUp: "Not Set Up"
+        case .notSetUp: "Turn On"
         case nil: nil
         }
+    }
+
+    /// The row says where a tap goes: before iOS has asked, the prompt
+    /// appears right here; after that, only the Settings app can change it,
+    /// so the row is marked as leaving KeepFresh.
+    private var notificationsRowKind: RowKind {
+        permissionStatus == .notSetUp ? .prompt : .link
     }
 
     /// What tapping the Notifications row should do.
