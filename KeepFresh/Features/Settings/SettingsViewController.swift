@@ -63,6 +63,7 @@ final class SettingsViewController: UIViewController {
         tableView.backgroundColor = AppTheme.Color.groupedBackground
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: Self.valueCellIdentifier)
         tableView.register(SettingsAccountCell.self, forCellReuseIdentifier: SettingsAccountCell.reuseIdentifier)
+        tableView.register(SettingsTimeCell.self, forCellReuseIdentifier: SettingsTimeCell.reuseIdentifier)
         tableView.accessibilityIdentifier = "settings-table"
         tableView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(tableView)
@@ -110,32 +111,20 @@ final class SettingsViewController: UIViewController {
 
     // MARK: Reminder time
 
-    private func timePicker(reusing existing: UIView?) -> UIDatePicker {
-        let picker = existing as? UIDatePicker ?? {
-            let picker = UIDatePicker()
-            picker.datePickerMode = .time
-            picker.preferredDatePickerStyle = .compact
-            picker.minuteInterval = 15
-            picker.accessibilityLabel = "Reminder Time"
-            picker.accessibilityIdentifier = "settings-reminder-time-picker"
-            picker.addTarget(self, action: #selector(reminderTimeChanged(_:)), for: .valueChanged)
-            return picker
-        }()
+    private func configureTimeCell(
+        _ cell: SettingsTimeCell, content: UIListContentConfiguration, row: SettingsViewModel.Row
+    ) -> SettingsTimeCell {
+        var content = content
+        content.secondaryTextProperties.color = AppTheme.Color.textSecondary
         let time = viewModel.reminderTime
-        if let date = Calendar.current.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: Date()),
-           picker.date != date {
-            picker.setDate(date, animated: false)
+        let date = Calendar.current.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: Date()) ?? Date()
+        cell.onTimeChange = { [weak self] date in
+            let components = Calendar.current.dateComponents([.hour, .minute], from: date)
+            self?.viewModel.setReminderTime(hour: components.hour ?? 9, minute: components.minute ?? 0)
         }
-        // An accessory view keeps the frame it's given. Measure the compact
-        // pill (`sizeToFit` measures against the current, wider bounds), or
-        // the picker reserves ~216pt and wraps "Reminder Time".
-        picker.frame.size = picker.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
-        return picker
-    }
-
-    @objc private func reminderTimeChanged(_ picker: UIDatePicker) {
-        let components = Calendar.current.dateComponents([.hour, .minute], from: picker.date)
-        viewModel.setReminderTime(hour: components.hour ?? 9, minute: components.minute ?? 0)
+        cell.configure(content: content, time: date)
+        cell.accessibilityIdentifier = "settings-row-\(row.id)"
+        return cell
     }
 
     func update(user: AuthUser) {
@@ -245,7 +234,6 @@ extension SettingsViewController: UITableViewDataSource {
             return cell
         }
 
-        let cell = tableView.dequeueReusableCell(withIdentifier: Self.valueCellIdentifier, for: indexPath)
         var content = UIListContentConfiguration.valueCell()
         content.text = row.title
         content.secondaryText = row.value
@@ -262,7 +250,14 @@ extension SettingsViewController: UITableViewDataSource {
             content.imageProperties.maximumSize = CGSize(width: side, height: side)
             content.imageToTextPadding = 12
         }
-        let previousAccessory = cell.accessoryView
+        if row.kind == .time {
+            let cell = tableView.dequeueReusableCell(
+                withIdentifier: SettingsTimeCell.reuseIdentifier, for: indexPath
+            ) as! SettingsTimeCell
+            return configureTimeCell(cell, content: content, row: row)
+        }
+
+        let cell = tableView.dequeueReusableCell(withIdentifier: Self.valueCellIdentifier, for: indexPath)
         cell.accessoryType = .none
         cell.accessoryView = nil
         cell.selectionStyle = .default
@@ -293,12 +288,8 @@ extension SettingsViewController: UITableViewDataSource {
             spinner.startAnimating()
             cell.accessoryView = spinner
             cell.selectionStyle = .none
-        case .time:
-            cell.selectionStyle = .none
-            content.secondaryTextProperties.color = AppTheme.Color.textSecondary
-            cell.accessoryView = timePicker(reusing: previousAccessory)
-        case .account:
-            break
+        case .time, .account:
+            break // own cells, configured above
         }
         cell.contentConfiguration = content
         cell.accessibilityIdentifier = "settings-row-\(row.id)"
