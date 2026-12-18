@@ -2,12 +2,14 @@
 """Download a generic picture for every product in data/item-catalog.json
 and bundle it into the app's asset catalog.
 
-Sources, in order:
-  1. data/image-overrides.json  - hand-picked fixes (see "Overrides" below)
-  2. TheMealDB ingredient images - food categories only; plain item on a
-     transparent background, 200px "-small" variant
-  3. Pixabay photo search         - everything else; results with people in
-     their tags are skipped
+Source: Pixabay photo search, shaped by data/image-overrides.json (see
+"Overrides" below). Results with people in their tags are skipped. Pixabay's
+Content License allows commercial use in an app without attribution; the app
+still credits Pixabay in Settings > About.
+
+TheMealDB is no longer used: its terms require a paid supporter key and a
+credit for App Store apps. Any image still credited to another source is
+treated as stale and re-fetched from Pixabay.
 
 Outputs:
   KeepFresh/Resources/Assets.xcassets/Items/<id>.imageset  (one per image)
@@ -22,11 +24,8 @@ file is gitignored). The key is only used here, never shipped in the app.
 Already-downloaded images are kept, so re-runs only fetch what's missing.
   --refresh ID [ID ...]  re-download specific items (e.g. after an override)
   --refresh-all          re-download everything
-  --no-pixabay           only use overrides + TheMealDB
 
 Overrides (data/image-overrides.json), keyed by item id:
-  {"sausages": {"mealdb": "Sausages"}}             force a TheMealDB ingredient
-  {"butter": {"source": "pixabay"}}                use Pixabay instead of TheMealDB
   {"shampoo": {"pixabay_query": "shampoo bottle"}} change the Pixabay search (implies Pixabay)
   {"shampoo": {"pixabay_id": 1234567}}             pin one Pixabay image
   {"cola": {"skip": true}}                         no image; app shows category icon
@@ -97,49 +96,6 @@ def get(url: str, attempts: int = 6) -> bytes:
 
 def get_json(url: str):
     return json.loads(get(url))
-
-
-def variants(text: str) -> set[str]:
-    """Lower-cased spellings to try: as typed, plus naive singular/plural."""
-    t = re.sub(r"\s+", " ", text.strip().lower())
-    out = {t}
-    if t.endswith("ies"):
-        out.add(t[:-3] + "y")
-    if t.endswith("es"):
-        out.add(t[:-2])
-    if t.endswith("s"):
-        out.add(t[:-1])
-    else:
-        out.update({t + "s", t + "es"})
-    return out
-
-
-# ---------------------------------------------------------------- TheMealDB
-
-def mealdb_index() -> dict[str, str]:
-    data = get_json("https://www.themealdb.com/api/json/v1/1/list.php?i=list")
-    return {m["strIngredient"].strip().lower(): m["strIngredient"].strip() for m in data["meals"]}
-
-
-def mealdb_match(item: dict, index: dict[str, str]) -> str | None:
-    # Exact name first, then synonyms in the order the catalog lists them.
-    for term in [item["name"], *item["synonyms"]]:
-        for v in variants(term):
-            if v in index:
-                return index[v]
-    return None
-
-
-def mealdb_fetch(name: str):
-    slug = urllib.parse.quote(name.replace(" ", "_"))
-    url = f"https://www.themealdb.com/images/ingredients/{slug}-small.png"
-    return get(url), ".png", {
-        "source": "TheMealDB",
-        "title": name,
-        "url": url,
-        "page": "https://www.themealdb.com",
-        "license": "TheMealDB terms of use (app store release requires a supporter key; credit TheMealDB)",
-    }
 
 
 # ------------------------------------------------------------------ Pixabay
@@ -253,8 +209,8 @@ def write_imageset(item_id: str, data: bytes, ext: str) -> None:
         src = Path(tmp) / f"src{ext}"
         src.write_bytes(data)
         out = set_dir / f"{item_id}{ext}"
-        # Resize with macOS's built-in sips. TheMealDB PNGs are already square
-        # with a transparent background: fit them in TARGET_PX. Pixabay photos
+        # Resize with macOS's built-in sips. A square PNG with a transparent
+        # background just fits in TARGET_PX. Pixabay photos
         # are usually landscape: scale the short side to TARGET_PX and crop
         # the centre to a square, so they fill the app's square thumbnail.
         if ext == ".jpg":
@@ -328,7 +284,6 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--refresh", nargs="*", default=[], metavar="ID")
     ap.add_argument("--refresh-all", action="store_true")
-    ap.add_argument("--no-pixabay", action="store_true")
     args = ap.parse_args()
 
     items = json.loads(CATALOG.read_text())["items"]
@@ -340,13 +295,13 @@ def main() -> int:
         print(f"Unknown item ids: {', '.join(sorted(unknown))}", file=sys.stderr)
         return 2
 
-    key = None if args.no_pixabay else pixabay_key()
-    if not args.no_pixabay and not key:
-        print("No Pixabay key (PIXABAY_API_KEY or scripts/.pixabay-key): only TheMealDB will be used.", file=sys.stderr)
+    key = pixabay_key()
+    if not key:
+        print("No Pixabay key: set PIXABAY_API_KEY or create scripts/.pixabay-key.", file=sys.stderr)
+        return 2
 
     write_folder_contents(ITEMS_DIR, namespace=True)
-    index = mealdb_index()
-    counts = {"TheMealDB": 0, "Pixabay": 0, "kept": 0, "missing": 0, "skipped": 0}
+    counts = {"Pixabay": 0, "kept": 0, "missing": 0, "skipped": 0}
     missing = []
 
     for item in items:
@@ -359,15 +314,13 @@ def main() -> int:
             shutil.rmtree(ITEMS_DIR / f"{iid}.imageset", ignore_errors=True)
             counts["skipped"] += 1
             continue
-        wants_pixabay = override.get("source") == "pixabay" or "pixabay_query" in override or "pixabay_id" in override
         credit = credits.get(iid, {})
-        # An override that no longer matches the image on disk forces a
-        # re-fetch, and the old image is dropped if no replacement is found
-        # (e.g. a branded TheMealDB pack switched to Pixabay).
+        # An image from another source, or one that no longer matches a
+        # pinned id, forces a re-fetch; the old image is dropped if no
+        # replacement is found, so nothing unlicensed stays bundled.
         stale = bool(credit) and (
-            (wants_pixabay and credit.get("source") != "Pixabay")
+            credit.get("source") != "Pixabay"
             or ("pixabay_id" in override and credit.get("pixabay_id") != override["pixabay_id"])
-            or ("mealdb" in override and credit.get("title") != override["mealdb"])
         )
         if credit and has_files and not refresh and not stale:
             counts["kept"] += 1
@@ -375,13 +328,7 @@ def main() -> int:
 
         result = None
         try:
-            mealdb_name = override.get("mealdb")
-            if not mealdb_name and not wants_pixabay and item["category"] in FOOD_CATEGORIES:
-                mealdb_name = mealdb_match(item, index)
-            if mealdb_name:
-                result = mealdb_fetch(mealdb_name)
-            elif key:
-                result = pixabay_fetch(key, item, override)
+            result = pixabay_fetch(key, item, override)
         except Exception as exc:  # one bad item shouldn't stop the batch
             print(f"  ! {iid}: {exc}", file=sys.stderr)
 
@@ -411,7 +358,7 @@ def main() -> int:
     write_dataset(items, credits)
     write_review(items, credits)
 
-    print(f"\nTheMealDB {counts['TheMealDB']} · Pixabay {counts['Pixabay']} · kept {counts['kept']} · "
+    print(f"\nPixabay {counts['Pixabay']} · kept {counts['kept']} · "
           f"skipped {counts['skipped']} · missing {counts['missing']}")
     if missing:
         print("No image (app shows the category icon): " + ", ".join(missing))

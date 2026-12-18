@@ -2,29 +2,26 @@
   "air-freshener": {
     "skip": true
   },
-  "almond-milk": {
-    "source": "pixabay"
+  "aspirin": {
+    "skip": true
+  },
+  "baby-formula": {
+    "skip": true
   },
   "baked-beans": {
     "pixabay_query": "baked beans bowl"
   },
   "baking-powder": {
-    "source": "pixabay"
+    "skip": true
   },
   "balsamic-vinegar": {
     "skip": true
-  },
-  "basmati-rice": {
-    "source": "pixabay"
   },
   "batteries": {
     "skip": true
   },
   "beer": {
     "skip": true
-  },
-  "bicarbonate-of-soda": {
-    "source": "pixabay"
   },
   "bird-seed": {
     "skip": true
@@ -34,6 +31,9 @@
   },
   "black-pepper": {
     "pixabay_query": "black peppercorns"
+  },
+  "bleach": {
+    "skip": true
   },
   "body-lotion": {
     "skip": true
@@ -47,23 +47,17 @@
   "breadcrumbs": {
     "skip": true
   },
-  "brown-rice": {
-    "source": "pixabay"
-  },
-  "brown-sugar": {
-    "source": "pixabay"
-  },
-  "butter": {
-    "source": "pixabay"
-  },
   "buttermilk": {
-    "mealdb": "Milk"
+    "skip": true
   },
   "calcium-tablets": {
     "skip": true
   },
-  "cheddar-cheese": {
-    "mealdb": "Cheese"
+  "cashews": {
+    "skip": true
+  },
+  "cat-treats": {
+    "skip": true
   },
   "chewing-gum": {
     "skip": true
@@ -86,20 +80,8 @@
   "chocolate-spread": {
     "skip": true
   },
-  "chopped-tomatoes": {
-    "source": "pixabay"
-  },
-  "chorizo": {
-    "source": "pixabay"
-  },
   "cocoa": {
     "skip": true
-  },
-  "coconut-milk": {
-    "source": "pixabay"
-  },
-  "coconut-oil": {
-    "source": "pixabay"
   },
   "cola": {
     "skip": true
@@ -107,8 +89,8 @@
   "cold-brew-coffee": {
     "skip": true
   },
-  "condensed-milk": {
-    "source": "pixabay"
+  "concealer": {
+    "skip": true
   },
   "conditioner": {
     "skip": true
@@ -116,47 +98,32 @@
   "cornstarch": {
     "pixabay_query": "corn starch powder"
   },
-  "cottage-cheese": {
-    "source": "pixabay"
-  },
   "crab-sticks": {
     "skip": true
   },
   "cream-cheese": {
     "skip": true
   },
-  "curry-powder": {
-    "source": "pixabay"
-  },
   "custard": {
     "skip": true
-  },
-  "dark-chocolate": {
-    "source": "pixabay"
   },
   "deodorant": {
     "skip": true
   },
-  "digestive-biscuits": {
-    "source": "pixabay"
+  "descaler": {
+    "skip": true
+  },
+  "dish-soap": {
+    "skip": true
   },
   "disinfectant-spray": {
     "skip": true
   },
-  "dried-oregano": {
-    "source": "pixabay"
-  },
   "energy-drink": {
     "skip": true
   },
-  "english-muffins": {
-    "source": "pixabay"
-  },
-  "evaporated-milk": {
-    "mealdb": "Milk"
-  },
-  "feta-cheese": {
-    "source": "pixabay"
+  "eyeliner": {
+    "skip": true
   },
   "fish-food": {
     "skip": true
@@ -170,9 +137,6 @@
   "foundation": {
     "skip": true
   },
-  "frozen-peas": {
-    "source": "pixabay"
-  },
   "frozen-pizza": {
     "skip": true
   },
@@ -185,17 +149,11 @@
   "glass-cleaner": {
     "skip": true
   },
-  "goats-cheese": {
-    "source": "pixabay"
-  },
   "granola": {
     "skip": true
   },
   "granola-bar": {
     "skip": true
-  },
-  "greek-yogurt": {
-    "source": "pixabay"
   },
   "hair-dye": {
     "skip": true
@@ -211,12 +169,6 @@
   },
   "highlighter": {
     "skip": true
-  },
-  "hot-sauce": {
-    "source": "pixabay"
-  },
-  "hummus": {
-    "source": "pixabay"
   },
   "ice-cream": {
     "skip": true
@@ -239,12 +191,6 @@
   "lip-balm": {
     "skip": true
   },
-  "macaroni": {
-    "source": "pixabay"
-  },
-  "maple-syrup": {
-    "source": "pixabay"
-  },
   "mascara": {
     "skip": true
   },
@@ -257,17 +203,8 @@
   "mozzarella": {
     "skip": true
   },
-  "muffins": {
-    "source": "pixabay"
-  },
   "mustard": {
     "pixabay_query": "mustard sauce"
-  },
-  "noodles": {
-    "source": "pixabay"
-  },
-  "oat-milk": {
-    "mealdb": "Milk"
   },
   "oats": {
     "pixabay_query": "oat flakes"
@@ -275,23 +212,17 @@
   "orange-juice": {
     "pixabay_query": "orange juice glass"
   },
-  "paneer": {
-    "source": "pixabay"
+  "paprika": {
+    "pixabay_query": "paprika powder"
   },
-  "parmesan": {
-    "source": "pixabay"
-  },
-  "pasta-sauce": {
-    "source": "pixabay"
-  },
-  "peanut-butter": {
-    "source": "pixabay"
+  "paracetamol": {
+    "skip": true
   },
   "pineapple-juice": {
     "skip": true
   },
-  "pretzels": {
-    "source": "pixabay"
+  "primer": {
+    "skip": true
   },
   "probiotics": {
     "skip": true
@@ -305,37 +236,28 @@
   "rice-cakes": {
     "skip": true
   },
-  "rice-noodles": {
-    "source": "pixabay"
-  },
   "rusk": {
     "skip": true
-  },
-  "salsa": {
-    "source": "pixabay"
   },
   "salt": {
     "pixabay_query": "salt bowl"
   },
+  "sardines": {
+    "skip": true
+  },
   "sausages": {
     "pixabay_query": "raw sausages"
   },
-  "self-raising-flour": {
-    "source": "pixabay"
-  },
-  "sliced-cheese": {
-    "source": "pixabay"
-  },
   "sour-cream": {
     "skip": true
-  },
-  "soy-milk": {
-    "mealdb": "Milk"
   },
   "soy-sauce": {
     "skip": true
   },
   "sparkling-water": {
+    "skip": true
+  },
+  "sports-drink": {
     "skip": true
   },
   "stock-cube": {
@@ -356,10 +278,10 @@
   "tomato-ketchup": {
     "skip": true
   },
-  "tomato-puree": {
-    "source": "pixabay"
-  },
   "toner": {
+    "skip": true
+  },
+  "tortillas": {
     "skip": true
   },
   "tuna-steak": {
@@ -372,13 +294,10 @@
     "skip": true
   },
   "vanilla-extract": {
-    "source": "pixabay"
+    "skip": true
   },
   "vegetable-oil": {
     "pixabay_query": "cooking oil bottle"
-  },
-  "vinegar": {
-    "source": "pixabay"
   },
   "water-filter-cartridge": {
     "skip": true
@@ -386,13 +305,7 @@
   "wet-wipes": {
     "skip": true
   },
-  "wholegrain-bread": {
-    "source": "pixabay"
-  },
   "yeast": {
     "skip": true
-  },
-  "yogurt": {
-    "source": "pixabay"
   }
 }

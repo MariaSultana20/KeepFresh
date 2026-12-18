@@ -44,6 +44,7 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(about?.id, .about)
         XCTAssertEqual(about?.rows.map(\.id), [.version])
         XCTAssertEqual(about?.rows.first?.value, "1.2 (34)")
+        XCTAssertEqual(about?.footer, "Product photos from Pixabay.")
     }
 
     func test_aboutSection_withConfig_showsEveryLink() {

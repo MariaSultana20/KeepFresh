@@ -233,6 +233,10 @@ final class SettingsViewModel {
         }
     }
 
+    /// Pixabay's license needs no attribution, but crediting the source
+    /// of the bundled product photos is good practice.
+    static let photoCredit = "Product photos from Pixabay."
+
     private var aboutSection: Section {
         var rows = [Row(id: .version, title: "Version", value: versionText, kind: .info)]
         if config.privacyPolicyURL != nil {
@@ -244,7 +248,7 @@ final class SettingsViewModel {
         if config.writeReviewURL != nil {
             rows.append(Row(id: .rateApp, title: "Rate KeepFresh", kind: .link))
         }
-        return Section(id: .about, header: "About", rows: rows)
+        return Section(id: .about, header: "About", footer: Self.photoCredit, rows: rows)
     }
 
     /// "1.2 (34)"; just "1.2" when there's no build number.
