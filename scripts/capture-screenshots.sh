@@ -16,7 +16,9 @@ SCHEME="KeepFresh"
 BUNDLE_ID="com.maria.keepfresh"
 DEVICE="iPhone 16e"
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DERIVED="$PROJECT_DIR/build/screenshots-dd"
+# Outside the repo: ~/Desktop is iCloud-synced, and its extended attributes
+# break code signing when build products live inside the project folder.
+DERIVED="${TMPDIR:-/tmp}/keepfresh-screenshots-dd"
 OUT_DIR="$PROJECT_DIR/docs/media/screenshots"
 
 # Screens captured in light only, and the subset also captured in dark.
