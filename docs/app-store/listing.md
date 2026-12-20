@@ -24,7 +24,7 @@ Count a field with: `printf '%s' "<text>" | wc -m`
 | Privacy Policy URL | https://mariasultana20.github.io/KeepFresh/privacy/ |
 | Marketing URL | _(empty)_ |
 
-Both pages are in this repo (`docs/support/`, `docs/privacy/`) and go live with the `gh-pages` push (T7). Both need the support email filled in (`SUPPORT_EMAIL` placeholder).
+Both pages are in this repo (`docs/support/`, `docs/privacy/`) and go live with the `gh-pages` push (T7).
 
 ## Promotional text (170; can change any time without review)
 Count: 168
