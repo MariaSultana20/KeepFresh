@@ -65,8 +65,8 @@ final class ConsumptionAmountViewModel {
     /// "Done" rather than "Mark Used": a longer button truncates the title.
     var doneTitle: String { "Done" }
 
-    /// "of 6 pcs"
-    var totalText: String { "of \(Item.formatQuantity(item.quantity)) \(item.unit.displayName)" }
+    /// "of 6 pcs". Quantities use the same text as the item rows ("1 pc").
+    var totalText: String { "of \(ItemRowText.quantity(item.quantity, unit: item.unit))" }
 
     /// The line above the input: "of 2 L", or "of 2 L · Expires in 3 days"
     /// when the batch needs naming.
@@ -75,8 +75,8 @@ final class ConsumptionAmountViewModel {
         return "\(totalText) · \(ExpiryStatusCalculator.displayText(for: item.effectiveExpiryDate))"
     }
 
-    /// "2 pcs", for the stepper's value label.
-    var amountDisplayText: String { "\(Item.formatQuantity(amount)) \(item.unit.displayName)" }
+    /// "1 pc" or "2 pcs", for the stepper's value label.
+    var amountDisplayText: String { ItemRowText.quantity(amount, unit: item.unit) }
 
     var stepperMinimum: Double { min(1, item.quantity) }
     var stepperMaximum: Double { item.quantity }
@@ -105,7 +105,7 @@ final class ConsumptionAmountViewModel {
         guard validAmount == nil else { return nil }
         if amountText.trimmingCharacters(in: .whitespaces).isEmpty { return "Enter an amount." }
         if amount <= 0 { return "Enter an amount greater than zero." }
-        return "You have \(Item.formatQuantity(item.quantity)) \(item.unit.displayName)."
+        return "You have \(ItemRowText.quantity(item.quantity, unit: item.unit))."
     }
 
     var isAll: Bool {
