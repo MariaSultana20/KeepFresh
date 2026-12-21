@@ -31,4 +31,8 @@ Apple's questionnaire (ratings 4+, 9+, 13+, 16+, 18+). Answer **None / No** to e
 ## Other fields
 - Content rights: contains third-party content **Yes**; we have the rights (Pixabay licence; credited in Settings › About).
 - Encryption: answered by `ITSAppUsesNonExemptEncryption = NO` in Info.plist.
-- Accessibility Nutrition Labels (optional): fill only after T19, and claim only what passed (e.g. Dark Interface, Larger Text, VoiceOver).
+- Accessibility Nutrition Labels (optional; claim only what was tested on every common task):
+  - **Dark Interface:** Yes (T19, every screen).
+  - **Larger Text:** Yes (T19, every screen up to AX5).
+  - **VoiceOver:** Yes only after T20 confirms it spoken on a real iPhone; T19 audited the labels.
+  - Voice Control, Sufficient Contrast, Differentiate Without Color Alone, Reduced Motion, Captions, Audio Descriptions: not tested, leave unclaimed.
