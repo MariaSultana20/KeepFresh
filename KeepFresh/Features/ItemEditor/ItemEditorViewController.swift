@@ -1055,22 +1055,47 @@ final class ReselectableSegmentedControl: UISegmentedControl {
         let previousIndex = selectedSegmentIndex
         super.touchesEnded(touches, with: event)
 
-        guard let location = touches.first?.location(in: self),
-              bounds.contains(location),
-              numberOfSegments > 0
-        else { return }
-
-        // Segments are equal width (apportionsSegmentWidthsByContent is off),
-        // so the tapped index follows directly from the x position.
-        let segmentWidth = bounds.width / CGFloat(numberOfSegments)
-        let tappedIndex = min(numberOfSegments - 1, Int(location.x / segmentWidth))
-
-        // Only a genuine re-tap on the still-selected segment — a tap that
+        // Only a genuine re-tap on the still-selected segment: a tap that
         // moved the selection already went through .valueChanged, and a tap
-        // on a disabled segment leaves tappedIndex != previousIndex.
-        if tappedIndex == previousIndex, selectedSegmentIndex == previousIndex {
-            onSegmentReselected?(tappedIndex)
+        // on a disabled segment lands on a different index.
+        guard previousIndex != UISegmentedControl.noSegment,
+              selectedSegmentIndex == previousIndex,
+              let location = touches.first?.location(in: self),
+              bounds.contains(location),
+              segmentIndex(at: location) == previousIndex
+        else { return }
+        onSegmentReselected?(previousIndex)
+    }
+
+    /// The index of the segment under `point` (in the control's own
+    /// coordinates), or `nil` if it can't be worked out.
+    ///
+    /// Segments are sized by their content (`apportionsSegmentWidthsByContent`),
+    /// so the index can't come from equal slices of the width. UIKit has no
+    /// public API for segment frames; the segments' accessibility frames are
+    /// the public view of where they really are.
+    func segmentIndex(at point: CGPoint) -> Int? {
+        guard numberOfSegments > 0 else { return nil }
+        guard accessibilityElementCount() == numberOfSegments else {
+            // No per-segment frames: only safe when the widths are equal.
+            guard !apportionsSegmentWidthsByContent else { return nil }
+            let segmentWidth = bounds.width / CGFloat(numberOfSegments)
+            let index = Int(point.x / segmentWidth)
+            return min(numberOfSegments - 1, max(0, index))
         }
+        let screenX = UIAccessibility.convertToScreenCoordinates(
+            CGRect(origin: point, size: .zero), in: self
+        ).minX
+        let frames = (0..<numberOfSegments).compactMap { index in
+            (accessibilityElement(at: index) as? NSObject).map { (index, $0.accessibilityFrame) }
+        }
+        guard frames.count == numberOfSegments else { return nil }
+        // The segment that starts nearest to the left of the point: this
+        // also covers the control's edges, just outside the outer segments.
+        return frames
+            .filter { $0.1.minX <= screenX }
+            .max { $0.1.minX < $1.1.minX }?.0
+            ?? frames.min { $0.1.minX < $1.1.minX }?.0
     }
 }
 
