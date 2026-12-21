@@ -289,6 +289,12 @@ enum DemoSupport {
     static func makeCoordinator(window: UIWindow) -> AppCoordinator {
         let seed = seedItems()
         Self.seed = seed
+        if ProcessInfo.processInfo.arguments.contains("-demoScreen") {
+            // Store screenshots show 9:41 in the status bar; greet to match.
+            HomeGreeting.now = {
+                Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: Date()) ?? Date()
+            }
+        }
         let notifications = InMemoryNotificationService()
         notifications.preload(seed)
         return AppCoordinator(
