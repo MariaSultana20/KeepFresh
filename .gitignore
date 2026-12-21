@@ -29,3 +29,6 @@ GoogleService-Info.plist
 # scripts/fetch-item-images.py). Secret — never commit to a public or shared repo.
 .pixabay-key
 scripts/.pixabay-key
+
+# Raw App Store captures; the framed images next to them are the real files.
+docs/app-store/screenshots/raw/
