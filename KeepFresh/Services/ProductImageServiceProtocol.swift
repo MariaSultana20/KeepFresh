@@ -2,8 +2,7 @@ import Foundation
 
 /// Abstraction over "find a relevant product photo for this item" — the seam
 /// between `ItemEditorViewModel` and whatever image source actually backs it,
-/// mirroring how `AuthServiceProtocol`, `ItemRepository`, and
-/// `NotificationServiceProtocol` already isolate their own concerns.
+/// mirroring how `ItemRepository` and `NotificationServiceProtocol` already isolate their own concerns.
 ///
 /// Deliberately returns `Data?` and never throws: a missing photo is not a
 /// user-facing error. When the lookup finds nothing (no match, offline, a

@@ -5,7 +5,6 @@ import UIKit
 @MainActor
 final class SettingsViewModelTests: XCTestCase {
 
-    private let user = AuthUser(id: "u1", email: "aisha@example.com", displayName: "Aisha Rahman")
     private let info: [String: Any] = ["CFBundleShortVersionString": "1.2", "CFBundleVersion": "34"]
 
     private func makeViewModel(
@@ -16,7 +15,7 @@ final class SettingsViewModelTests: XCTestCase {
         permission: NotificationPermissionProvider = FakeNotificationPermissionProvider()
     ) -> SettingsViewModel {
         SettingsViewModel(
-            user: user, settingsStore: store ?? InMemorySettingsStore(),
+            settingsStore: store ?? InMemorySettingsStore(),
             itemRepository: repository, notificationService: notifications ?? InMemoryNotificationService(),
             permissionProvider: permission, config: config, infoDictionary: info
         )
@@ -32,14 +31,11 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(reminders?.rows.last?.kind, .navigation)
     }
 
-    func test_accountCardComesFirst() {
-        let viewModel = makeViewModel()
+    func test_sections_startWithReminders_noAccount() {
+        // 1.0 has no sign-in, so there is no account card above Reminders.
+        let ids = makeViewModel().sections.map(\.id)
 
-        XCTAssertEqual(viewModel.sections.first?.id, .account)
-        XCTAssertEqual(viewModel.accountTitle, "Aisha Rahman")
-        XCTAssertEqual(viewModel.accountSubtitle, "aisha@example.com")
-        XCTAssertEqual(viewModel.accountInitials, "AR")
-        XCTAssertEqual(viewModel.accountAccessibilityLabel, "Aisha Rahman, aisha@example.com, Account")
+        XCTAssertEqual(ids, [.reminders, .items, .display, .data, .dangerZone, .about])
     }
 
     func test_aboutSection_withoutConfig_showsOnlyVersion() {
@@ -48,6 +44,7 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(about?.id, .about)
         XCTAssertEqual(about?.rows.map(\.id), [.version])
         XCTAssertEqual(about?.rows.first?.value, "1.2 (34)")
+        XCTAssertEqual(about?.footer, "Product photos from Pixabay.")
     }
 
     func test_aboutSection_withConfig_showsEveryLink() {
@@ -64,7 +61,7 @@ final class SettingsViewModelTests: XCTestCase {
 
     func test_versionText_withoutBuild() {
         let viewModel = SettingsViewModel(
-            user: user, settingsStore: InMemorySettingsStore(),
+            settingsStore: InMemorySettingsStore(),
             itemRepository: InMemoryItemRepository(), notificationService: InMemoryNotificationService(),
             permissionProvider: FakeNotificationPermissionProvider(),
             infoDictionary: ["CFBundleShortVersionString": "2.0"]
@@ -85,14 +82,6 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertTrue(body.contains("iOS 18.2"))
     }
 
-    func test_updateUser_refreshesAccountCard() {
-        let viewModel = makeViewModel()
-        viewModel.update(user: AuthUser(id: "u1", email: "aisha@example.com", displayName: "Aisha"))
-
-        XCTAssertEqual(viewModel.accountTitle, "Aisha")
-        XCTAssertEqual(viewModel.accountInitials, "A")
-    }
-
     // MARK: Delete All Items
 
     private func makeItem(_ name: String) -> Item {
@@ -105,17 +94,30 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(data?.rows.map(\.kind), [.navigation, .action, .action])
     }
 
-    func test_deleteAll_isAloneInItsOwnSectionAfterData() {
+    func test_destructiveRows_sitInTheirOwnSectionAfterData() {
         let sections = makeViewModel().sections
         let dataIndex = sections.firstIndex { $0.id == .data }
         let dangerIndex = sections.firstIndex { $0.id == .dangerZone }
 
         XCTAssertEqual(dangerIndex, dataIndex.map { $0 + 1 })
         let danger = dangerIndex.map { sections[$0] }
-        XCTAssertEqual(danger?.rows.map(\.id), [.deleteAllItems])
-        XCTAssertEqual(danger?.rows.first?.kind, .destructive)
+        XCTAssertEqual(danger?.rows.map(\.id), [.deleteAllItems, .eraseAllData])
+        XCTAssertEqual(danger?.rows.map(\.kind), [.destructive, .destructive])
         XCTAssertNil(danger?.header)
         XCTAssertNotNil(danger?.footer)
+    }
+
+    func test_eraseAllData_showsBusyRowWhileRunning() {
+        let viewModel = makeViewModel()
+        var changes = 0
+        viewModel.onStateChange = { changes += 1 }
+
+        viewModel.isErasingAllData = true
+
+        let row = viewModel.sections.flatMap(\.rows).first { $0.id == .eraseAllData }
+        XCTAssertEqual(row?.kind, .busy)
+        XCTAssertEqual(row?.title, "Erasing…")
+        XCTAssertEqual(changes, 1)
     }
 
     func test_deleteAllItems_removesItemsAndReminders() async throws {
@@ -333,10 +335,10 @@ final class SettingsViewModelTests: XCTestCase {
         makeViewModel(config: fullConfig).sections.flatMap(\.rows)
     }
 
-    func test_icons_everyRowButAccountAndDeleteAllHasOne() {
+    func test_icons_everyRowButTheDestructiveOnesHasOne() {
         for row in allRows() {
             switch row.id {
-            case .account, .deleteAllItems:
+            case .deleteAllItems, .eraseAllData:
                 XCTAssertNil(row.icon, "\(row.id)")
             default:
                 XCTAssertNotNil(row.icon, "\(row.id)")

@@ -19,7 +19,6 @@ final class HomeViewController: UIViewController {
     /// Opens the Items tab narrowed to a status or dates.
     var onShowItems: ((ItemsFilter) -> Void)?
 
-    private var user: AuthUser
     private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
     /// Remembers the Progress card's period.
@@ -53,7 +52,7 @@ final class HomeViewController: UIViewController {
 
     private lazy var greetingLabel: UILabel = {
         let label = UILabel()
-        label.text = greetingText(for: user)
+        label.text = HomeGreeting.text(for: Date())
         label.font = AppTheme.Font.title()
         label.textColor = AppTheme.Color.textPrimary
         label.adjustsFontForContentSizeCategory = true
@@ -169,7 +168,6 @@ final class HomeViewController: UIViewController {
     private let feedbackGenerator = UINotificationFeedbackGenerator()
 
     init(
-        user: AuthUser,
         itemRepository: ItemRepository,
         eventRepository: ItemEventRepository = InMemoryItemEventRepository(),
         settingsStore: SettingsStore? = nil,
@@ -177,7 +175,6 @@ final class HomeViewController: UIViewController {
         expiryPolicy: @escaping ExpiryPolicyProvider = { .default }
     ) {
         self.consumptionActions = consumptionActions
-        self.user = user
         self.itemRepository = itemRepository
         self.eventRepository = eventRepository
         self.settingsStore = settingsStore ?? InMemorySettingsStore()
@@ -268,6 +265,8 @@ final class HomeViewController: UIViewController {
 
     @MainActor
     private func refresh() async {
+        // Each appearance, foreground return and day change, so it follows the clock.
+        greetingLabel.text = HomeGreeting.text(for: Date())
         if !hasLoadedOnce {
             loadingIndicator.startAnimating()
             scrollView.isHidden = true
@@ -465,17 +464,6 @@ final class HomeViewController: UIViewController {
         onItemSelected?(sender.item)
     }
 
-    /// Called by `HomeCoordinator` after a successful Edit Profile save so
-    /// the greeting updates immediately without requiring a re-launch.
-    func update(user: AuthUser) {
-        self.user = user
-        greetingLabel.text = greetingText(for: user)
-    }
-
-    private func greetingText(for user: AuthUser) -> String {
-        let name = user.displayName ?? user.email ?? "there"
-        return "Hi, \(name) 👋"
-    }
 }
 
 /// The pinned "2 expired items · Review" row above Up Next.

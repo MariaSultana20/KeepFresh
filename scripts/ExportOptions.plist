@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!--
+    Export options for App Store builds, used by scripts/archive.sh.
+    archive.sh copies this file and sets "destination" (export or upload)
+    and, when TEAM_ID is given, "teamID".
+-->
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>destination</key>
+	<string>export</string>
+	<key>signingStyle</key>
+	<string>automatic</string>
+	<!-- dSYMs go up with the build, so crashes in Organizer are readable. -->
+	<key>uploadSymbols</key>
+	<true/>
+	<!-- Never let Xcode change the build number: the git tag must match it. -->
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+</dict>
+</plist>

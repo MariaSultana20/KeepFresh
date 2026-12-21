@@ -226,6 +226,18 @@ final class ShoppingListViewController: UIViewController {
         Task { await load() }
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // The empty-state card is the collection's background, centred on the
+        // whole screen; keep it below the Add field so at large text sizes
+        // the field doesn't cover it.
+        guard collectionView.backgroundView === emptyBackground,
+              let field = collectionView.layoutAttributesForItem(at: IndexPath(item: 0, section: 0))
+        else { return }
+        let fieldBottom = collectionView.convert(field.frame, to: emptyBackground).maxY
+        emptyStateView.setTopClearance(fieldBottom + AppTheme.Spacing.md)
+    }
+
     private func render(animated: Bool) {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Row>()
         snapshot.appendSections([.quickAdd])

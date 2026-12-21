@@ -11,13 +11,11 @@
 	<array/>
 
 	<!--
-	    Required-reason API types used by the app itself (not by SDKs —
-	    Firebase/Google declare their own manifests in their SPM packages).
+	    Required-reason APIs the app uses. The app has no third-party SDKs.
 
-	    NSUserDefaults (CA92.1): UserDefaults is accessed to store app-local
-	    preferences (notification settings, onboarding state). The data is
-	    used solely to operate the app on the user's device and is never
-	    sent off-device by the app itself.
+	    NSUserDefaults (CA92.1): UserDefaults stores app-local preferences
+	    (reminder time, expiring-soon window, appearance). They are read
+	    only by this app on this device and never leave it.
 	-->
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
@@ -33,38 +31,11 @@
 	</array>
 
 	<!--
-	    Data collected by the app and linked to the user's identity.
-	    Firebase Auth stores email address and user ID; both are linked to
-	    the user's account and used exclusively to provide authentication —
-	    not for tracking or advertising.
+	    No data is collected: there is no account, no server and no
+	    analytics. Everything the user enters stays on the device; backups
+	    are files the user shares themselves.
 	-->
 	<key>NSPrivacyCollectedDataTypes</key>
-	<array>
-		<dict>
-			<key>NSPrivacyCollectedDataType</key>
-			<string>NSPrivacyCollectedDataTypeEmailAddress</string>
-			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<true/>
-			<key>NSPrivacyCollectedDataTypeTracking</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key>
-			<array>
-				<!-- Authentication and account management only. -->
-				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-			</array>
-		</dict>
-		<dict>
-			<key>NSPrivacyCollectedDataType</key>
-			<string>NSPrivacyCollectedDataTypeUserID</string>
-			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<true/>
-			<key>NSPrivacyCollectedDataTypeTracking</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key>
-			<array>
-				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-			</array>
-		</dict>
-	</array>
+	<array/>
 </dict>
 </plist>

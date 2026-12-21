@@ -219,7 +219,7 @@
    "name": "Evaporated Milk",
    "category": "Dairy",
    "synonyms": [],
-   "image": "Items/evaporated-milk",
+   "image": null,
    "openedDays": 5
   },
   {
@@ -247,7 +247,7 @@
    "name": "Buttermilk",
    "category": "Dairy",
    "synonyms": [],
-   "image": "Items/buttermilk",
+   "image": null,
    "openedDays": 7
   },
   {
@@ -385,7 +385,7 @@
     "flour tortilla",
     "tortilla wraps"
    ],
-   "image": "Items/tortillas",
+   "image": null,
    "openedDays": 7
   },
   {
@@ -1506,7 +1506,7 @@
    "synonyms": [
     "canned sardines"
    ],
-   "image": "Items/sardines",
+   "image": null,
    "openedDays": 2
   },
   {
@@ -1953,7 +1953,7 @@
    "synonyms": [
     "cashew nuts"
    ],
-   "image": "Items/cashews"
+   "image": null
   },
   {
    "id": "trail-mix",
@@ -2466,7 +2466,7 @@
     "compact powder",
     "setting powder"
    ],
-   "image": null
+   "image": "Items/face-powder"
   },
   {
    "id": "blush",

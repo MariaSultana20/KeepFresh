@@ -23,10 +23,29 @@ final class ConsumptionAmountViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.input, .stepper)
         XCTAssertEqual(viewModel.title, "How many did you use?")
         XCTAssertEqual(viewModel.validAmount, 1)
-        XCTAssertEqual(viewModel.amountDisplayText, "1 pcs")
+        XCTAssertEqual(viewModel.amountDisplayText, "1 pc")
         XCTAssertEqual(viewModel.totalText, "of 6 pcs")
         XCTAssertEqual(viewModel.shortcuts.map(\.title), ["All"])
+        XCTAssertEqual(viewModel.shortcuts.first?.accessibilityLabel, "All 6 pcs")
         XCTAssertFalse(viewModel.isAll)
+        viewModel.setStepperValue(2)
+        XCTAssertEqual(viewModel.amountDisplayText, "2 pcs")
+    }
+
+    /// One piece reads "1 pc" everywhere the sheet names an amount, as on the rows.
+    func test_onePiece_isSingular() {
+        let halfLeft = ConsumptionAmountViewModel(item: item(1.5, .piece), kind: .used, locale: us)
+        XCTAssertEqual(halfLeft.amountDisplayText, "1 pc")
+        XCTAssertEqual(halfLeft.totalText, "of 1.5 pcs")
+
+        let packs = ConsumptionAmountViewModel(item: item(3, .pack), kind: .used, locale: us)
+        XCTAssertEqual(packs.amountDisplayText, "1 pack")
+    }
+
+    func test_validationMessage_namesWhatIsLeft() {
+        let viewModel = ConsumptionAmountViewModel(item: item(1, .liter), kind: .used, locale: us)
+        viewModel.setAmountText("3")
+        XCTAssertEqual(viewModel.validationMessage, "You have 1 L.")
     }
 
     func test_stepper_isClampedToQuantity() {

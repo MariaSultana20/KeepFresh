@@ -1,8 +1,8 @@
 import Foundation
 
-/// Wording for an opened item, shared by the item rows and Item Details so
-/// they never disagree. Pure (takes the reference date, calendar and
-/// locale), so it's unit tested. The dates come from `Item`'s effective
+/// Wording for an opened item on Item Details (rows use `ItemRowText`).
+/// Pure (takes the reference date, calendar and locale), so it's unit
+/// tested. The dates come from `Item`'s effective
 /// expiry rules; nothing here decides status.
 enum OpenedItemText {
 
@@ -20,11 +20,6 @@ enum OpenedItemText {
         case 1: return "Opened · 1 day left"
         default: return "Opened · \(days) days left"
         }
-    }
-
-    /// Row prefix: "Opened · " for an opened item, "" otherwise.
-    static func rowPrefix(for item: Item) -> String {
-        item.isOpened ? "Opened · " : ""
     }
 
     /// Details "Use by" row: the effective date, plus where it comes from:

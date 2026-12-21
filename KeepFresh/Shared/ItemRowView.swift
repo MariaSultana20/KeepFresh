@@ -76,6 +76,11 @@ final class ItemRowView: UIControl {
     /// Decides the status badge; the default 7-day window unless Settings says otherwise.
     private let policy: ExpiryPolicy
 
+    /// Name and detail lines; also holds the status badge at accessibility sizes.
+    private let textStack = UIStackView()
+    /// Picture, text, badge, chevron in a row.
+    private let contentStack = UIStackView()
+
     init(item: Item, policy: ExpiryPolicy = .default) {
         self.policy = policy
         self.item = item
@@ -83,14 +88,18 @@ final class ItemRowView: UIControl {
         AppTheme.applyCardStyle(to: self, cornerRadius: AppTheme.Metrics.rowCornerRadius)
         configure(with: item)
         layout()
+        updateLayoutForTextSize()
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: Self, _) in
+            self.updateLayoutForTextSize()
+        }
         isAccessibilityElement = true
         accessibilityTraits = .button
         accessibilityIdentifier = "item-row-\(item.id.uuidString)"
     }
 
     /// The Items list's header row for several batches of one product:
-    /// the soonest batch's picture and badge, a "3 batches · 4 L · Next
-    /// Dec 18" summary, and a chevron that points down while expanded.
+    /// the soonest batch's picture and badge, a "Next Dec 18 · 3 batches ·
+    /// 4 L" summary, and a chevron that points down while expanded.
     /// `item` is the soonest batch.
     convenience init(group: ItemsGroup, isExpanded: Bool, policy: ExpiryPolicy = .default) {
         self.init(item: group.soonest, policy: policy)
@@ -165,8 +174,7 @@ final class ItemRowView: UIControl {
         }
         nameLabel.text = item.name
 
-        let expiryText = ExpiryStatusCalculator.displayText(for: item.effectiveExpiryDate)
-        detailLabel.text = "\(item.category) · \(item.formattedQuantity) \(item.unit.displayName) · \(OpenedItemText.rowPrefix(for: item))\(expiryText)"
+        detailLabel.text = ItemRowText.subtitle(for: item)
 
         let status = item.status(policy: policy)
         statusLabel.text = status.label
@@ -180,9 +188,26 @@ final class ItemRowView: UIControl {
         accessibilityHint = "Opens item details"
     }
 
+    /// At accessibility text sizes the badge beside the text leaves room
+    /// for only a few letters a line, so it moves under the text and the
+    /// name and detail get two lines each.
+    private func updateLayoutForTextSize() {
+        let isLarge = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        nameLabel.numberOfLines = isLarge ? 2 : 1
+        detailLabel.numberOfLines = isLarge ? 2 : 1
+        if isLarge, statusLabel.superview !== textStack {
+            textStack.addArrangedSubview(statusLabel)
+        } else if !isLarge, statusLabel.superview !== contentStack {
+            contentStack.insertArrangedSubview(statusLabel, at: 2)
+        }
+    }
+
     private func layout() {
-        let textStack = UIStackView(arrangedSubviews: [nameLabel, detailLabel])
+        textStack.addArrangedSubview(nameLabel)
+        textStack.addArrangedSubview(detailLabel)
         textStack.axis = .vertical
+        // Leading, so the badge keeps its own width when it moves in here.
+        textStack.alignment = .leading
         textStack.spacing = 2
         // Arranged subviews of a UIControl don't receive touches by default
         // interference-free, but they also shouldn't themselves intercept
@@ -194,7 +219,7 @@ final class ItemRowView: UIControl {
         chevron.translatesAutoresizingMaskIntoConstraints = false
 
         categoryIconView.translatesAutoresizingMaskIntoConstraints = false
-        let contentStack = UIStackView(arrangedSubviews: [categoryIconView, textStack, statusLabel, chevron])
+        [categoryIconView, textStack, statusLabel, chevron].forEach(contentStack.addArrangedSubview)
         contentStack.axis = .horizontal
         contentStack.alignment = .center
         contentStack.spacing = AppTheme.Spacing.md

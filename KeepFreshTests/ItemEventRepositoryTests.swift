@@ -17,10 +17,7 @@ final class ItemEventRepositoryTests: XCTestCase {
     }
 
     private func makeSwiftDataRepository() throws -> (SwiftDataItemEventRepository, ModelContainer) {
-        let container = try ModelContainer(
-            for: ItemEntity.self, ItemEventEntity.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-        )
+        let container = try PersistentStore.makeInMemoryContainer()
         return (SwiftDataItemEventRepository(modelContext: container.mainContext), container)
     }
 

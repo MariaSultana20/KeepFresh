@@ -7,21 +7,18 @@ import Foundation
 final class SettingsViewModel {
 
     enum SectionID: Hashable {
-        case account, reminders, items, display, data, dangerZone, about
+        case reminders, items, display, data, dangerZone, about
     }
 
     enum RowID: Hashable {
-        case account
         case notifications, reminderTime, reminderStyle, upcomingReminders
         case defaultReminder, defaultUnit
         case appearance, expiringSoon
-        case history, exportData, importBackup, deleteAllItems
+        case history, exportData, importBackup, deleteAllItems, eraseAllData
         case version, privacyPolicy, contactSupport, rateApp
     }
 
     enum RowKind: Equatable {
-        /// The account card at the top.
-        case account
         /// Opens another screen (chevron).
         case navigation
         /// Leaves the screen: a web page, Mail, the App Store.
@@ -72,7 +69,7 @@ final class SettingsViewModel {
         let title: String
         var value: String?
         let kind: RowKind
-        /// Nil for the account card (it has its avatar) and destructive rows.
+        /// Nil for destructive rows.
         let icon: RowIcon?
 
         init(id: RowID, title: String, value: String? = nil, kind: RowKind) {
@@ -105,10 +102,8 @@ final class SettingsViewModel {
     private var resyncTask: Task<Void, Never>?
     private let config: AppConfig
     private let infoDictionary: [String: Any]
-    private var account: ProfileViewModel
 
     init(
-        user: AuthUser,
         settingsStore: SettingsStore,
         itemRepository: ItemRepository,
         notificationService: NotificationServiceProtocol,
@@ -126,27 +121,12 @@ final class SettingsViewModel {
         self.notificationService = notificationService
         self.config = config
         self.infoDictionary = infoDictionary
-        self.account = ProfileViewModel(user: user, infoDictionary: infoDictionary)
-    }
-
-    // MARK: Account card
-
-    func update(user: AuthUser) {
-        account.update(user: user)
-    }
-
-    var accountTitle: String { account.headerTitle }
-    var accountSubtitle: String? { account.headerSubtitle }
-    var accountInitials: String { account.initials }
-    var accountAccessibilityLabel: String {
-        [account.headerTitle, account.headerSubtitle, "Account"].compactMap { $0 }.joined(separator: ", ")
     }
 
     // MARK: Sections
 
     var sections: [Section] {
         [
-            Section(id: .account, rows: [Row(id: .account, title: accountTitle, value: accountSubtitle, kind: .account)]),
             remindersSection,
             itemsSection,
             displaySection,
@@ -210,16 +190,20 @@ final class SettingsViewModel {
         ])
     }
 
-    /// Delete All sits on its own, away from the safe Export/Import rows,
-    /// the way iOS separates Sign Out and Reset.
+    /// The destructive rows sit on their own, away from the safe
+    /// Export/Import rows, the way iOS separates Reset from the rest.
     private var dangerZoneSection: Section {
         let deleteAll = isDeletingAllItems
             ? Row(id: .deleteAllItems, title: "Deleting Items…", kind: .busy)
             : Row(id: .deleteAllItems, title: "Delete All Items", kind: .destructive)
+        let eraseAll = isErasingAllData
+            ? Row(id: .eraseAllData, title: "Erasing…", kind: .busy)
+            : Row(id: .eraseAllData, title: "Erase All Data", kind: .destructive)
         return Section(
             id: .dangerZone,
-            footer: "Removes every item and its reminders. This can't be undone.",
-            rows: [deleteAll]
+            footer: "Delete All Items keeps your history and settings. Erase All Data removes everything "
+                + "KeepFresh stored on this device. Neither can be undone.",
+            rows: [deleteAll, eraseAll]
         )
     }
 
@@ -230,7 +214,7 @@ final class SettingsViewModel {
     /// Reminder included), and only Expiring Soon uses the status orange.
     nonisolated static func icon(for id: RowID) -> RowIcon? {
         switch id {
-        case .account, .deleteAllItems: nil
+        case .deleteAllItems, .eraseAllData: nil
         case .notifications: RowIcon(symbol: "bell.badge.fill", tint: .red)
         case .reminderTime: RowIcon(symbol: "clock.fill", tint: .indigo)
         case .reminderStyle: RowIcon(symbol: "rectangle.stack.fill", tint: .indigo)
@@ -249,6 +233,10 @@ final class SettingsViewModel {
         }
     }
 
+    /// Pixabay's license needs no attribution, but crediting the source
+    /// of the bundled product photos is good practice.
+    static let photoCredit = "Product photos from Pixabay."
+
     private var aboutSection: Section {
         var rows = [Row(id: .version, title: "Version", value: versionText, kind: .info)]
         if config.privacyPolicyURL != nil {
@@ -260,7 +248,7 @@ final class SettingsViewModel {
         if config.writeReviewURL != nil {
             rows.append(Row(id: .rateApp, title: "Rate KeepFresh", kind: .link))
         }
-        return Section(id: .about, header: "About", rows: rows)
+        return Section(id: .about, header: "About", footer: Self.photoCredit, rows: rows)
     }
 
     /// "1.2 (34)"; just "1.2" when there's no build number.
@@ -400,7 +388,7 @@ final class SettingsViewModel {
             let options = AppSettings.Appearance.allCases
             return OptionList(
                 title: "Appearance",
-                footer: "Automatic follows your iPhone's Light or Dark setting.",
+                footer: "Automatic follows your device's Light or Dark setting.",
                 options: options.map(Self.appearanceTitle),
                 selectedIndex: options.firstIndex(of: settings.appearance)
             )
@@ -490,8 +478,20 @@ final class SettingsViewModel {
 
     static let deleteAllConfirmationTitle = "Delete All Items?"
     static let deleteAllConfirmationMessage =
-        "This removes every item, its photo and reminders. Your history and account stay."
+        "This removes every item, its photo and reminders. Your history and settings stay."
     static let nothingToDeleteMessage = "No items to delete."
+
+    // MARK: Erase All Data
+
+    static let eraseAllConfirmationTitle = "Erase All Data?"
+    static let eraseAllConfirmationMessage =
+        "This erases every item and photo, your history, shopping list, reminders and settings "
+        + "from this device. It can't be undone. Export a backup first to keep a copy."
+
+    /// Set by the coordinator while Erase All Data runs.
+    var isErasingAllData = false {
+        didSet { if isErasingAllData != oldValue { onStateChange?() } }
+    }
 
     private(set) var isDeletingAllItems = false {
         didSet { onStateChange?() }

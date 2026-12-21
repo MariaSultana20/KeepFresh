@@ -3,24 +3,21 @@ import SafariServices
 import UIKit
 import UniformTypeIdentifiers
 
-/// Owns the Settings tab's navigation stack: the Settings list, the Account
-/// screen it pushes, the Edit Profile sheet and the About links.
+/// Owns the Settings tab's navigation stack: the Settings list, the screens
+/// it pushes (Upcoming Reminders, History, option lists), backups and the
+/// About links.
 @MainActor
 final class SettingsCoordinator: NSObject {
 
-    /// Bubbled up to AppCoordinator.
-    var onSignOut: (() -> Void)?
-    var onUserUpdated: ((AuthUser) -> Void)?
-    /// The account is gone; AppCoordinator returns to sign-in.
-    var onAccountDeleted: (() -> Void)?
     /// Builds Item Details for a tap in Upcoming Reminders. AppCoordinator
     /// owns the actions that screen needs, so it supplies the screen.
     var makeItemDetails: ((Item) -> UIViewController?)?
     /// A backup was imported; AppCoordinator re-plans every reminder.
     var onDataImported: (() -> Void)?
+    /// Erase All Data finished; AppCoordinator rebuilds every tab empty.
+    var onDataErased: (() -> Void)?
 
     private let navigationController: UINavigationController
-    private let authService: AuthServiceProtocol
     private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
     private let shoppingListRepository: ShoppingListRepository?
@@ -30,16 +27,11 @@ final class SettingsCoordinator: NSObject {
     private let config: AppConfig
     private let productImageService: ProductImageServiceProtocol?
     private let toastPresenter: ToastPresenter?
-    private var user: AuthUser
 
     private weak var settingsViewController: SettingsViewController?
-    /// Held so a successful Edit Profile save can refresh Account in place.
-    private weak var accountViewController: AccountViewController?
 
     init(
         navigationController: UINavigationController,
-        user: AuthUser,
-        authService: AuthServiceProtocol,
         itemRepository: ItemRepository,
         eventRepository: ItemEventRepository,
         notificationService: NotificationServiceProtocol,
@@ -52,8 +44,6 @@ final class SettingsCoordinator: NSObject {
     ) {
         self.permissionProvider = permissionProvider
         self.navigationController = navigationController
-        self.user = user
-        self.authService = authService
         self.itemRepository = itemRepository
         self.eventRepository = eventRepository
         self.shoppingListRepository = shoppingListRepository
@@ -73,7 +63,7 @@ final class SettingsCoordinator: NSObject {
         navigationController.tabBarItem.tag = 4
 
         let viewModel = SettingsViewModel(
-            user: user, settingsStore: settingsStore, itemRepository: itemRepository,
+            settingsStore: settingsStore, itemRepository: itemRepository,
             notificationService: notificationService, permissionProvider: permissionProvider, config: config
         )
         let settingsViewController = SettingsViewController(viewModel: viewModel)
@@ -84,12 +74,19 @@ final class SettingsCoordinator: NSObject {
         navigationController.setViewControllers([settingsViewController], animated: false)
     }
 
-    /// Opens Settings › Default Reminder from elsewhere in the app, on top
-    /// of the Settings list.
-    func showDefaultReminder() {
-        guard let settingsViewController else { return }
-        navigationController.popToViewController(settingsViewController, animated: false)
-        showOptionList(for: .defaultReminder)
+    /// A picker for one of the Settings option lists, wired to save through
+    /// Settings' view model. Other tabs push it on their own stack (Home's
+    /// Insights › Change Reminder) so the user isn't moved to another tab.
+    func makeOptionListViewController(for row: SettingsViewModel.RowID) -> UIViewController? {
+        guard let viewModel = settingsViewController?.viewModel,
+              let list = viewModel.optionList(for: row) else { return nil }
+        let picker = SettingsOptionListViewController(list: list)
+        picker.onSelect = { [weak viewModel, weak picker] index in
+            viewModel?.selectOption(at: index, for: row)
+            // Re-read so the checkmark reflects what was actually saved.
+            if let updated = viewModel?.optionList(for: row) { picker?.update(list: updated) }
+        }
+        return picker
     }
 
     private func handleNotificationsRow() {
@@ -104,21 +101,12 @@ final class SettingsCoordinator: NSObject {
     }
 
     private func showOptionList(for row: SettingsViewModel.RowID) {
-        guard let viewModel = settingsViewController?.viewModel,
-              let list = viewModel.optionList(for: row) else { return }
-        let picker = SettingsOptionListViewController(list: list)
-        picker.onSelect = { [weak viewModel, weak picker] index in
-            viewModel?.selectOption(at: index, for: row)
-            // Re-read so the checkmark reflects what was actually saved.
-            if let updated = viewModel?.optionList(for: row) { picker?.update(list: updated) }
-        }
+        guard let picker = makeOptionListViewController(for: row) else { return }
         navigationController.pushViewController(picker, animated: true)
     }
 
     private func handle(_ row: SettingsViewModel.RowID, from sourceView: UIView) {
         switch row {
-        case .account:
-            showAccount()
         case .privacyPolicy:
             guard let url = config.privacyPolicyURL else { return }
             let safari = SFSafariViewController(url: url)
@@ -143,6 +131,8 @@ final class SettingsCoordinator: NSObject {
             showBackupPicker()
         case .defaultReminder, .defaultUnit, .appearance, .expiringSoon, .reminderStyle:
             showOptionList(for: row)
+        case .eraseAllData:
+            confirmEraseAllData(from: sourceView)
         case .version, .deleteAllItems, .reminderTime:
             // Version is read-only; Reminder Time is an inline picker; Delete
             // All confirms and runs on the Settings screen itself.
@@ -176,7 +166,7 @@ final class SettingsCoordinator: NSObject {
     private func showExportOptions(from sourceView: UIView) {
         let sheet = UIAlertController(
             title: "Export Data",
-            message: "A backup holds everything and can be restored in KeepFresh on any iPhone. "
+            message: "A backup holds everything and can be restored in KeepFresh on any device. "
                 + "Spreadsheet files open in Numbers, Excel or Google Sheets.",
             preferredStyle: .actionSheet
         )
@@ -290,8 +280,8 @@ final class SettingsCoordinator: NSObject {
     private func confirmImport(of backup: Backup) {
         let alert = UIAlertController(
             title: "Import Backup?",
-            message: Self.describe(backup) + "\n\nMerge adds what's in the backup and keeps everything on this iPhone. "
-                + "Replace All makes this iPhone match the backup.",
+            message: Self.describe(backup) + "\n\nMerge adds what's in the backup and keeps everything on this device. "
+                + "Replace All makes this device match the backup.",
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "Merge", style: .default) { [weak self] _ in
@@ -308,7 +298,7 @@ final class SettingsCoordinator: NSObject {
     private func confirmReplace(with backup: Backup) {
         let alert = UIAlertController(
             title: "Replace Everything?",
-            message: "Items, history, the shopping list and settings on this iPhone will be replaced by the backup. "
+            message: "Items, history, the shopping list and settings on this device will be replaced by the backup. "
                 + "This can't be undone.",
             preferredStyle: .alert
         )
@@ -370,58 +360,45 @@ final class SettingsCoordinator: NSObject {
         presentFromTop(alert)
     }
 
-    // MARK: Account
+    // MARK: Erase All Data
 
-    private func showAccount() {
-        let accountDeletionService = AccountDeletionService(
-            authService: authService,
-            itemRepository: itemRepository,
-            notificationService: notificationService,
-            settingsStore: settingsStore,
-            eventRepository: eventRepository,
-            shoppingListRepository: shoppingListRepository
+    /// Offers a last backup before anything goes, like iOS's Erase All
+    /// Content and Settings offers to finish uploading to iCloud first.
+    private func confirmEraseAllData(from sourceView: UIView) {
+        let sheet = UIAlertController(
+            title: SettingsViewModel.eraseAllConfirmationTitle,
+            message: SettingsViewModel.eraseAllConfirmationMessage,
+            preferredStyle: .actionSheet
         )
-        let accountViewController = AccountViewController(
-            viewModel: ProfileViewModel(user: user, accountDeletionService: accountDeletionService)
-        )
-        accountViewController.navigationItem.largeTitleDisplayMode = .never
-        accountViewController.onSignOutTapped = { [weak self] in
-            self?.onSignOut?()
-        }
-        accountViewController.onEditProfileTapped = { [weak self] in
-            self?.showEditProfile()
-        }
-        accountViewController.onAccountDeleted = { [weak self] in
-            self?.onAccountDeleted?()
-        }
-        // Last chance to keep a copy: the full backup, then back here to
-        // delete (or not).
-        accountViewController.onExportDataFirst = { [weak self] sourceView in
+        sheet.addAction(UIAlertAction(title: "Export Data First", style: .default) { [weak self] _ in
             self?.exportBackup(from: sourceView)
-        }
-        self.accountViewController = accountViewController
-        navigationController.pushViewController(accountViewController, animated: true)
+        })
+        sheet.addAction(UIAlertAction(title: "Erase All Data", style: .destructive) { [weak self] _ in
+            self?.eraseAllData()
+        })
+        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        sheet.popoverPresentationController?.sourceView = sourceView
+        navigationController.present(sheet, animated: true)
     }
 
-    /// Edit Profile is a sheet with Cancel/Save, like the Item Editor: a
-    /// short task that ends, rather than a place to navigate to.
-    private func showEditProfile() {
-        let viewModel = EditProfileViewModel(authService: authService, user: user)
-        viewModel.onSaved = { [weak self] updatedUser in
-            guard let self else { return }
-            user = updatedUser
-            accountViewController?.update(user: updatedUser)
-            settingsViewController?.update(user: updatedUser)
-            onUserUpdated?(updatedUser)
-            navigationController.dismiss(animated: true)
+    private func eraseAllData() {
+        guard let viewModel = settingsViewController?.viewModel, !viewModel.isErasingAllData,
+              let shoppingListRepository else { return }
+        let service = DataEraseService(
+            itemRepository: itemRepository, eventRepository: eventRepository,
+            shoppingListRepository: shoppingListRepository,
+            notificationService: notificationService, settingsStore: settingsStore
+        )
+        viewModel.isErasingAllData = true
+        Task {
+            defer { viewModel.isErasingAllData = false }
+            do {
+                try await service.eraseAll()
+                onDataErased?()
+            } catch {
+                showError(title: "Couldn't Erase Everything", error: error)
+            }
         }
-        let editProfileViewController = EditProfileViewController(viewModel: viewModel)
-        editProfileViewController.onCancel = { [weak self] in
-            self?.navigationController.dismiss(animated: true)
-        }
-        let sheet = UINavigationController(rootViewController: editProfileViewController)
-        sheet.modalPresentationStyle = .pageSheet
-        navigationController.present(sheet, animated: true)
     }
 
     // MARK: Contact Support
@@ -438,8 +415,29 @@ final class SettingsCoordinator: NSObject {
             navigationController.present(mail, animated: true)
         } else if let url = viewModel.supportMailtoURL(systemVersion: systemVersion) {
             // No Mail account: hand off to whichever mail app is the default.
-            UIApplication.shared.open(url)
+            // With no mail app at all the open fails; show the address so
+            // the tap never does nothing.
+            UIApplication.shared.open(url) { [weak self] opened in
+                if !opened { self?.showSupportAddress(email) }
+            }
+        } else {
+            showSupportAddress(email)
         }
+    }
+
+    /// Fallback when no mail app can take the message: the address, ready to copy.
+    private func showSupportAddress(_ email: String) {
+        let alert = UIAlertController(
+            title: "Contact Support",
+            message: "No mail app is set up on this device. Write to us at \(email).",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Copy Address", style: .default) { [weak self] _ in
+            UIPasteboard.general.string = email
+            self?.toastPresenter?.show(message: "Address copied")
+        })
+        alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+        navigationController.present(alert, animated: true)
     }
 }
 

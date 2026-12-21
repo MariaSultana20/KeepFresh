@@ -99,10 +99,7 @@ final class ItemRepositoryTests: XCTestCase {
     /// `delete(model:)` is a batch delete the fake can't vouch for.
     @MainActor
     func test_swiftData_deleteAll_removesEveryItem() async throws {
-        let container = try ModelContainer(
-            for: ItemEntity.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-        )
+        let container = try PersistentStore.makeInMemoryContainer()
         let repository = SwiftDataItemRepository(modelContext: container.mainContext)
         try await repository.save(makeItem(name: "Milk", daysFromNow: 1))
         try await repository.save(makeItem(name: "Eggs", daysFromNow: 4))

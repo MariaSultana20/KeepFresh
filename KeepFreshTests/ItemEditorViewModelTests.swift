@@ -2,8 +2,7 @@ import XCTest
 @testable import KeepFresh
 
 /// Exercises `ItemEditorViewModel`'s validation rules and its Add-vs-Edit
-/// save behavior — the same "UIKit-free means testable" pattern
-/// `AuthViewModel` already benefits from. Per
+/// save behavior — the "UIKit-free means testable" pattern. Per
 /// `claude/KeepFresh-Add-Item-Review-and-Plan.md` item 6: lock this down
 /// now, before Edit mode's UI wiring makes any regression here harder to
 /// catch by eye than by a failing test.

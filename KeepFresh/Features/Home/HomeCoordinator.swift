@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Owns the Home tab's navigation stack within the signed-in tab bar shell.
+/// Owns the Home tab's navigation stack within the tab bar shell.
 @MainActor
 final class HomeCoordinator {
 
@@ -11,8 +11,9 @@ final class HomeCoordinator {
 
     /// Bubbled up so AppCoordinator can switch to Items with a filter.
     var onShowItems: ((ItemsFilter) -> Void)?
-    /// Insights' "Change Reminder": AppCoordinator opens Settings › Default Reminder.
-    var onChangeReminder: (() -> Void)?
+    /// Builds Settings' Default Reminder picker for Insights' "Change
+    /// Reminder". Home pushes it on its own stack so Back returns to Insights.
+    var makeDefaultReminderPicker: (() -> UIViewController?)?
 
     private let navigationController: UINavigationController
     private let itemRepository: ItemRepository
@@ -25,7 +26,7 @@ final class HomeCoordinator {
     private weak var homeViewController: HomeViewController?
 
     init(
-        navigationController: UINavigationController, user: AuthUser,
+        navigationController: UINavigationController,
         itemRepository: ItemRepository, eventRepository: ItemEventRepository,
         settingsStore: SettingsStore,
         productImageService: ProductImageServiceProtocol,
@@ -41,17 +42,14 @@ final class HomeCoordinator {
         self.eventRepository = eventRepository
         self.settingsStore = settingsStore
         self.productImageService = productImageService
-        self._initialUser = user
     }
-
-    private let _initialUser: AuthUser
 
     func start() {
         navigationController.tabBarItem = UITabBarItem(
             title: "Home", image: UIImage(systemName: "house.fill"), tag: 0
         )
         let homeViewController = HomeViewController(
-            user: _initialUser, itemRepository: itemRepository, eventRepository: eventRepository,
+            itemRepository: itemRepository, eventRepository: eventRepository,
             settingsStore: settingsStore, consumptionActions: consumptionActions, expiryPolicy: expiryPolicy
         )
         homeViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }
@@ -61,10 +59,6 @@ final class HomeCoordinator {
         homeViewController.onInsightsTapped = { [weak self] in self?.showInsights() }
         self.homeViewController = homeViewController
         navigationController.setViewControllers([homeViewController], animated: false)
-    }
-
-    func update(user: AuthUser) {
-        homeViewController?.update(user: user)
     }
 
     private func showCalendar() {
@@ -78,13 +72,18 @@ final class HomeCoordinator {
         let view = InsightsView(
             viewModel: InsightsViewModel(repository: eventRepository),
             onSelectDay: { [weak self] day in self?.showHistory(day: day) },
-            onChangeReminder: { [weak self] in self?.onChangeReminder?() },
+            onChangeReminder: { [weak self] in self?.showDefaultReminderPicker() },
             onShowHistory: { [weak self] in self?.showHistory(day: nil) }
         )
         let hostingController = UIHostingController(rootView: view)
         hostingController.title = "Insights"
         hostingController.navigationItem.largeTitleDisplayMode = .never
         navigationController.pushViewController(hostingController, animated: true)
+    }
+
+    private func showDefaultReminderPicker() {
+        guard let picker = makeDefaultReminderPicker?() else { return }
+        navigationController.pushViewController(picker, animated: true)
     }
 
     private func showHistory(day: Date?) {

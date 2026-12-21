@@ -155,9 +155,7 @@ final class ShoppingListServiceTests: XCTestCase {
     // MARK: SwiftData
 
     func test_swiftData_roundTripsUpdatesAndDeletes() async throws {
-        let container = try ModelContainer(
-            for: ShoppingListItemEntity.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-        )
+        let container = try PersistentStore.makeInMemoryContainer()
         let repository = SwiftDataShoppingListRepository(modelContext: container.mainContext)
         var line = ShoppingListItem(name: "Milk", category: "Dairy", quantity: 2, unit: .liter, createdAt: now)
         let other = ShoppingListItem(name: "Bread", createdAt: now)

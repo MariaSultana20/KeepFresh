@@ -46,54 +46,56 @@ actor InMemoryShoppingListRepository: ShoppingListRepository {
     }
 }
 
-/// On-disk form of a `ShoppingListItem`. Only
-/// `SwiftDataShoppingListRepository` touches it. The unit is stored as its
-/// raw string, as in `ItemEntity`.
-@Model
-final class ShoppingListItemEntity {
-    @Attribute(.unique) var id: UUID
-    var name: String
-    var nameKey: String
-    var category: String?
-    var quantity: Double?
-    var unitRawValue: String?
-    var isChecked: Bool
-    var createdAt: Date
-    var checkedAt: Date?
+extension SchemaV2 {
+    /// On-disk form of a `ShoppingListItem`. Only
+    /// `SwiftDataShoppingListRepository` touches it. The unit is stored as its
+    /// raw string, as in `ItemEntity`.
+    @Model
+    final class ShoppingListItemEntity {
+        @Attribute(.unique) var id: UUID
+        var name: String
+        var nameKey: String
+        var category: String?
+        var quantity: Double?
+        var unitRawValue: String?
+        var isChecked: Bool
+        var createdAt: Date
+        var checkedAt: Date?
 
-    init(item: ShoppingListItem) {
-        id = item.id
-        name = item.name
-        nameKey = item.nameKey
-        category = item.category
-        quantity = item.quantity
-        unitRawValue = item.unit?.rawValue
-        isChecked = item.isChecked
-        createdAt = item.createdAt
-        checkedAt = item.checkedAt
-    }
+        init(item: ShoppingListItem) {
+            id = item.id
+            name = item.name
+            nameKey = item.nameKey
+            category = item.category
+            quantity = item.quantity
+            unitRawValue = item.unit?.rawValue
+            isChecked = item.isChecked
+            createdAt = item.createdAt
+            checkedAt = item.checkedAt
+        }
 
-    func update(from item: ShoppingListItem) {
-        name = item.name
-        nameKey = item.nameKey
-        category = item.category
-        quantity = item.quantity
-        unitRawValue = item.unit?.rawValue
-        isChecked = item.isChecked
-        createdAt = item.createdAt
-        checkedAt = item.checkedAt
-    }
+        func update(from item: ShoppingListItem) {
+            name = item.name
+            nameKey = item.nameKey
+            category = item.category
+            quantity = item.quantity
+            unitRawValue = item.unit?.rawValue
+            isChecked = item.isChecked
+            createdAt = item.createdAt
+            checkedAt = item.checkedAt
+        }
 
-    func asItem() -> ShoppingListItem {
-        var item = ShoppingListItem(
-            id: id, name: name, category: category, quantity: quantity,
-            unit: unitRawValue.flatMap(Item.Unit.init(rawValue:)),
-            isChecked: isChecked, createdAt: createdAt, checkedAt: checkedAt
-        )
-        // Keep the stored key, so a later change to the normalisation rule
-        // doesn't silently split existing duplicates.
-        item.nameKey = nameKey
-        return item
+        func asItem() -> ShoppingListItem {
+            var item = ShoppingListItem(
+                id: id, name: name, category: category, quantity: quantity,
+                unit: unitRawValue.flatMap(Item.Unit.init(rawValue:)),
+                isChecked: isChecked, createdAt: createdAt, checkedAt: checkedAt
+            )
+            // Keep the stored key, so a later change to the normalisation rule
+            // doesn't silently split existing duplicates.
+            item.nameKey = nameKey
+            return item
+        }
     }
 }
 
@@ -103,9 +105,12 @@ final class ShoppingListItemEntity {
 final class SwiftDataShoppingListRepository: ShoppingListRepository {
 
     private let modelContext: ModelContext
+    private let saver: ModelContextSaver
 
-    init(modelContext: ModelContext) {
+    /// `saver` is for tests that need a save to fail.
+    init(modelContext: ModelContext, saver: @escaping ModelContextSaver = ModelContext.defaultSaver) {
         self.modelContext = modelContext
+        self.saver = saver
     }
 
     func allItems() async throws -> [ShoppingListItem] {
@@ -121,28 +126,21 @@ final class SwiftDataShoppingListRepository: ShoppingListRepository {
         } else {
             modelContext.insert(ShoppingListItemEntity(item: item))
         }
-        try saveOrRollBack()
+        try modelContext.saveOrRollBack(using: saver)
     }
 
     func delete(ids: [UUID]) async throws {
         guard !ids.isEmpty else { return }
         let descriptor = FetchDescriptor<ShoppingListItemEntity>(predicate: #Predicate { ids.contains($0.id) })
         try modelContext.fetch(descriptor).forEach(modelContext.delete)
-        try saveOrRollBack()
+        try modelContext.saveOrRollBack(using: saver)
     }
 
     func deleteAll() async throws {
-        try modelContext.delete(model: ShoppingListItemEntity.self)
-        try saveOrRollBack()
-    }
-
-    /// Don't leave a half-applied change behind for the next save to pick up.
-    private func saveOrRollBack() throws {
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
+        // Not `delete(model:)`: that batch delete reaches the store at once,
+        // so a failed save couldn't roll it back. Deleting each row keeps
+        // the change pending until the save.
+        try modelContext.fetch(FetchDescriptor<ShoppingListItemEntity>()).forEach(modelContext.delete)
+        try modelContext.saveOrRollBack(using: saver)
     }
 }

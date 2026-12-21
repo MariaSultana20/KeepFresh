@@ -8,6 +8,10 @@ final class EmptyStateView: UIView {
 
     var onActionTapped: (() -> Void)?
 
+    /// Set by `makeCenteredContainer()`: keeps the card below a point the
+    /// caller names (see `setTopClearance`).
+    private var topClearance: NSLayoutConstraint?
+
     init(symbolName: String, title: String, message: String? = nil, actionTitle: String? = nil) {
         super.init(frame: .zero)
 
@@ -33,8 +37,13 @@ final class EmptyStateView: UIView {
         titleLabel.textAlignment = .center
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.numberOfLines = 0
+        // A heading, so the VoiceOver rotor can jump to it (it's the page's
+        // only title on the recovery screen).
+        titleLabel.accessibilityTraits = .header
 
         var arrangedSubviews: [UIView] = [iconCircle, titleLabel]
+        var textLabels: [UILabel] = [titleLabel]
+        var actionButton: UIButton?
 
         if let message {
             let messageLabel = UILabel()
@@ -45,6 +54,7 @@ final class EmptyStateView: UIView {
             messageLabel.adjustsFontForContentSizeCategory = true
             messageLabel.numberOfLines = 0
             arrangedSubviews.append(messageLabel)
+            textLabels.append(messageLabel)
         }
 
         if let actionTitle {
@@ -59,6 +69,7 @@ final class EmptyStateView: UIView {
             let button = UIButton(configuration: config)
             button.titleLabel?.adjustsFontForContentSizeCategory = true
             button.addTarget(self, action: #selector(actionTapped), for: .touchUpInside)
+            actionButton = button
             arrangedSubviews.append(button)
         }
 
@@ -80,7 +91,20 @@ final class EmptyStateView: UIView {
         // caller's job (it positions this compact view), which keeps the
         // layout unambiguous whether this sits in a stack (Home) or is centered
         // as a collection background (Items).
+        // In a centre-aligned stack a multi-line label wraps at whatever width
+        // it measured in an early layout pass, which as a collection background
+        // can be tiny: one or two words a line, and at the largest text sizes
+        // words broken mid-way. So the labels span the stack, and the stack
+        // spans the card less its padding. High, not required, so the stack
+        // can still give way if a caller makes the card narrower.
+        let fillWidth = stack.widthAnchor.constraint(
+            equalTo: widthAnchor, constant: -2 * AppTheme.Spacing.xl
+        )
+        fillWidth.priority = .defaultHigh
+
+        NSLayoutConstraint.activate(textLabels.map { $0.widthAnchor.constraint(equalTo: stack.widthAnchor) })
         NSLayoutConstraint.activate([
+            fillWidth,
             iconCircle.widthAnchor.constraint(equalToConstant: 72),
             iconCircle.heightAnchor.constraint(equalToConstant: 72),
             imageView.centerXAnchor.constraint(equalTo: iconCircle.centerXAnchor),
@@ -92,6 +116,21 @@ final class EmptyStateView: UIView {
             stack.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: AppTheme.Spacing.xl),
             stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -AppTheme.Spacing.xl),
         ])
+
+        // At accessibility text sizes the words need the room more than the
+        // decorative icon does (Apple's apps drop artwork the same way), so a
+        // long message still fits above the tab bar.
+        let updateIcon = { (view: EmptyStateView) in
+            iconCircle.isHidden = view.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        }
+        updateIcon(self)
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: EmptyStateView, _) in
+            updateIcon(view)
+            // A configuration button picks up the new font but keeps its old
+            // size until asked to measure again (a capsule stuck at the larger
+            // size after the text gets smaller).
+            actionButton?.invalidateIntrinsicContentSize()
+        }
 
         backgroundColor = AppTheme.Color.cardBackground
         layer.cornerRadius = AppTheme.Metrics.cardCornerRadius
@@ -114,11 +153,28 @@ final class EmptyStateView: UIView {
         let container = UIView()
         translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(self)
+        // Centred while it fits; at the largest text sizes the card would
+        // otherwise grow upwards past the top and cover the screen's title.
+        let centered = centerYAnchor.constraint(equalTo: container.safeAreaLayoutGuide.centerYAnchor)
+        centered.priority = .defaultHigh
+        let clearance = topAnchor.constraint(greaterThanOrEqualTo: container.topAnchor)
+        topClearance = clearance
         NSLayoutConstraint.activate([
-            centerYAnchor.constraint(equalTo: container.safeAreaLayoutGuide.centerYAnchor),
+            centered,
+            clearance,
+            topAnchor.constraint(greaterThanOrEqualTo: container.safeAreaLayoutGuide.topAnchor),
             leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: AppTheme.Metrics.screenMargin),
             trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -AppTheme.Metrics.screenMargin),
         ])
         return container
+    }
+
+    /// For a centred container that shares the screen with content above it
+    /// (Shopping's Add field): the card never starts above `y`, in the
+    /// container's coordinates, so large text pushes it down instead of
+    /// sliding it underneath.
+    func setTopClearance(_ y: CGFloat) {
+        guard let topClearance, topClearance.constant != y else { return }
+        topClearance.constant = y
     }
 }
