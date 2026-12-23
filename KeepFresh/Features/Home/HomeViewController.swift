@@ -52,7 +52,7 @@ final class HomeViewController: UIViewController {
 
     private lazy var greetingLabel: UILabel = {
         let label = UILabel()
-        label.text = HomeGreeting.text(for: Date())
+        label.text = HomeGreeting.text(for: HomeGreeting.now())
         label.font = AppTheme.Font.title()
         label.textColor = AppTheme.Color.textPrimary
         label.adjustsFontForContentSizeCategory = true
@@ -266,7 +266,7 @@ final class HomeViewController: UIViewController {
     @MainActor
     private func refresh() async {
         // Each appearance, foreground return and day change, so it follows the clock.
-        greetingLabel.text = HomeGreeting.text(for: Date())
+        greetingLabel.text = HomeGreeting.text(for: HomeGreeting.now())
         if !hasLoadedOnce {
             loadingIndicator.startAnimating()
             scrollView.isHidden = true

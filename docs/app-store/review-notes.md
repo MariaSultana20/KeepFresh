@@ -11,8 +11,8 @@ App Store Connect ▸ iOS App 1.0 ▸ App Review Information.
 ```
 KeepFresh tracks when food and household items expire and reminds the user before they do.
 
-- No sign-in or account: the app opens straight to Home. All data is stored on the device; the app makes no network connections and collects no data.
-- Reminders are local notifications. To see one quickly: tap Add Item, enter any name, set the expiry date to tomorrow and "Remind Me Before" to "1 Day Before", then Save and allow notifications when asked. Then go to Settings > Reminder Time and set a time two minutes from now. The reminder arrives at that time; long-press it for "Used It" and "Remind Tomorrow".
+- No sign-in or account: the app opens straight to Home. All data is stored on the device and the app collects no data. Its only network use is the Privacy Policy link in Settings > About, which opens the web page.
+- Reminders are local notifications. To see one quickly: go to Settings > Reminder Time and set a time two minutes from now. Then tap Add Item in the tab bar, enter any name, set "Expires On" to tomorrow and "Remind Me Before" to "1d", tap Add Item and allow notifications when asked. The reminder arrives at the chosen time; long-press it for "Used It" and "Remind Tomorrow".
 - Scheduled reminders are listed in Settings > Upcoming Reminders.
 - Backups: Settings > Export Data > Full Backup creates a .keepfreshbackup file. Opening that file from Files, Mail or AirDrop shows an import preview.
 - Settings > Erase All Data removes everything from the device.
@@ -20,4 +20,4 @@ KeepFresh tracks when food and household items expire and reminds the user befor
 - The app is iPhone-only and runs in compatibility mode on iPad.
 ```
 
-Before submitting, follow these notes word for word on a fresh install of the final build (labels can change in T19).
+Labels checked against the code after T19 (2026-12-22). Before submitting, still follow these notes word for word on a fresh install of the build you submit.

@@ -72,7 +72,7 @@ Works in Light and Dark Mode, with Dynamic Type and VoiceOver.
 ```
 
 Before pasting, check every paragraph against the build being submitted. **Never mention:** barcode scanning, sync, iCloud, widgets, Siri, Android, "coming soon", "AI", "#1", prices.
-The last line (Dynamic Type and VoiceOver) only stays if T19 passes.
+The last line stays: T19 passed Dark Mode and every text size up to AX5, and audited VoiceOver labels. Spoken VoiceOver is checked on a real iPhone in T20; drop "and VoiceOver" if that fails.
 
 ## What's New
 Not shown for a first version. Leave empty.
