@@ -1,16 +1,25 @@
 import Foundation
+import os
 
 /// The expiry date read from a package label.
 struct ExpiryDateReading: Equatable {
     /// Start of the printed day (in the calendar's time zone).
     var date: Date
-    /// The same digits read the other way round ("03/01/2027" as 1 March
-    /// instead of 3 January), when the label doesn't settle the day/month
-    /// order. The form offers both and the user picks.
+    /// Another date the label could mean, when it doesn't settle which:
+    /// the same digits read another way ("03/01/2027" as 1 March instead of
+    /// 3 January). The form offers both and the user picks.
     var alternative: Date?
     /// True when the printed date is before today. A new item can't be
     /// backdated, so the form explains this instead of filling it in.
     var isPast: Bool
+    /// Why there's an `alternative`; meaningless without one.
+    var ambiguity: Ambiguity = .order
+
+    enum Ambiguity: Equatable {
+        /// The digits read as more than one date (day/month order, or year
+        /// first as in "27.06.30").
+        case order
+    }
 }
 
 /// Finds the expiry date in text recognised on a package label.
@@ -26,9 +35,11 @@ struct ExpiryDateReading: Equatable {
 /// - Dates after PROD / MFG / PACKED / LOT are never the expiry date.
 /// - Otherwise the latest believable date found anywhere.
 /// - Believable = from a year ago to ten years ahead.
-/// - "12/03/2027" is read in the locale's order (day first in the UK, month
-///   first in the US) unless one number is over 12. When both orders are
-///   possible the other one is returned as `alternative`.
+/// - "12/03/2027" is read in the region's order (day first in the UK, month
+///   first in the US, year first in Japan) unless only one order makes a
+///   real date. A two-digit year can also be first ("27.06.30" is 30 June
+///   2027 in Japan). When two orders give believable dates the other one is
+///   returned as `alternative`.
 /// - A month and year only ("03/2027", "MAR 2027") means the last day of
 ///   that month.
 enum ExpiryDateParser {
@@ -41,11 +52,12 @@ enum ExpiryDateParser {
     ) -> ExpiryDateReading? {
         var gregorian = Calendar(identifier: .gregorian)
         gregorian.timeZone = calendar.timeZone
+        let info = localeInfo(for: locale)
         let context = Context(
             calendar: gregorian,
             today: gregorian.startOfDay(for: referenceDate),
-            monthFirst: isMonthFirst(locale),
-            months: monthTable(for: locale)
+            order: info.order,
+            months: info.months
         )
 
         var candidates: [Candidate] = []
@@ -59,7 +71,11 @@ enum ExpiryDateParser {
                 let keyword = keywords.last { $0.end <= found.start }?.kind ?? carried
                 if keyword == .production { continue }
                 if found.needsKeyword && keyword == nil { continue }
-                candidates.append(Candidate(reading: found, keyword: keyword, order: lineIndex))
+                // Believable if any reading is: "28/03/25" is too old read
+                // day first but fine read year first.
+                let dates = found.readings.filter(context.isBelievable)
+                guard !dates.isEmpty else { continue }
+                candidates.append(Candidate(dates: dates, keyword: keyword, order: lineIndex))
             }
             // A keyword with no date after it on its line ("BEST BEFORE",
             // then the date underneath) applies to the next line only.
@@ -70,15 +86,13 @@ enum ExpiryDateParser {
             }
         }
 
-        let believable = candidates.filter { context.isBelievable($0.reading.primary) }
-        let chosen = believable.first { $0.keyword == .expiry }
-            ?? believable.first { $0.keyword == .sellBy }
-            ?? believable.max { $0.reading.primary < $1.reading.primary }
+        let chosen = candidates.first { $0.keyword == .expiry }
+            ?? candidates.first { $0.keyword == .sellBy }
+            ?? candidates.max { $0.date < $1.date }
         guard let chosen else { return nil }
 
-        let date = chosen.reading.primary
-        let alternative = chosen.reading.alternative.flatMap { context.isBelievable($0) ? $0 : nil }
-        return ExpiryDateReading(date: date, alternative: alternative, isPast: date < context.today)
+        let date = chosen.date
+        return ExpiryDateReading(date: date, alternative: chosen.dates.dropFirst().first, isPast: date < context.today)
     }
 
     // MARK: - Keywords
@@ -134,7 +148,7 @@ enum ExpiryDateParser {
     private struct Context {
         let calendar: Calendar
         let today: Date
-        let monthFirst: Bool
+        let order: DateOrder
         /// Upper-cased month name or abbreviation → month number.
         let months: [String: Int]
 
@@ -165,17 +179,20 @@ enum ExpiryDateParser {
     }
 
     private struct FoundDate {
-        let primary: Date
-        let alternative: Date?
+        /// Every real date the text can mean, the region's reading first.
+        let readings: [Date]
         let start: Int
         /// Short forms ("03/27") only count right after a keyword.
         let needsKeyword: Bool
     }
 
     private struct Candidate {
-        let reading: FoundDate
+        /// The believable readings, the region's first; never empty.
+        let dates: [Date]
         let keyword: Keyword?
         let order: Int
+
+        var date: Date { dates[0] }
     }
 
     private static let monthNames = #"\p{Lu}{3,9}"#
@@ -201,7 +218,7 @@ enum ExpiryDateParser {
         var claimed = IndexSet()
         var found: [FoundDate] = []
 
-        func each(_ regex: NSRegularExpression, _ body: ([String]) -> (Date, Date?, Bool)?) {
+        func each(_ regex: NSRegularExpression, _ body: ([String]) -> ([Date], Bool)?) {
             for result in regex.matches(in: line, range: range) {
                 let span = result.range.location..<NSMaxRange(result.range)
                 guard !claimed.intersects(integersIn: span) else { continue }
@@ -209,64 +226,67 @@ enum ExpiryDateParser {
                     let r = result.range(at: index)
                     return r.location == NSNotFound ? "" : ns.substring(with: r)
                 }
-                guard let (primary, alternative, needsKeyword) = body(groups) else { continue }
+                guard let (readings, needsKeyword) = body(groups), !readings.isEmpty else { continue }
                 claimed.insert(integersIn: span)
-                found.append(FoundDate(primary: primary, alternative: alternative, start: span.lowerBound, needsKeyword: needsKeyword))
+                found.append(FoundDate(readings: readings, start: span.lowerBound, needsKeyword: needsKeyword))
             }
         }
 
         each(isoRegex) { g in
             guard let year = Int(g[0]), let month = Int(g[1]), let day = Int(g[2]),
                   let date = context.day(year, month, day) else { return nil }
-            return (date, nil, false)
+            return ([date], false)
         }
         each(dayMonthNameRegex) { g in
             guard let month = context.months[g[1]], let day = Int(g[0]),
                   let date = context.day(fullYear(g[2]), month, day) else { return nil }
-            return (date, nil, false)
+            return ([date], false)
         }
         each(monthNameDayRegex) { g in
             guard let month = context.months[g[0]], let day = Int(g[1]), let year = Int(g[2]),
                   let date = context.day(year, month, day) else { return nil }
-            return (date, nil, false)
+            return ([date], false)
         }
         each(numericRegex) { g in
-            guard let a = Int(g[0]), let b = Int(g[2]) else { return nil }
             // A space-separated date needs a keyword: "6 12 24" is as likely
             // a lot code as a date.
-            return orderedDate(a, b, year: fullYear(g[3]), context: context).map { ($0.0, $0.1, g[1] == " ") }
+            (readings(g[0], g[2], g[3], context: context), g[1] == " ")
         }
         each(compactRegex) { g in
             // "120327" or "12032027": only right after a keyword.
-            guard let a = Int(g[0]), let b = Int(g[1]) else { return nil }
-            return orderedDate(a, b, year: fullYear(g[2]), context: context).map { ($0.0, $0.1, true) }
+            (readings(g[0], g[1], g[2], context: context), true)
         }
         each(monthNameYearRegex) { g in
             guard let month = context.months[g[0]], let year = Int(g[1]),
                   let date = context.lastDay(year, month) else { return nil }
-            return (date, nil, false)
+            return ([date], false)
         }
         each(monthYearRegex) { g in
             guard let month = Int(g[0]), let date = context.lastDay(fullYear(g[1]), month) else { return nil }
             // "03/2027" stands on its own; "03/27" could be anything.
-            return (date, nil, g[1].count == 2)
+            return ([date], g[1].count == 2)
         }
         return found.sorted { $0.start < $1.start }
     }
 
-    /// The date for two numbers that could be day/month or month/day, in the
-    /// locale's order unless one of them can only be a day.
-    private static func orderedDate(_ a: Int, _ b: Int, year: Int, context: Context) -> (Date, Date?)? {
-        let dayFirst = context.day(year, b, a)
-        let monthFirst = context.day(year, a, b)
-        switch (dayFirst, monthFirst) {
-        case let (d?, m?):
-            if a == b { return (d, nil) }
-            return context.monthFirst ? (m, d) : (d, m)
-        case let (d?, nil): return (d, nil)
-        case let (nil, m?): return (m, nil)
-        case (nil, nil): return nil
+    /// Every real date three printed numbers can mean, the region's order
+    /// first: day/month/year, month/day/year and, when the first and last
+    /// are two digits, year/month/day ("27.06.30").
+    private static func readings(_ first: String, _ second: String, _ last: String, context: Context) -> [Date] {
+        guard let a = Int(first), let b = Int(second), let c = Int(last) else { return [] }
+        let year = fullYear(last)
+        var dates: [Date] = []
+        for order in context.order.preference {
+            let date: Date?
+            switch order {
+            case .dayMonthYear: date = context.day(year, b, a)
+            case .monthDayYear: date = context.day(year, a, b)
+            case .yearMonthDay:
+                date = first.count == 2 && last.count == 2 ? context.day(2000 + a, b, c) : nil
+            }
+            if let date, !dates.contains(date) { dates.append(date) }
         }
+        return dates
     }
 
     private static func fullYear(_ text: String) -> Int {
@@ -276,11 +296,47 @@ enum ExpiryDateParser {
 
     // MARK: - Locale
 
-    /// Whether the locale writes the month before the day (US: 12/31/2027).
-    static func isMonthFirst(_ locale: Locale) -> Bool {
-        let format = DateFormatter.dateFormat(fromTemplate: "ddMMyyyy", options: 0, locale: locale) ?? "dd/MM/yyyy"
-        guard let month = format.firstIndex(of: "M"), let day = format.firstIndex(of: "d") else { return false }
-        return month < day
+    /// The order a region writes numeric dates in.
+    enum DateOrder: Equatable, Sendable {
+        case dayMonthYear, monthDayYear, yearMonthDay
+
+        /// Readings to try, most likely first: the region's own, then the
+        /// other order with the same day/month sense, year first last.
+        var preference: [DateOrder] {
+            switch self {
+            case .dayMonthYear: [.dayMonthYear, .monthDayYear, .yearMonthDay]
+            case .monthDayYear: [.monthDayYear, .dayMonthYear, .yearMonthDay]
+            case .yearMonthDay: [.yearMonthDay, .monthDayYear, .dayMonthYear]
+            }
+        }
+    }
+
+    /// How the locale writes a short numeric date: 31/12/27 in the UK,
+    /// 12/31/27 in the US, 27/12/31 in Japan.
+    static func dateOrder(_ locale: Locale) -> DateOrder {
+        let format = DateFormatter.dateFormat(fromTemplate: "yyMMdd", options: 0, locale: locale) ?? "dd/MM/yy"
+        guard let year = format.firstIndex(of: "y"),
+              let month = format.firstIndex(of: "M"),
+              let day = format.firstIndex(of: "d")
+        else { return .dayMonthYear }
+        if year < month && year < day { return .yearMonthDay }
+        return month < day ? .monthDayYear : .dayMonthYear
+    }
+
+    private struct LocaleInfo: Sendable {
+        let order: DateOrder
+        let months: [String: Int]
+    }
+
+    /// Worked out once per locale: the live scanner parses several times a
+    /// second, and building date formatters each time is wasted work.
+    private static let localeCache = OSAllocatedUnfairLock<[String: LocaleInfo]>(initialState: [:])
+
+    private static func localeInfo(for locale: Locale) -> LocaleInfo {
+        if let cached = localeCache.withLock({ $0[locale.identifier] }) { return cached }
+        let info = LocaleInfo(order: dateOrder(locale), months: monthTable(for: locale))
+        localeCache.withLock { $0[locale.identifier] = info }
+        return info
     }
 
     /// English month names (most labels) plus the locale's own.

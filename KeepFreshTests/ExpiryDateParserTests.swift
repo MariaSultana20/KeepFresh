@@ -129,6 +129,44 @@ final class ExpiryDateParserTests: XCTestCase {
         assertDate(["EXP 05/05/2027"], day(2027, 5, 5))
     }
 
+    // MARK: - Year first
+
+    func test_yearFirst_offeredInUK_dayFirstSelected() {
+        assertDate(["EXP 27.06.30"], day(2030, 6, 27), alternative: day(2027, 6, 30))
+    }
+
+    func test_yearFirst_selectedInJapan() {
+        let japan = Locale(identifier: "ja_JP")
+        assertDate(["EXP 27.06.30"], day(2027, 6, 30), alternative: day(2030, 6, 27), locale: japan)
+        assertDate(["EXP 27/06/30"], day(2027, 6, 30), alternative: day(2030, 6, 27), locale: japan)
+    }
+
+    func test_yearFirst_compactAfterKeyword() {
+        assertDate(["EXP 270630"], day(2030, 6, 27), alternative: day(2027, 6, 30))
+    }
+
+    func test_yearFirst_offeredWhenDayOver12() {
+        assertDate(["BEST BEFORE 28/03/27"], day(2027, 3, 28), alternative: day(2028, 3, 27))
+    }
+
+    func test_yearFirst_notOfferedWhenYearTooOld() {
+        // Read year first it's 2012, which no new pack would print.
+        assertDate(["EXP 12.03.27"], day(2027, 3, 12), alternative: day(2027, 12, 3))
+    }
+
+    func test_yearFirst_notTriedWithFourDigitYear() {
+        assertDate(["EXP 27/06/2030"], day(2030, 6, 27))
+    }
+
+    func test_onlyYearFirstBelievable_isUsed() {
+        // Day first it's 2025, over a year ago; year first it's March 2028.
+        assertDate(["EXP 28.03.25"], day(2028, 3, 25))
+    }
+
+    func test_ambiguityIsOrder() {
+        XCTAssertEqual(parse(["EXP 27.06.30"])?.ambiguity, .order)
+    }
+
     func test_impossibleDate_ignored() {
         XCTAssertNil(parse(["EXP 31/02/2027"]))
     }
@@ -224,9 +262,12 @@ final class ExpiryDateParserTests: XCTestCase {
 
     // MARK: - Locale order
 
-    func test_isMonthFirst() {
-        XCTAssertTrue(ExpiryDateParser.isMonthFirst(us))
-        XCTAssertFalse(ExpiryDateParser.isMonthFirst(uk))
-        XCTAssertFalse(ExpiryDateParser.isMonthFirst(Locale(identifier: "de_DE")))
+    func test_dateOrder() {
+        XCTAssertEqual(ExpiryDateParser.dateOrder(us), .monthDayYear)
+        XCTAssertEqual(ExpiryDateParser.dateOrder(uk), .dayMonthYear)
+        XCTAssertEqual(ExpiryDateParser.dateOrder(Locale(identifier: "de_DE")), .dayMonthYear)
+        XCTAssertEqual(ExpiryDateParser.dateOrder(Locale(identifier: "ja_JP")), .yearMonthDay)
+        XCTAssertEqual(ExpiryDateParser.dateOrder(Locale(identifier: "zh_CN")), .yearMonthDay)
+        XCTAssertEqual(ExpiryDateParser.dateOrder(Locale(identifier: "ko_KR")), .yearMonthDay)
     }
 }
