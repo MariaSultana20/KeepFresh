@@ -10,6 +10,8 @@ protocol LabelScanServiceProtocol: AnyObject {
     func scan(_ image: UIImage) async throws -> LabelScanResult
     /// Reads lines the live scanner already recognised.
     func read(_ lines: [RecognizedLine]) async -> LabelScanResult
+    /// The rules alone, at once: what the live scanner shows as it goes.
+    func readRules(_ lines: [RecognizedLine]) -> LabelScanResult
     /// Starts loading what a scan needs (the language model, where there
     /// is one) while the user is still pointing the camera.
     func prewarm()
@@ -48,8 +50,7 @@ final class LabelScanService: LabelScanServiceProtocol {
     }
 
     func read(_ lines: [RecognizedLine]) async -> LabelScanResult {
-        // "Today" is when the scan happens, for the past-date check.
-        let rules = RuleBasedLabelReader(catalog: catalog, referenceDate: Date()).read(lines)
+        let rules = readRules(lines)
         guard let nameSuggester, !lines.isEmpty else { return rules }
         do {
             let suggestion = try await Self.withTimeout(modelTimeout) {
@@ -62,6 +63,11 @@ final class LabelScanService: LabelScanServiceProtocol {
             log.info("Label name model skipped: \(String(describing: error), privacy: .public)")
             return rules
         }
+    }
+
+    func readRules(_ lines: [RecognizedLine]) -> LabelScanResult {
+        // "Today" is when the scan happens, for the past-date check.
+        RuleBasedLabelReader(catalog: catalog, referenceDate: Date()).read(lines)
     }
 
     func prewarm() {

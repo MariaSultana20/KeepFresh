@@ -26,6 +26,10 @@ final class InMemoryLabelScanService: LabelScanServiceProtocol {
         return stubbedResult
     }
 
+    func readRules(_ lines: [RecognizedLine]) -> LabelScanResult {
+        stubbedResult
+    }
+
     func prewarm() {
         prewarmCount += 1
     }
