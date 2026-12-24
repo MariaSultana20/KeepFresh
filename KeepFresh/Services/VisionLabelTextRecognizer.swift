@@ -50,21 +50,11 @@ struct VisionLabelTextRecognizer: LabelTextRecognizing {
                         guard let text = observation.topCandidates(1).first?.string else { return nil }
                         return RecognizedLine(text: text, box: observation.boundingBox)
                     }
-                    continuation.resume(returning: Self.readingOrder(lines))
+                    continuation.resume(returning: RecognizedLine.readingOrder(lines))
                 } catch {
                     continuation.resume(throwing: error)
                 }
             }
-        }
-    }
-
-    /// Top to bottom, then left to right (Vision's origin is bottom-left).
-    static func readingOrder(_ lines: [RecognizedLine]) -> [RecognizedLine] {
-        lines.sorted { a, b in
-            if abs(a.box.midY - b.box.midY) > min(a.height, b.height) / 2 {
-                return a.box.midY > b.box.midY
-            }
-            return a.box.minX < b.box.minX
         }
     }
 }

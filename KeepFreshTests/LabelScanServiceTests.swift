@@ -131,7 +131,27 @@ final class LabelScanServiceTests: XCTestCase {
             RecognizedLine(text: "top right", box: CGRect(x: 0.6, y: 0.8, width: 0.3, height: 0.05)),
             RecognizedLine(text: "top left", box: CGRect(x: 0.1, y: 0.81, width: 0.3, height: 0.05)),
         ]
-        XCTAssertEqual(VisionLabelTextRecognizer.readingOrder(lines).map(\.text), ["top left", "top right", "bottom"])
+        XCTAssertEqual(RecognizedLine.readingOrder(lines).map(\.text), ["top left", "top right", "bottom"])
+    }
+
+    func test_readingOrder_slantedRow_staysOneRow() {
+        // Three words on a slightly tilted line, given in a scrambled order.
+        let lines = [
+            RecognizedLine(text: "c", box: CGRect(x: 0.7, y: 0.48, width: 0.2, height: 0.06)),
+            RecognizedLine(text: "a", box: CGRect(x: 0.1, y: 0.50, width: 0.2, height: 0.06)),
+            RecognizedLine(text: "b", box: CGRect(x: 0.4, y: 0.49, width: 0.2, height: 0.06)),
+            RecognizedLine(text: "below", box: CGRect(x: 0.0, y: 0.30, width: 0.2, height: 0.06)),
+        ]
+        XCTAssertEqual(RecognizedLine.readingOrder(lines).map(\.text), ["a", "b", "c", "below"])
+        XCTAssertEqual(RecognizedLine.readingOrder(lines.reversed()).map(\.text), ["a", "b", "c", "below"])
+    }
+
+    func test_readingOrder_keywordAboveDate() {
+        let lines = [
+            RecognizedLine(text: "14/05/2027", box: CGRect(x: 0.2, y: 0.20, width: 0.3, height: 0.04)),
+            RecognizedLine(text: "BEST BEFORE", box: CGRect(x: 0.2, y: 0.26, width: 0.3, height: 0.04)),
+        ]
+        XCTAssertEqual(RecognizedLine.readingOrder(lines).map(\.text), ["BEST BEFORE", "14/05/2027"])
     }
 
     /// The real Vision model on text drawn into an image: catches a broken
