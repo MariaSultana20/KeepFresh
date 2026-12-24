@@ -125,7 +125,11 @@ final class LabelScanControl: UIView {
         }
         self.isReading = isReading
         scanButton.configuration?.showsActivityIndicator = isReading
-        scanButton.configuration?.title = isReading ? "Reading Label…" : "Scan Label"
+        // Short and on one line: the button keeps its idle height while
+        // reading, and "Reading Label…" wrapped and clipped at AX sizes.
+        scanButton.configuration?.title = isReading ? "Reading…" : "Scan Label"
+        scanButton.configuration?.titleLineBreakMode = isReading ? .byTruncatingTail : .byWordWrapping
+        scanButton.accessibilityLabel = isReading ? "Reading label" : nil
         scanButton.isEnabled = isEnabled && !isReading
         hintLabel.isHidden = message != nil
         messageLabel.text = message
