@@ -19,6 +19,8 @@ struct ExpiryDateReading: Equatable {
         /// The digits read as more than one date (day/month order, or year
         /// first as in "27.06.30").
         case order
+        /// The label shows two dates and no word says which is the expiry.
+        case twoDates
     }
 }
 
@@ -33,7 +35,11 @@ struct ExpiryDateReading: Equatable {
 ///   on the same line or alone on the line before) wins. USE BY / BEST
 ///   BEFORE beat SELL BY / DISPLAY UNTIL, which is only the shop's date.
 /// - Dates after PROD / MFG / PACKED / LOT are never the expiry date.
-/// - Otherwise the latest believable date found anywhere.
+/// - With no keyword: one date is used; past ones are dropped while a
+///   future one exists (they're usually the packing date). Two clear dates
+///   are both offered, the lower one on the pack selected (on one line, the
+///   first). More, or two that each read two ways, give nothing: an empty
+///   field beats a guessed expiry date.
 /// - Believable = from a year ago to ten years ahead.
 /// - "12/03/2027" is read in the region's order (day first in the UK, month
 ///   first in the US, year first in Japan) unless only one order makes a
@@ -86,13 +92,45 @@ enum ExpiryDateParser {
             }
         }
 
-        let chosen = candidates.first { $0.keyword == .expiry }
-            ?? candidates.first { $0.keyword == .sellBy }
-            ?? candidates.max { $0.date < $1.date }
-        guard let chosen else { return nil }
+        if let chosen = candidates.first(where: { $0.keyword == .expiry })
+            ?? candidates.first(where: { $0.keyword == .sellBy }) {
+            return reading(chosen.dates, ambiguity: .order, context: context)
+        }
+        return unlabelledReading(candidates, context: context)
+    }
 
-        let date = chosen.date
-        return ExpiryDateReading(date: date, alternative: chosen.dates.dropFirst().first, isPast: date < context.today)
+    /// The date when no keyword says which one is the expiry date.
+    /// Candidates come in label order: top line first, left to right.
+    private static func unlabelledReading(_ candidates: [Candidate], context: Context) -> ExpiryDateReading? {
+        var unique: [Candidate] = []
+        for candidate in candidates where !unique.contains(where: { $0.dates == candidate.dates }) {
+            unique.append(candidate)
+        }
+        let ahead = unique.filter { $0.dates.contains { $0 >= context.today } }
+        let dates = ahead.isEmpty ? unique : ahead
+
+        switch dates.count {
+        case 1:
+            return reading(dates[0].dates, ambiguity: .order, context: context)
+        case 2 where dates.allSatisfy({ $0.dates.count == 1 }):
+            // Stacked, the lower date is usually the expiry ("Offer ends …"
+            // or a packing date sits above it). Side by side, the first.
+            let (upper, lower) = (dates[0], dates[1])
+            let ordered = lower.order > upper.order ? [lower.date, upper.date] : [upper.date, lower.date]
+            return reading(ordered, ambiguity: .twoDates, context: context)
+        default:
+            return nil
+        }
+    }
+
+    private static func reading(_ dates: [Date], ambiguity: ExpiryDateReading.Ambiguity, context: Context) -> ExpiryDateReading {
+        let date = dates[0]
+        return ExpiryDateReading(
+            date: date,
+            alternative: dates.dropFirst().first,
+            isPast: date < context.today,
+            ambiguity: ambiguity
+        )
     }
 
     // MARK: - Keywords

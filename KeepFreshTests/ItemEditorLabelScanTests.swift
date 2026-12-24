@@ -266,6 +266,22 @@ final class ItemEditorLabelScanTests: XCTestCase {
         XCTAssertEqual(viewModel.expiryChoice, ExpiryDateChoice(options: [first, second], selected: first))
     }
 
+    func test_twoUnlabelledDates_offerBoth_withTheirReason() {
+        let viewModel = makeViewModel()
+        let lower = date(2027, 1, 15), upper = date(2028, 12, 31)
+        var expiry = reading(lower, alternative: upper)
+        expiry.ambiguity = .twoDates
+        viewModel.applyScanResult(LabelScanResult(expiry: expiry), today: today, calendar: calendar)
+
+        XCTAssertEqual(form.expiryDate, lower)
+        XCTAssertEqual(viewModel.expiryChoice, ExpiryDateChoice(options: [lower, upper], selected: lower, reason: .twoDates))
+    }
+
+    func test_choiceCaption_saysWhy() {
+        XCTAssertEqual(ExpiryDateChoiceView.caption(for: .order), "The label's date can be read two ways. Which is it?")
+        XCTAssertEqual(ExpiryDateChoiceView.caption(for: .twoDates), "This label shows two dates. Which is the expiry date?")
+    }
+
     func test_choosingTheOtherDate_fillsIt_andKeepsTheChips() {
         let viewModel = makeViewModel()
         let first = date(2027, 1, 3), second = date(2027, 3, 1)

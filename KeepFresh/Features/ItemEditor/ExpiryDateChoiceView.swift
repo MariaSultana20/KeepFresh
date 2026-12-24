@@ -1,8 +1,8 @@
 import UIKit
 
 /// Two date chips under Expires On, shown when a scanned date can be read
-/// either way round ("03/01/2027": 3 Jan or 1 Mar). The region's order is
-/// selected; one tap switches. Each chip is a VoiceOver button that says
+/// either way round ("03/01/2027": 3 Jan or 1 Mar) or the label shows two
+/// unlabelled dates. The likelier one is selected; one tap switches. Each chip is a VoiceOver button that says
 /// whether it's selected.
 final class ExpiryDateChoiceView: UIView {
 
@@ -15,7 +15,6 @@ final class ExpiryDateChoiceView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
 
-        captionLabel.text = "The label's date can be read two ways. Which is it?"
         captionLabel.font = AppTheme.Font.caption()
         captionLabel.textColor = AppTheme.Color.textSecondary
         captionLabel.adjustsFontForContentSizeCategory = true
@@ -57,8 +56,16 @@ final class ExpiryDateChoiceView: UIView {
         isHidden = choice == nil
         chipStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         guard let choice else { return }
+        captionLabel.text = Self.caption(for: choice.reason)
         for date in choice.options {
             chipStack.addArrangedSubview(makeChip(for: date, selected: date == choice.selected))
+        }
+    }
+
+    static func caption(for reason: ExpiryDateReading.Ambiguity) -> String {
+        switch reason {
+        case .order: "The label's date can be read two ways. Which is it?"
+        case .twoDates: "This label shows two dates. Which is the expiry date?"
         }
     }
 

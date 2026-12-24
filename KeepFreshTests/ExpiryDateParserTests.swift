@@ -201,8 +201,54 @@ final class ExpiryDateParserTests: XCTestCase {
         assertDate(["EXP 15/01/2027", "Since 1923 · 31/12/2030"], day(2027, 1, 15))
     }
 
-    func test_withoutKeyword_latestBelievableDateWins() {
-        assertDate(["14/01/2027", "15/01/2026"], day(2027, 1, 14))
+    // MARK: - Dates without a keyword
+
+    func test_withoutKeyword_pastDateDroppedForFutureOne() {
+        let reading = parse(["14/01/2027", "15/01/2026"])
+        XCTAssertEqual(reading?.date, day(2027, 1, 14))
+        XCTAssertNil(reading?.alternative)
+    }
+
+    func test_withoutKeyword_oneDateUsed() {
+        assertDate(["Semi Skimmed Milk", "14/01/2027"], day(2027, 1, 14))
+    }
+
+    func test_twoStackedDates_lowerSelected_upperOffered() {
+        let reading = parse(["Offer ends 31/12/2028", "Semi Skimmed Milk", "15/01/2027"])
+        XCTAssertEqual(reading?.date, day(2027, 1, 15))
+        XCTAssertEqual(reading?.alternative, day(2028, 12, 31))
+        XCTAssertEqual(reading?.ambiguity, .twoDates)
+    }
+
+    func test_twoDatesOnOneLine_firstSelected() {
+        let reading = parse(["15/01/2027 31/12/2028"])
+        XCTAssertEqual(reading?.date, day(2027, 1, 15))
+        XCTAssertEqual(reading?.alternative, day(2028, 12, 31))
+        XCTAssertEqual(reading?.ambiguity, .twoDates)
+    }
+
+    func test_sameDateTwice_isOneDate() {
+        let reading = parse(["15/01/2027", "15/01/2027"])
+        XCTAssertEqual(reading?.date, day(2027, 1, 15))
+        XCTAssertNil(reading?.alternative)
+    }
+
+    func test_threeDates_giveNothing() {
+        XCTAssertNil(parse(["15/01/2027", "20/02/2027", "31/12/2028"]))
+    }
+
+    func test_twoDatesThatEachReadTwoWays_giveNothing() {
+        XCTAssertNil(parse(["03/01/2027", "04/02/2027"]))
+    }
+
+    func test_onlyPastDates_lowerOneSelected() {
+        let reading = parse(["15/12/2026", "20/12/2026"])
+        XCTAssertEqual(reading?.date, day(2026, 12, 20))
+        XCTAssertEqual(reading?.isPast, true)
+    }
+
+    func test_keywordDateStillBeatsTwoUnlabelled() {
+        assertDate(["31/12/2028", "BEST BEFORE 15/01/2027", "20/02/2027"], day(2027, 1, 15))
     }
 
     func test_keywordInsideWordDoesNotCount() {

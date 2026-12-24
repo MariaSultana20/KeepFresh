@@ -84,12 +84,13 @@ struct ItemFormChanges: Equatable {
     }
 }
 
-/// The two readings of a date whose day/month order the label doesn't
-/// settle ("03/01/2027"). The form shows both; one tap switches.
+/// Two dates the label could mean: one date read two ways ("03/01/2027")
+/// or two unlabelled dates. The form shows both; one tap switches.
 struct ExpiryDateChoice: Equatable {
-    /// The region's order first.
+    /// The likelier one first.
     var options: [Date]
     var selected: Date
+    var reason: ExpiryDateReading.Ambiguity = .order
 }
 
 /// What one scan does to the form.
@@ -138,7 +139,7 @@ enum LabelScanFiller {
                 if fillable.contains(.expiry) {
                     fill.changes.expiryDate = first
                     if ahead.count > 1 {
-                        fill.expiryChoice = ExpiryDateChoice(options: ahead, selected: first)
+                        fill.expiryChoice = ExpiryDateChoice(options: ahead, selected: first, reason: expiry.ambiguity)
                     }
                 }
             } else {
