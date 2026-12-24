@@ -46,7 +46,7 @@
 		<string>arm64</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>KeepFresh uses the camera so you can take a photo of an item and spot it at a glance.</string>
+	<string>KeepFresh uses the camera to take a photo of an item, and to read a package label so it can fill in the name, size and expiry date. Labels are read on your iPhone.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UISupportedInterfaceOrientations</key>
