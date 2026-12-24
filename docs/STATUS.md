@@ -4,6 +4,11 @@
 
 Current branch: `ui/full-refresh`, 13 commits ahead of `main` (`c97edba`), not yet merged. Latest: `b5c6627` center empty states · `53a1992` Item Details restyle · `f9bedf8` `Item.formattedQuantity` · `277262f` selection-mode VoiceOver · `1b18b0f` batch delete.
 
+## Scan Label (`feat/label-scan`, 2026-12-24, branched from `feat/store-assets`)
+- Add Item › **Scan Label** fills name, category, size and expiry date from a package label (DECISIONS #11). Live camera (`LabelScannerViewController`, VisionKit) where supported; otherwise Take Photo / Choose from Library, read with Vision (`LabelScanService`).
+- Pure, tested readers: `ExpiryDateParser` (day/month order from the region, both offered when unclear; OCR slips), `PackageSizeParser`, `RuleBasedLabelReader`, `LabelScanMerger`, `LiveLabelReading`; fill rules in `LabelScanFiller` + `ItemEditorViewModel` (never overwrites typed fields, Undo).
+- Verify on a real iPhone (T20): the live scanner and camera can't run in the Simulator. Still to add: OCR fixtures from real label photos (needs photos the owner is happy to commit to a public repo).
+
 ## PLAN-2026-12 features (`docs/PLAN-2026-12-features.md`, on `feat/demo-video`)
 - On `main`: A+B settings & consumption, C, D same-name batches (#5/#6), E opened items (#8), F reminder planner + daily summary (#9).
 - Branch `feat/shopping-list` (16 commits, not pushed, no PR):

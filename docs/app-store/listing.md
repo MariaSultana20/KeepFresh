@@ -50,6 +50,9 @@ KeepFresh keeps track of the food and household things you buy, and reminds you 
 TRACK WHAT YOU BUY
 Add an item with its name, category, amount, and purchase and expiry dates. Pick one of the built-in product photos, take a picture, or choose one from your library, so you can spot it at a glance.
 
+SCAN THE LABEL
+Point the camera at a pack, or choose a photo of one, and KeepFresh fills in the name, size and expiry date for you to check. It never overwrites what you've typed, and the label is read on your iPhone.
+
 REMINDERS BEFORE IT'S TOO LATE
 Choose how many days before expiry you want a reminder, and at what time of day. When a reminder arrives, tap Used It or Remind Tomorrow right from the notification.
 
@@ -71,7 +74,8 @@ No account, no ads, no analytics. Everything you enter stays on your device. Exp
 Works in Light and Dark Mode, with Dynamic Type and VoiceOver.
 ```
 
-Before pasting, check every paragraph against the build being submitted. **Never mention:** barcode scanning, sync, iCloud, widgets, Siri, Android, "coming soon", "AI", "#1", prices.
+Before pasting, check every paragraph against the build being submitted. **Never mention:** barcode scanning, sync, iCloud, widgets, Siri, Android, "coming soon", "AI", "Apple Intelligence", "#1", prices.
+Scan Label reads printed text, not barcodes, and works on every iPhone; the on-device language model only improves the name where the phone has one, so the listing never promises it.
 The last line stays: T19 passed Dark Mode and every text size up to AX5, and audited VoiceOver labels. Spoken VoiceOver is checked on a real iPhone in T20; drop "and VoiceOver" if that fails.
 
 ## What's New
