@@ -1,9 +1,11 @@
+import AVFoundation
 import UIKit
 import VisionKit
 
 /// Scan Label with the live camera: VisionKit's text scanner, with a card
 /// that ticks off Name, Size and Expiry date as they're read. Tapping a
-/// piece of highlighted text makes it the product name.
+/// piece of highlighted text makes it the product name. Start Over clears
+/// the card to scan another product; the flashlight helps in a dim fridge.
 ///
 /// Reads with the rules only while the camera runs (`readRules`, fast and
 /// on every update); the coordinator runs the full read, language model
@@ -41,6 +43,9 @@ final class LabelScannerViewController: UIViewController {
     private let expiryRow = FoundRow(title: "Expiry date")
     private let doneButton = PrimaryButton(style: .primary)
     private let libraryButton = UIButton(type: .system)
+    private let startOverButton = UIButton(type: .system)
+    private let torchButton = UIButton(type: .system)
+    private var isTorchOn = false
     private let selectionFeedback = UISelectionFeedbackGenerator()
 
     private static let dateFormatter: DateFormatter = {
@@ -80,7 +85,9 @@ final class LabelScannerViewController: UIViewController {
 
         let cancelButton = makeCancelButton()
         let card = makeCard()
+        configureTorchButton()
         view.addSubview(cancelButton)
+        view.addSubview(torchButton)
         view.addSubview(card)
 
         NSLayoutConstraint.activate([
@@ -91,6 +98,12 @@ final class LabelScannerViewController: UIViewController {
 
             cancelButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: AppTheme.Spacing.sm),
             cancelButton.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
+            cancelButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+
+            torchButton.centerYAnchor.constraint(equalTo: cancelButton.centerYAnchor),
+            torchButton.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
+            torchButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            torchButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
 
             card.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: AppTheme.Spacing.md),
             card.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -AppTheme.Spacing.md),
@@ -107,6 +120,7 @@ final class LabelScannerViewController: UIViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        if isTorchOn { setTorch(on: false) }
         stopScanning()
     }
 
@@ -203,6 +217,58 @@ final class LabelScannerViewController: UIViewController {
         onChooseFromLibrary?()
     }
 
+    @objc private func startOverTapped() {
+        reading.reset()
+        refreshCard(announce: false)
+        UIAccessibility.post(notification: .announcement, argument: "Cleared")
+    }
+
+    @objc private func torchTapped() {
+        setTorch(on: !isTorchOn)
+    }
+
+    /// The back camera's light. The scanner runs that camera, so turning
+    /// its torch on lights what's being scanned. If the camera can't be
+    /// configured the button goes away rather than doing nothing.
+    private func setTorch(on: Bool) {
+        guard let device = AVCaptureDevice.default(for: .video), device.hasTorch else {
+            torchButton.isHidden = true
+            return
+        }
+        do {
+            try device.lockForConfiguration()
+            defer { device.unlockForConfiguration() }
+            if on {
+                try device.setTorchModeOn(level: AVCaptureDevice.maxAvailableTorchLevel)
+            } else {
+                device.torchMode = .off
+            }
+            isTorchOn = on
+        } catch {
+            isTorchOn = false
+            torchButton.isHidden = true
+        }
+        refreshTorchButton()
+    }
+
+    private func configureTorchButton() {
+        var configuration = UIButton.Configuration.gray()
+        configuration.cornerStyle = .capsule
+        configuration.buttonSize = .medium
+        configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(textStyle: .body)
+        torchButton.configuration = configuration
+        torchButton.translatesAutoresizingMaskIntoConstraints = false
+        torchButton.accessibilityLabel = "Flashlight"
+        torchButton.addTarget(self, action: #selector(torchTapped), for: .touchUpInside)
+        torchButton.isHidden = !(AVCaptureDevice.default(for: .video)?.hasTorch ?? false)
+        refreshTorchButton()
+    }
+
+    private func refreshTorchButton() {
+        torchButton.configuration?.image = UIImage(systemName: isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill")
+        torchButton.accessibilityValue = isTorchOn ? "On" : "Off"
+    }
+
     private func showUnavailable() {
         hintLabel.text = "The camera can't scan right now. You can choose a photo of the label instead."
         UIAccessibility.post(notification: .announcement, argument: hintLabel.text)
@@ -222,6 +288,7 @@ final class LabelScannerViewController: UIViewController {
             return "\(Self.dateFormatter.string(from: expiry.date)) (passed)"
         }
         doneButton.isEnabled = reading.hasFindings
+        startOverButton.isHidden = !reading.hasFindings
 
         guard announce else { return }
         let rows = [nameRow, sizeRow, expiryRow]
@@ -268,7 +335,24 @@ final class LabelScannerViewController: UIViewController {
         libraryButton.titleLabel?.adjustsFontForContentSizeCategory = true
         libraryButton.addTarget(self, action: #selector(libraryTapped), for: .touchUpInside)
 
-        let rows = UIStackView(arrangedSubviews: [hintLabel, nameRow, sizeRow, expiryRow])
+        // Next to what it clears, away from Done.
+        var startOverConfiguration = UIButton.Configuration.plain()
+        startOverConfiguration.title = "Start Over"
+        startOverConfiguration.image = UIImage(systemName: "arrow.counterclockwise")
+        startOverConfiguration.imagePadding = AppTheme.Spacing.sm
+        startOverConfiguration.contentInsets.leading = 0
+        startOverConfiguration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = AppTheme.Font.body(maximumPointSize: 34)
+            return attributes
+        }
+        startOverButton.configuration = startOverConfiguration
+        startOverButton.tintColor = AppTheme.Color.primary
+        startOverButton.contentHorizontalAlignment = .leading
+        startOverButton.accessibilityHint = "Clears what's been found, to scan another product."
+        startOverButton.addTarget(self, action: #selector(startOverTapped), for: .touchUpInside)
+
+        let rows = UIStackView(arrangedSubviews: [hintLabel, nameRow, sizeRow, expiryRow, startOverButton])
         rows.axis = .vertical
         rows.spacing = AppTheme.Spacing.md
         rows.translatesAutoresizingMaskIntoConstraints = false
@@ -309,6 +393,7 @@ final class LabelScannerViewController: UIViewController {
             stack.trailingAnchor.constraint(equalTo: card.contentView.trailingAnchor, constant: -AppTheme.Spacing.lg),
             doneButton.heightAnchor.constraint(greaterThanOrEqualToConstant: AppTheme.Metrics.buttonHeight),
             libraryButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            startOverButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
         ])
         return card
     }
