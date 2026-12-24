@@ -238,9 +238,16 @@ enum LabelScanState: Equatable {
         "This label's date has passed (\(format(date, calendar: calendar, locale: locale)))."
     }
 
+    // DateFormatter, like the date picker and the date chips, because it
+    // follows the Region setting ("26 Jan, 2027") where FormatStyle follows
+    // only the language ("Jan 26, 2027").
     private static func format(_ date: Date, calendar: Calendar, locale: Locale) -> String {
-        var style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, calendar: calendar)
-        style.timeZone = calendar.timeZone
-        return date.formatted(style)
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = locale
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        return formatter.string(from: date)
     }
 }

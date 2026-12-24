@@ -400,6 +400,16 @@ final class ItemEditorLabelScanTests: XCTestCase {
         )
     }
 
+    func test_footerDate_followsTheRegion_likeTheDatePicker() {
+        // US English with the region set to the UK writes dates day first,
+        // as the date picker above the footer does.
+        let state = LabelScanState.datePassed(date(2026, 12, 3))
+        XCTAssertEqual(
+            state.message(calendar: calendar, locale: Locale(identifier: "en_US@rg=gbzzzz")),
+            "This label's date has passed (3 Dec 2026)."
+        )
+    }
+
     func test_bothReadingsAhead_noPassedWarning() {
         let viewModel = makeViewModel()
         viewModel.applyScanResult(LabelScanResult(expiry: reading(date(2027, 1, 3), alternative: date(2027, 3, 1))), today: today, calendar: calendar)
