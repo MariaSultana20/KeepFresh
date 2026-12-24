@@ -345,7 +345,7 @@ final class ItemEditorViewModel {
         scannedFields.formUnion(filled)
         if filled.contains(.expiry) { expiryChoice = fill.expiryChoice }
         onFormChanges?(fill.changes, .scan)
-        scanState = .filled(filled, passedDate: fill.passedDate)
+        scanState = .filled(filled, passedDate: fill.passedDate, passedReading: fill.passedReading)
     }
 
     /// Puts back the values from before the last scan, except any the user

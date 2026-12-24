@@ -213,8 +213,11 @@ final class LabelScannerViewController: UIViewController {
         nameRow.value = reading.name
         sizeRow.value = reading.found.size.map(Self.text(for:))
         expiryRow.value = reading.found.expiry.map { expiry in
-            let date = Self.dateFormatter.string(from: expiry.date)
-            return expiry.isPast ? "\(date) (passed)" : date
+            // The date the form will get: one that hasn't passed, if any.
+            if let ahead = expiry.readingsAhead(today: Date(), calendar: .current).first {
+                return Self.dateFormatter.string(from: ahead)
+            }
+            return "\(Self.dateFormatter.string(from: expiry.date)) (passed)"
         }
         doneButton.isEnabled = reading.hasFindings
 

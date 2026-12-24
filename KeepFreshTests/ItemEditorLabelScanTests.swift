@@ -316,6 +316,41 @@ final class ItemEditorLabelScanTests: XCTestCase {
 
         XCTAssertEqual(form.expiryDate, date(2027, 1, 12))
         XCTAssertNil(viewModel.expiryChoice)
+        XCTAssertEqual(viewModel.scanState, .filled([.expiry], passedDate: nil, passedReading: date(2026, 12, 1)))
+    }
+
+    func test_otherReadingPassed_footerSaysSo() {
+        let state = LabelScanState.filled([.expiry], passedDate: nil, passedReading: date(2026, 12, 1))
+        XCTAssertEqual(
+            state.message(calendar: calendar, locale: Locale(identifier: "en_GB")),
+            "Filled expiry date. Check it before saving. Check the date: read the other way round it's 1 Dec 2026, which has passed."
+        )
+    }
+
+    func test_bothReadingsAhead_noPassedWarning() {
+        let viewModel = makeViewModel()
+        viewModel.applyScanResult(LabelScanResult(expiry: reading(date(2027, 1, 3), alternative: date(2027, 3, 1))), today: today, calendar: calendar)
+        XCTAssertEqual(viewModel.scanState, .filled([.expiry], passedDate: nil, passedReading: nil))
+    }
+
+    func test_regionReadingAhead_otherPassed_stillWarns() {
+        let viewModel = makeViewModel()
+        // "26.11.27": 26 Nov 2027 day first; 27 Nov 2026 year first.
+        viewModel.applyScanResult(LabelScanResult(expiry: reading(date(2027, 11, 26), alternative: date(2026, 11, 27))), today: today, calendar: calendar)
+        XCTAssertEqual(form.expiryDate, date(2027, 11, 26))
+        XCTAssertEqual(viewModel.scanState, .filled([.expiry], passedDate: nil, passedReading: date(2026, 11, 27)))
+    }
+
+    func test_userTypedDate_noPassedWarning() {
+        let viewModel = makeViewModel()
+        viewModel.fieldEdited(.expiry)
+        viewModel.applyScanResult(LabelScanResult(name: "Milk", expiry: reading(date(2026, 12, 1), alternative: date(2027, 1, 12))), today: today, calendar: calendar)
+        XCTAssertEqual(viewModel.scanState, .filled([.name], passedDate: nil, passedReading: nil))
+    }
+
+    func test_readingsAhead_dropsPassedOnes() {
+        let expiry = reading(date(2026, 12, 1), alternative: date(2027, 1, 12))
+        XCTAssertEqual(expiry.readingsAhead(today: today, calendar: calendar), [date(2027, 1, 12)])
     }
 
     func test_undo_bringsBackTheEarlierChips() {

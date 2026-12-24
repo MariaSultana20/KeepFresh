@@ -101,6 +101,18 @@ struct ScanFill: Equatable {
     /// The label's date, when it has already passed and so isn't filled
     /// (new items can't be backdated).
     var passedDate: Date?
+    /// The other reading of a filled date, when that one has passed: the
+    /// form says so, since the label may mean it.
+    var passedReading: Date?
+}
+
+extension ExpiryDateReading {
+    /// The readings that haven't passed, likeliest first: what a scan
+    /// fills and offers.
+    func readingsAhead(today: Date, calendar: Calendar) -> [Date] {
+        let startOfToday = calendar.startOfDay(for: today)
+        return ([date] + [alternative].compactMap { $0 }).filter { $0 >= startOfToday }
+    }
 }
 
 /// The fill rules, kept pure so they're tested on their own: a scan only
@@ -131,16 +143,15 @@ enum LabelScanFiller {
             }
         }
         if let expiry = result.expiry {
-            let startOfToday = calendar.startOfDay(for: today)
-            let ahead = [expiry.date, expiry.alternative]
-                .compactMap { $0 }
-                .filter { $0 >= startOfToday }
+            let ahead = expiry.readingsAhead(today: today, calendar: calendar)
             if let first = ahead.first {
                 if fillable.contains(.expiry) {
                     fill.changes.expiryDate = first
                     if ahead.count > 1 {
                         fill.expiryChoice = ExpiryDateChoice(options: ahead, selected: first, reason: expiry.ambiguity)
                     }
+                    let readings = [expiry.date] + [expiry.alternative].compactMap { $0 }
+                    fill.passedReading = readings.first { !ahead.contains($0) }
                 }
             } else {
                 fill.passedDate = expiry.date
@@ -175,8 +186,9 @@ enum LabelScanState: Equatable {
     case idle
     case reading
     /// `fields` were filled; `passedDate` is set when the label's date had
-    /// passed and so wasn't.
-    case filled(Set<ScanField>, passedDate: Date?)
+    /// passed and so wasn't; `passedReading` when the filled date read the
+    /// other way round has passed.
+    case filled(Set<ScanField>, passedDate: Date?, passedReading: Date? = nil)
     /// Only a past date was found.
     case datePassed(Date)
     /// The label had details, but every one was already in the form.
@@ -187,11 +199,15 @@ enum LabelScanState: Equatable {
         switch self {
         case .idle, .reading:
             return nil
-        case let .filled(fields, passedDate):
+        case let .filled(fields, passedDate, passedReading):
             let names = fields.sorted().map(\.summaryName)
             var message = "Filled \(Self.list(names)). Check \(fields.count == 1 ? "it" : "them") before saving."
             if let passedDate {
                 message += " " + Self.passedMessage(passedDate, calendar: calendar, locale: locale)
+            }
+            if let passedReading {
+                let date = Self.format(passedReading, calendar: calendar, locale: locale)
+                message += " Check the date: read the other way round it's \(date), which has passed."
             }
             return message
         case let .datePassed(date):
@@ -210,8 +226,12 @@ enum LabelScanState: Equatable {
     }
 
     private static func passedMessage(_ date: Date, calendar: Calendar, locale: Locale) -> String {
+        "This label's date has passed (\(format(date, calendar: calendar, locale: locale)))."
+    }
+
+    private static func format(_ date: Date, calendar: Calendar, locale: Locale) -> String {
         var style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, calendar: calendar)
         style.timeZone = calendar.timeZone
-        return "This label's date has passed (\(date.formatted(style)))."
+        return date.formatted(style)
     }
 }
