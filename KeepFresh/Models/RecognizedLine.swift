@@ -3,7 +3,7 @@ import CoreGraphics
 /// One line of text recognised on a package label, by Vision on a photo
 /// or by the live scanner. Only plain values, so the readers can be
 /// tested with lines typed into a test.
-struct RecognizedLine: Equatable {
+struct RecognizedLine: Equatable, Sendable {
     var text: String
     /// The line's bounding box in normalised image coordinates (0…1,
     /// origin bottom-left, Vision's convention).

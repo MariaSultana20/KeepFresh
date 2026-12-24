@@ -18,9 +18,82 @@ final class LabelScanServiceTests: XCTestCase {
         .init(id: "milk", name: "Milk", category: "Dairy", synonyms: ["whole milk"], image: nil),
     ])
 
-    private func service(_ recognizer: LabelTextRecognizing) -> LabelScanService {
+    private final class StubSuggester: LabelNameSuggesting, @unchecked Sendable {
+        var suggestion = LabelNameSuggestion()
+        var error: Error?
+        var delay: Duration = .zero
+        var prewarmCount = 0
+        var receivedLines: [RecognizedLine] = []
+
+        func prewarm() { prewarmCount += 1 }
+
+        func suggest(for lines: [RecognizedLine]) async throws -> LabelNameSuggestion {
+            receivedLines = lines
+            if delay > .zero { try await Task.sleep(for: delay) }
+            if let error { throw error }
+            return suggestion
+        }
+    }
+
+    private struct ModelFailed: Error {}
+
+    /// No model unless a test passes one: the Simulator may have the real
+    /// one, which would make the rules tests depend on its answers.
+    private func service(
+        _ recognizer: LabelTextRecognizing,
+        suggester: LabelNameSuggesting? = nil,
+        timeout: TimeInterval = LabelScanService.defaultModelTimeout
+    ) -> LabelScanService {
         let catalog = catalog
-        return LabelScanService(recognizer: recognizer, catalog: { catalog })
+        return LabelScanService(recognizer: recognizer, nameSuggester: suggester, modelTimeout: timeout, catalog: { catalog })
+    }
+
+    private let frontOfPack = [
+        RecognizedLine("FARMHOUSE", height: 0.12),
+        RecognizedLine("Greek Style Yogurt", height: 0.08),
+        RecognizedLine("500 g", height: 0.05),
+    ]
+
+    func test_model_namesProduct_sizeStillFromRules() async {
+        let suggester = StubSuggester()
+        suggester.suggestion = LabelNameSuggestion(name: "Greek Yogurt", category: "Dairy")
+        let result = await service(StubRecognizer(), suggester: suggester).read(frontOfPack)
+        XCTAssertEqual(result.name, "Greek Yogurt")
+        XCTAssertEqual(result.category, "Dairy")
+        XCTAssertEqual(result.size, PackageSize(quantity: 500, unit: .gram))
+        XCTAssertEqual(suggester.receivedLines.map(\.text), frontOfPack.map(\.text))
+    }
+
+    func test_modelError_keepsRulesReading() async {
+        let suggester = StubSuggester()
+        suggester.error = ModelFailed()
+        let withModel = await service(StubRecognizer(), suggester: suggester).read(frontOfPack)
+        let rulesOnly = await service(StubRecognizer()).read(frontOfPack)
+        XCTAssertEqual(withModel, rulesOnly)
+        XCTAssertNotNil(rulesOnly.name)
+    }
+
+    func test_slowModel_timesOutToRulesReading() async {
+        let suggester = StubSuggester()
+        suggester.suggestion = LabelNameSuggestion(name: "Too Late", category: nil)
+        suggester.delay = .seconds(5)
+        let start = Date()
+        let result = await service(StubRecognizer(), suggester: suggester, timeout: 0.1).read(frontOfPack)
+        XCTAssertNotEqual(result.name, "Too Late")
+        XCTAssertLessThan(Date().timeIntervalSince(start), 2)
+    }
+
+    func test_noLines_doesNotAskTheModel() async {
+        let suggester = StubSuggester()
+        let result = await service(StubRecognizer(), suggester: suggester).read([])
+        XCTAssertTrue(result.isEmpty)
+        XCTAssertTrue(suggester.receivedLines.isEmpty)
+    }
+
+    func test_prewarm_prewarmsTheModel() {
+        let suggester = StubSuggester()
+        service(StubRecognizer(), suggester: suggester).prewarm()
+        XCTAssertEqual(suggester.prewarmCount, 1)
     }
 
     private static var nextYear: Int { Calendar.current.component(.year, from: Date()) + 1 }

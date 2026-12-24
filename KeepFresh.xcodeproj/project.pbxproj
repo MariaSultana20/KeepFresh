@@ -29,6 +29,7 @@
 		870DAEC3646B20686CC839A0 /* VisionLabelTextRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3554C8A69EE41FB5D164E08F /* VisionLabelTextRecognizer.swift */; };
 		DE639C25745E0008641D24FC /* LabelScanService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77BF2965A5677C73CA9EAA08 /* LabelScanService.swift */; };
 		D6ADC8F714271859355519EB /* InMemoryLabelScanService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D39D06657B3658C512DCEE3D /* InMemoryLabelScanService.swift */; };
+		73E89BDFB59DE2313A58171E /* FoundationModelLabelReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3CFB4FBE87B99DB1CE4BC42 /* FoundationModelLabelReader.swift */; };
 		A2C60569554242BD8B042DD0 /* ItemPhotoProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08E3675BF4E345B482BB796B /* ItemPhotoProcessor.swift */; };
 		12337AFA30C97CB500A5C9FF /* InMemoryProductImageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */; };
 		0D28BD4C817A279B4753A17F /* CategoryIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B65500185E65856E812FACC6 /* CategoryIconTests.swift */; };
@@ -68,12 +69,14 @@
 		5828B70C72FC5354311981A9 /* RecognizedLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08DCDD7F7E5FED41DAACE30C /* RecognizedLine.swift */; };
 		B4A139A5BF6549437404F326 /* LabelScanResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED498C67D71D29F75D1275D2 /* LabelScanResult.swift */; };
 		F813BAF6EEABA1E51A215B03 /* RuleBasedLabelReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBA6FECE4F1D458B7FC878D7 /* RuleBasedLabelReader.swift */; };
+		6FCF16BCB93DE811FF5D57E5 /* LabelScanMerger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D8B9839C5CF31CE733204C6 /* LabelScanMerger.swift */; };
 		E6E97530D844D53B7733D2D5 /* ExpiryStatusCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31AC34F854953ED42E4CFEFD /* ExpiryStatusCalculator.swift */; };
 		7ACBDCA80698FE1EFF85E445 /* ExpiryDateParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15FE2B5978A0B86021FF3EF /* ExpiryDateParserTests.swift */; };
 		05DC57DA412709D31EF3FE46 /* PackageSizeParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 593C4BE1CEE4BF1E8EA6E1FC /* PackageSizeParserTests.swift */; };
 		17A805FBF924AB0809193B53 /* RuleBasedLabelReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F513AD5C9FC8F7657EABE57 /* RuleBasedLabelReaderTests.swift */; };
 		A572D0D337DEE74D1C9C9844 /* LabelImagePreparerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCFDB1782CDFD977FEFE15A1 /* LabelImagePreparerTests.swift */; };
 		1CE41F67A003A23B646D1E6D /* LabelScanServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EB447DB1DC1AD994FC5D7A5 /* LabelScanServiceTests.swift */; };
+		C2D3E213681BDBAB1145A190 /* LabelScanMergerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B3347A2FE0BE7D506387C05 /* LabelScanMergerTests.swift */; };
 		E892D68DC1CAB40A8B726F57 /* ExpiryStatusCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */; };
 		ECC48AAF919A49F6A5BC2B97 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB74F726D6064EFBB9878B48 /* SceneDelegate.swift */; };
 		F1050563E13192877C4DB9BE /* SwiftDataItemRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D3556BB6F903DDACA030E73 /* SwiftDataItemRepository.swift */; };
@@ -227,6 +230,7 @@
 		3554C8A69EE41FB5D164E08F /* VisionLabelTextRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionLabelTextRecognizer.swift; sourceTree = "<group>"; };
 		77BF2965A5677C73CA9EAA08 /* LabelScanService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelScanService.swift; sourceTree = "<group>"; };
 		D39D06657B3658C512DCEE3D /* InMemoryLabelScanService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryLabelScanService.swift; sourceTree = "<group>"; };
+		F3CFB4FBE87B99DB1CE4BC42 /* FoundationModelLabelReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundationModelLabelReader.swift; sourceTree = "<group>"; };
 		08E3675BF4E345B482BB796B /* ItemPhotoProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoProcessor.swift; sourceTree = "<group>"; };
 		12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryProductImageService.swift; sourceTree = "<group>"; };
 		B65500185E65856E812FACC6 /* CategoryIconTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryIconTests.swift; sourceTree = "<group>"; };
@@ -241,6 +245,7 @@
 		08DCDD7F7E5FED41DAACE30C /* RecognizedLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecognizedLine.swift; sourceTree = "<group>"; };
 		ED498C67D71D29F75D1275D2 /* LabelScanResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelScanResult.swift; sourceTree = "<group>"; };
 		CBA6FECE4F1D458B7FC878D7 /* RuleBasedLabelReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleBasedLabelReader.swift; sourceTree = "<group>"; };
+		7D8B9839C5CF31CE733204C6 /* LabelScanMerger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelScanMerger.swift; sourceTree = "<group>"; };
 		31AC34F854953ED42E4CFEFD /* ExpiryStatusCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryStatusCalculator.swift; sourceTree = "<group>"; };
 		6489E53875A6D8AACB55D653 /* ItemRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemRowView.swift; sourceTree = "<group>"; };
 		6A27CAA9BC88A07F68247961 /* ItemDetailsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemDetailsViewController.swift; sourceTree = "<group>"; };
@@ -266,6 +271,7 @@
 		0F513AD5C9FC8F7657EABE57 /* RuleBasedLabelReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleBasedLabelReaderTests.swift; sourceTree = "<group>"; };
 		FCFDB1782CDFD977FEFE15A1 /* LabelImagePreparerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelImagePreparerTests.swift; sourceTree = "<group>"; };
 		0EB447DB1DC1AD994FC5D7A5 /* LabelScanServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelScanServiceTests.swift; sourceTree = "<group>"; };
+		4B3347A2FE0BE7D506387C05 /* LabelScanMergerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelScanMergerTests.swift; sourceTree = "<group>"; };
 		D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryStatusCalculatorTests.swift; sourceTree = "<group>"; };
 		D9966BD0CBA93ED53005A36E /* ItemEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorViewModel.swift; sourceTree = "<group>"; };
 		DD5A914A7E32453797D4E005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -415,6 +421,7 @@
 				08DCDD7F7E5FED41DAACE30C /* RecognizedLine.swift */,
 				ED498C67D71D29F75D1275D2 /* LabelScanResult.swift */,
 				CBA6FECE4F1D458B7FC878D7 /* RuleBasedLabelReader.swift */,
+				7D8B9839C5CF31CE733204C6 /* LabelScanMerger.swift */,
 				31AC34F854953ED42E4CFEFD /* ExpiryStatusCalculator.swift */,
 				012E3FF351934CABBC51492F /* CategoryIcon.swift */,
 				7F3CEE7DCD9B709BBBA60DEC /* ProductCatalog.swift */,
@@ -559,6 +566,7 @@
 				3554C8A69EE41FB5D164E08F /* VisionLabelTextRecognizer.swift */,
 				77BF2965A5677C73CA9EAA08 /* LabelScanService.swift */,
 				D39D06657B3658C512DCEE3D /* InMemoryLabelScanService.swift */,
+				F3CFB4FBE87B99DB1CE4BC42 /* FoundationModelLabelReader.swift */,
 				08E3675BF4E345B482BB796B /* ItemPhotoProcessor.swift */,
 				12337AF930C97CB500A5C9FF /* InMemoryProductImageService.swift */,
 				556F47E1F603C2B0313398C3 /* SettingsStore.swift */,
@@ -657,6 +665,7 @@
 				0F513AD5C9FC8F7657EABE57 /* RuleBasedLabelReaderTests.swift */,
 				FCFDB1782CDFD977FEFE15A1 /* LabelImagePreparerTests.swift */,
 				0EB447DB1DC1AD994FC5D7A5 /* LabelScanServiceTests.swift */,
+				4B3347A2FE0BE7D506387C05 /* LabelScanMergerTests.swift */,
 				D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */,
 				06BB48A20A71EF5131EB547A /* ItemRepositoryTests.swift */,
 				AAAFBE87B0C731F279A7FCC3 /* ItemEditorViewModelTests.swift */,
@@ -915,6 +924,7 @@
 				17A805FBF924AB0809193B53 /* RuleBasedLabelReaderTests.swift in Sources */,
 				A572D0D337DEE74D1C9C9844 /* LabelImagePreparerTests.swift in Sources */,
 				1CE41F67A003A23B646D1E6D /* LabelScanServiceTests.swift in Sources */,
+				C2D3E213681BDBAB1145A190 /* LabelScanMergerTests.swift in Sources */,
 				E892D68DC1CAB40A8B726F57 /* ExpiryStatusCalculatorTests.swift in Sources */,
 				4F891F85010A3E72828059BA /* AdaptiveSegmentedControlTests.swift in Sources */,
 				20D7F0498B954996A11E9732 /* ItemPhotoProcessorTests.swift in Sources */,
@@ -985,6 +995,7 @@
 				5828B70C72FC5354311981A9 /* RecognizedLine.swift in Sources */,
 				B4A139A5BF6549437404F326 /* LabelScanResult.swift in Sources */,
 				F813BAF6EEABA1E51A215B03 /* RuleBasedLabelReader.swift in Sources */,
+				6FCF16BCB93DE811FF5D57E5 /* LabelScanMerger.swift in Sources */,
 				E6E97530D844D53B7733D2D5 /* ExpiryStatusCalculator.swift in Sources */,
 				516AE4E98FA891D13A48704C /* CategoryIcon.swift in Sources */,
 				C14F2F79E361E333B644A0F9 /* ProductCatalog.swift in Sources */,
@@ -1002,6 +1013,7 @@
 				870DAEC3646B20686CC839A0 /* VisionLabelTextRecognizer.swift in Sources */,
 				DE639C25745E0008641D24FC /* LabelScanService.swift in Sources */,
 				D6ADC8F714271859355519EB /* InMemoryLabelScanService.swift in Sources */,
+				73E89BDFB59DE2313A58171E /* FoundationModelLabelReader.swift in Sources */,
 				A2C60569554242BD8B042DD0 /* ItemPhotoProcessor.swift in Sources */,
 				34F2D15162C282D9A7A64BE7 /* NotificationsViewController.swift in Sources */,
 				DE3945ED7253310F2F0BD09E /* SettingsCoordinator.swift in Sources */,
