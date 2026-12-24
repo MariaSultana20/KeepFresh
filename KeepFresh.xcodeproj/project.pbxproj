@@ -21,6 +21,9 @@
 		ABB72AF0235CCBC28221DE4C /* UISegmentedControl+DynamicType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */; };
 		3336B2E55803CC77B4127A50 /* CategoryPickerViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F6BABCA71DB496F7531F59E /* CategoryPickerViewModelTests.swift */; };
 		01C56FA6F5E920799E8E158A /* CategoryPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D7311593B7C217F86A15D1 /* CategoryPickerViewController.swift */; };
+		D0ECC9EC0DED8C87BF7ED8B4 /* LabelScanFill.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB7CF8796CE28BB6FCB36877 /* LabelScanFill.swift */; };
+		768D21A4CAD6EFDCE2059F34 /* LabelScanControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9496109053143FF9F6788594 /* LabelScanControl.swift */; };
+		CC0AFE77F8284A75EAA1799A /* ExpiryDateChoiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7709F473C0A6E65428603610 /* ExpiryDateChoiceView.swift */; };
 		3D91FCD5C2074856967B6064 /* ItemPhotoWellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34BDCBCD539144D0961B888F /* ItemPhotoWellView.swift */; };
 		81FC13ACA8EBB8CE74596716 /* CategoryPickerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C281E3D15DC5C54D69C12124 /* CategoryPickerViewModel.swift */; };
 		12337AF630C97C9900A5C9FF /* ProductImageServiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12337AF530C97C9900A5C9FF /* ProductImageServiceProtocol.swift */; };
@@ -77,6 +80,7 @@
 		A572D0D337DEE74D1C9C9844 /* LabelImagePreparerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCFDB1782CDFD977FEFE15A1 /* LabelImagePreparerTests.swift */; };
 		1CE41F67A003A23B646D1E6D /* LabelScanServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EB447DB1DC1AD994FC5D7A5 /* LabelScanServiceTests.swift */; };
 		C2D3E213681BDBAB1145A190 /* LabelScanMergerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B3347A2FE0BE7D506387C05 /* LabelScanMergerTests.swift */; };
+		A7C628EE9BF5341223058F13 /* ItemEditorLabelScanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29AA0321C1A02C743EE0E38D /* ItemEditorLabelScanTests.swift */; };
 		E892D68DC1CAB40A8B726F57 /* ExpiryStatusCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */; };
 		ECC48AAF919A49F6A5BC2B97 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB74F726D6064EFBB9878B48 /* SceneDelegate.swift */; };
 		F1050563E13192877C4DB9BE /* SwiftDataItemRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D3556BB6F903DDACA030E73 /* SwiftDataItemRepository.swift */; };
@@ -215,6 +219,9 @@
 		63BA0DF3F54A17524565CC8A /* UISegmentedControl+DynamicType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UISegmentedControl+DynamicType.swift"; sourceTree = "<group>"; };
 		5F6BABCA71DB496F7531F59E /* CategoryPickerViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPickerViewModelTests.swift; sourceTree = "<group>"; };
 		70D7311593B7C217F86A15D1 /* CategoryPickerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPickerViewController.swift; sourceTree = "<group>"; };
+		DB7CF8796CE28BB6FCB36877 /* LabelScanFill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelScanFill.swift; sourceTree = "<group>"; };
+		9496109053143FF9F6788594 /* LabelScanControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelScanControl.swift; sourceTree = "<group>"; };
+		7709F473C0A6E65428603610 /* ExpiryDateChoiceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryDateChoiceView.swift; sourceTree = "<group>"; };
 		34BDCBCD539144D0961B888F /* ItemPhotoWellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemPhotoWellView.swift; sourceTree = "<group>"; };
 		C281E3D15DC5C54D69C12124 /* CategoryPickerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPickerViewModel.swift; sourceTree = "<group>"; };
 		012E3FF351934CABBC51492F /* CategoryIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryIcon.swift; sourceTree = "<group>"; };
@@ -272,6 +279,7 @@
 		FCFDB1782CDFD977FEFE15A1 /* LabelImagePreparerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelImagePreparerTests.swift; sourceTree = "<group>"; };
 		0EB447DB1DC1AD994FC5D7A5 /* LabelScanServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelScanServiceTests.swift; sourceTree = "<group>"; };
 		4B3347A2FE0BE7D506387C05 /* LabelScanMergerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelScanMergerTests.swift; sourceTree = "<group>"; };
+		29AA0321C1A02C743EE0E38D /* ItemEditorLabelScanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorLabelScanTests.swift; sourceTree = "<group>"; };
 		D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryStatusCalculatorTests.swift; sourceTree = "<group>"; };
 		D9966BD0CBA93ED53005A36E /* ItemEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorViewModel.swift; sourceTree = "<group>"; };
 		DD5A914A7E32453797D4E005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -592,6 +600,9 @@
 			children = (
 				D9966BD0CBA93ED53005A36E /* ItemEditorViewModel.swift */,
 				70D7311593B7C217F86A15D1 /* CategoryPickerViewController.swift */,
+				DB7CF8796CE28BB6FCB36877 /* LabelScanFill.swift */,
+				9496109053143FF9F6788594 /* LabelScanControl.swift */,
+				7709F473C0A6E65428603610 /* ExpiryDateChoiceView.swift */,
 				34BDCBCD539144D0961B888F /* ItemPhotoWellView.swift */,
 				C281E3D15DC5C54D69C12124 /* CategoryPickerViewModel.swift */,
 				0B7B54895654FAF96F809493 /* ItemEditorViewController.swift */,
@@ -666,6 +677,7 @@
 				FCFDB1782CDFD977FEFE15A1 /* LabelImagePreparerTests.swift */,
 				0EB447DB1DC1AD994FC5D7A5 /* LabelScanServiceTests.swift */,
 				4B3347A2FE0BE7D506387C05 /* LabelScanMergerTests.swift */,
+				29AA0321C1A02C743EE0E38D /* ItemEditorLabelScanTests.swift */,
 				D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */,
 				06BB48A20A71EF5131EB547A /* ItemRepositoryTests.swift */,
 				AAAFBE87B0C731F279A7FCC3 /* ItemEditorViewModelTests.swift */,
@@ -925,6 +937,7 @@
 				A572D0D337DEE74D1C9C9844 /* LabelImagePreparerTests.swift in Sources */,
 				1CE41F67A003A23B646D1E6D /* LabelScanServiceTests.swift in Sources */,
 				C2D3E213681BDBAB1145A190 /* LabelScanMergerTests.swift in Sources */,
+				A7C628EE9BF5341223058F13 /* ItemEditorLabelScanTests.swift in Sources */,
 				E892D68DC1CAB40A8B726F57 /* ExpiryStatusCalculatorTests.swift in Sources */,
 				4F891F85010A3E72828059BA /* AdaptiveSegmentedControlTests.swift in Sources */,
 				20D7F0498B954996A11E9732 /* ItemPhotoProcessorTests.swift in Sources */,
@@ -1019,6 +1032,9 @@
 				DE3945ED7253310F2F0BD09E /* SettingsCoordinator.swift in Sources */,
 				C4EC921508B4F45B9EDCCF72 /* ItemEditorViewModel.swift in Sources */,
 				01C56FA6F5E920799E8E158A /* CategoryPickerViewController.swift in Sources */,
+				D0ECC9EC0DED8C87BF7ED8B4 /* LabelScanFill.swift in Sources */,
+				768D21A4CAD6EFDCE2059F34 /* LabelScanControl.swift in Sources */,
+				CC0AFE77F8284A75EAA1799A /* ExpiryDateChoiceView.swift in Sources */,
 				3D91FCD5C2074856967B6064 /* ItemPhotoWellView.swift in Sources */,
 				81FC13ACA8EBB8CE74596716 /* CategoryPickerViewModel.swift in Sources */,
 				489DED0E9B430BCD8DDB2C79 /* ItemEditorViewController.swift in Sources */,

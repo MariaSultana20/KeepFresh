@@ -41,6 +41,10 @@ final class AddItemCoordinator {
     /// Camera/library presenter; kept here because it's the picker's delegate.
     private let photoPicker = ItemPhotoPicker()
     private let settings: AppSettings
+    /// Reads label photos for Scan Label. Made on first use, so opening
+    /// the form doesn't load the text recogniser or the language model.
+    private let makeLabelScanService: () -> LabelScanServiceProtocol
+    private lazy var labelScanService = makeLabelScanService()
 
     init(
         presentingViewController: UIViewController,
@@ -49,9 +53,11 @@ final class AddItemCoordinator {
         existingItem: Item? = nil,
         prefill: ItemPrefill? = nil,
         settings: AppSettings = AppSettings(),
+        labelScanService: @escaping () -> LabelScanServiceProtocol = { LabelScanService() },
         onSaved: ((Item) -> Void)? = nil
     ) {
         self.settings = settings
+        self.makeLabelScanService = labelScanService
         self.presentingViewController = presentingViewController
         self.itemRepository = itemRepository
         self.productImageService = productImageService
@@ -87,9 +93,31 @@ final class AddItemCoordinator {
                 viewModel?.setUserPhoto(data)
             }
         }
+        viewModel.onScanLabel = { [weak self, weak viewModel] source in
+            guard let self, let viewModel else { return }
+            scanLabel(from: source, viewModel: viewModel)
+        }
         self.navigationController = navigationController
         self.editorViewController = editorViewController
         presentingViewController?.present(navigationController, animated: true)
+    }
+
+    /// Scan Label: get a photo of the label, then let the view model fill
+    /// the form from it. The scanned photo is only read, never kept as the
+    /// item's picture.
+    private func scanLabel(from source: LabelScanSource, viewModel: ItemEditorViewModel) {
+        guard let navigationController else { return }
+        let service = labelScanService
+        // Loads the language model while the user frames the photo.
+        service.prewarm()
+        let photoSource: ItemPhotoSource
+        switch source {
+        case .library: photoSource = .library
+        case .camera, .liveCamera: photoSource = .camera
+        }
+        photoPicker.presentForLabelScan(photoSource, from: navigationController) { [weak viewModel] image in
+            viewModel?.readLabel { try await service.scan(image) }
+        }
     }
 
     /// Pushes the searchable category picker inside the modal's own stack
