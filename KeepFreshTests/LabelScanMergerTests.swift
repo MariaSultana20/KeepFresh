@@ -22,6 +22,19 @@ final class LabelScanMergerTests: XCTestCase {
         XCTAssertEqual(merged.expiry, rules.expiry)
     }
 
+    func test_modelName_isMarkedAsModel() {
+        XCTAssertEqual(LabelScanMerger.merge(rules: rules, suggestion: .init(name: "Greek Yogurt", category: nil)).nameSource, .model)
+    }
+
+    func test_catalogMatch_isKeptOverModel() {
+        var catalogRules = rules
+        catalogRules.name = "Milk"
+        catalogRules.nameSource = .catalog
+        catalogRules.category = "Dairy"
+        let merged = LabelScanMerger.merge(rules: catalogRules, suggestion: .init(name: "Oat Drink", category: "Drinks"))
+        XCTAssertEqual(merged, catalogRules)
+    }
+
     func test_emptyOrBlankName_keepsRulesName() {
         XCTAssertEqual(LabelScanMerger.merge(rules: rules, suggestion: .init(name: nil, category: nil)).name, "Farmhouse")
         XCTAssertEqual(LabelScanMerger.merge(rules: rules, suggestion: .init(name: "  ", category: nil)).name, "Farmhouse")

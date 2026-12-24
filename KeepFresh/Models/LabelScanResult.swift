@@ -5,16 +5,38 @@ import Foundation
 /// The form fills what's here and leaves the rest as it is.
 struct LabelScanResult: Equatable {
     var name: String?
+    /// Where `name` came from; nil counts as a guess.
+    var nameSource: NameSource?
     /// One of `CategoryIcon.presetCategories`, or nil.
     var category: String?
     var size: PackageSize?
     var expiry: ExpiryDateReading?
 
-    init(name: String? = nil, category: String? = nil, size: PackageSize? = nil, expiry: ExpiryDateReading? = nil) {
+    init(
+        name: String? = nil, nameSource: NameSource? = nil, category: String? = nil,
+        size: PackageSize? = nil, expiry: ExpiryDateReading? = nil
+    ) {
         self.name = name
+        self.nameSource = nameSource
         self.category = category
         self.size = size
         self.expiry = expiry
+    }
+
+    /// How much a scanned name can be trusted, weakest first. A later scan
+    /// replaces a scanned name only with a stronger one, so turning the
+    /// pack over to read the date can't rename the product.
+    enum NameSource: Int, Comparable {
+        /// The biggest text that looked like a name.
+        case guess
+        /// The on-device language model's reading of the label.
+        case model
+        /// A match in the product catalog.
+        case catalog
+        /// Text the user tapped in the live scanner.
+        case tapped
+
+        static func < (lhs: NameSource, rhs: NameSource) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
     static let empty = LabelScanResult()

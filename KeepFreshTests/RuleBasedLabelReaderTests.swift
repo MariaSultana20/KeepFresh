@@ -33,6 +33,7 @@ final class RuleBasedLabelReaderTests: XCTestCase {
             RecognizedLine("USE BY 02/01/2027", height: 0.02),
         ])
         XCTAssertEqual(result.name, "Milk")
+        XCTAssertEqual(result.nameSource, .catalog)
         XCTAssertEqual(result.category, "Dairy")
         XCTAssertEqual(result.size, PackageSize(quantity: 1, unit: .liter))
         XCTAssertEqual(result.expiry?.date, day(2027, 1, 2))
@@ -56,6 +57,7 @@ final class RuleBasedLabelReaderTests: XCTestCase {
             RecognizedLine("Only the best since 1923", height: 0.03),
         ])
         XCTAssertEqual(result.name, "Smoked Paprika Hummus")
+        XCTAssertEqual(result.nameSource, .guess)
         XCTAssertEqual(result.size, PackageSize(quantity: 500, unit: .gram))
     }
 
@@ -80,6 +82,7 @@ final class RuleBasedLabelReaderTests: XCTestCase {
         ])
         XCTAssertEqual(result.expiry?.date, day(2027, 5, 14))
         XCTAssertNil(result.name)
+        XCTAssertNil(result.nameSource)
     }
 
     func test_catalogOnlyCheckedOnBiggestLines() {

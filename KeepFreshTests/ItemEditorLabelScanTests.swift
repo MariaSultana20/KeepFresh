@@ -158,16 +158,89 @@ final class ItemEditorLabelScanTests: XCTestCase {
 
     // MARK: - Scanning again merges
 
-    func test_secondScan_replacesScannedValues_andAddsNewOnes() {
+    func test_secondScan_strongerName_replaces_andAddsNewOnes() {
         let viewModel = makeViewModel()
-        // The front of the pack: the name only.
-        viewModel.applyScanResult(LabelScanResult(name: "Milk"), today: today, calendar: calendar)
-        // The back: a better name and the date.
-        viewModel.applyScanResult(LabelScanResult(name: "Whole Milk", expiry: reading(date(2027, 1, 14))), today: today, calendar: calendar)
+        // The front of the pack: a guessed name only.
+        viewModel.applyScanResult(LabelScanResult(name: "Milk", nameSource: .guess), today: today, calendar: calendar)
+        // Again, with a catalog match and the date.
+        viewModel.applyScanResult(LabelScanResult(name: "Whole Milk", nameSource: .catalog, expiry: reading(date(2027, 1, 14))), today: today, calendar: calendar)
 
         XCTAssertEqual(form.name, "Whole Milk")
         XCTAssertEqual(form.expiryDate, date(2027, 1, 14))
         XCTAssertEqual(viewModel.scannedFields, [.name, .expiry])
+    }
+
+    func test_backOfPack_guess_keepsTheFrontName() {
+        let viewModel = makeViewModel()
+        viewModel.applyScanResult(LabelScanResult(name: "Greek Yogurt", nameSource: .guess, category: "Dairy"), today: today, calendar: calendar)
+        viewModel.applyScanResult(
+            LabelScanResult(name: "Keep Refrigerated", nameSource: .guess, category: "Frozen", expiry: reading(date(2027, 1, 14))),
+            today: today, calendar: calendar
+        )
+
+        XCTAssertEqual(form.name, "Greek Yogurt")
+        XCTAssertEqual(form.category, "Dairy")
+        XCTAssertEqual(form.expiryDate, date(2027, 1, 14))
+        XCTAssertEqual(viewModel.scanState, .filled([.expiry], passedDate: nil))
+    }
+
+    func test_modelName_beatsGuess_butNotCatalog() {
+        let viewModel = makeViewModel()
+        viewModel.applyScanResult(LabelScanResult(name: "Fage", nameSource: .guess), today: today, calendar: calendar)
+        viewModel.applyScanResult(LabelScanResult(name: "Greek Yogurt", nameSource: .model), today: today, calendar: calendar)
+        XCTAssertEqual(form.name, "Greek Yogurt")
+
+        viewModel.applyScanResult(LabelScanResult(name: "Whole Milk", nameSource: .catalog), today: today, calendar: calendar)
+        viewModel.applyScanResult(LabelScanResult(name: "Yogurt Drink", nameSource: .model), today: today, calendar: calendar)
+        XCTAssertEqual(form.name, "Whole Milk")
+    }
+
+    func test_tappedName_alwaysReplaces() {
+        let viewModel = makeViewModel()
+        viewModel.applyScanResult(LabelScanResult(name: "Whole Milk", nameSource: .catalog), today: today, calendar: calendar)
+        viewModel.applyScanResult(LabelScanResult(name: "Oat Milk", nameSource: .tapped), today: today, calendar: calendar)
+        XCTAssertEqual(form.name, "Oat Milk")
+        viewModel.applyScanResult(LabelScanResult(name: "Soy Milk", nameSource: .tapped), today: today, calendar: calendar)
+        XCTAssertEqual(form.name, "Soy Milk")
+    }
+
+    func test_categoryWithoutName_fillsOnlyAnEmptyCategory() {
+        let viewModel = makeViewModel()
+        viewModel.applyScanResult(LabelScanResult(category: "Frozen"), today: today, calendar: calendar)
+        XCTAssertEqual(form.category, "Frozen")
+        viewModel.applyScanResult(LabelScanResult(category: "Dairy"), today: today, calendar: calendar)
+        XCTAssertEqual(form.category, "Frozen")
+    }
+
+    func test_undo_restoresTheNameSource() {
+        let viewModel = makeViewModel()
+        viewModel.applyScanResult(LabelScanResult(name: "Fage", nameSource: .guess), today: today, calendar: calendar)
+        viewModel.applyScanResult(LabelScanResult(name: "Whole Milk", nameSource: .catalog), today: today, calendar: calendar)
+        viewModel.undoLastScan()
+        XCTAssertEqual(form.name, "Fage")
+        // Back to a guess, so a model name may replace it again.
+        viewModel.applyScanResult(LabelScanResult(name: "Greek Yogurt", nameSource: .model), today: today, calendar: calendar)
+        XCTAssertEqual(form.name, "Greek Yogurt")
+    }
+
+    func test_failedRescan_keepsUndoForTheEarlierFill() {
+        let viewModel = makeViewModel()
+        viewModel.applyScanResult(milk, today: today, calendar: calendar)
+        viewModel.applyScanResult(.empty, today: today, calendar: calendar)
+        XCTAssertEqual(viewModel.scanState, .nothingFound)
+        XCTAssertTrue(viewModel.canUndoScan)
+
+        viewModel.undoLastScan()
+        XCTAssertEqual(form.name, "")
+        XCTAssertEqual(form.expiryDate, today)
+    }
+
+    func test_nothingNewRescan_keepsUndo() {
+        let viewModel = makeViewModel()
+        viewModel.applyScanResult(milk, today: today, calendar: calendar)
+        viewModel.applyScanResult(LabelScanResult(name: "Whole Milk"), today: today, calendar: calendar)
+        XCTAssertEqual(viewModel.scanState, .nothingNew)
+        XCTAssertTrue(viewModel.canUndoScan)
     }
 
     func test_scannedValueEditedByUser_isNotReplacedByTheNextScan() {

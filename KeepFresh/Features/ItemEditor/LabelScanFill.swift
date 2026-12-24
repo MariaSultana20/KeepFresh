@@ -118,21 +118,30 @@ extension ExpiryDateReading {
 /// The fill rules, kept pure so they're tested on their own: a scan only
 /// fills a field the caller says may be filled (empty, a default, or from
 /// an earlier scan), never one the user typed, and never with a past date.
+/// A name from an earlier scan is only replaced by a stronger one (see
+/// `LabelScanResult.NameSource`), and a filled-in category only along with
+/// the name: the back of a pack doesn't get to rename the product.
 enum LabelScanFiller {
 
+    /// - Parameter scannedNameSource: where the form's name came from, when
+    ///   an earlier scan filled it; nil when it's empty or the user's.
     static func fill(
         for result: LabelScanResult,
         current: ItemFormSnapshot,
         fillable: Set<ScanField>,
+        scannedNameSource: LabelScanResult.NameSource? = nil,
         today: Date = Date(),
         calendar: Calendar = .current
     ) -> ScanFill {
         var fill = ScanFill()
 
-        if fillable.contains(.name), let name = result.name, name != current.name {
+        if fillable.contains(.name), let name = result.name, name != current.name,
+           replacesName(scannedNameSource, with: result.nameSource ?? .guess) {
             fill.changes.name = name
         }
-        if fillable.contains(.category), let category = result.category, category != current.category {
+        let categoryIsEmpty = current.category.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if fillable.contains(.category), let category = result.category, category != current.category,
+           fill.changes.name != nil || categoryIsEmpty {
             fill.changes.category = category
         }
         if fillable.contains(.size), let size = result.size {
@@ -158,6 +167,12 @@ enum LabelScanFiller {
             }
         }
         return fill
+    }
+
+    /// A tapped name always replaces; otherwise only a stronger source.
+    static func replacesName(_ held: LabelScanResult.NameSource?, with incoming: LabelScanResult.NameSource) -> Bool {
+        guard let held else { return true }
+        return incoming == .tapped || incoming > held
     }
 }
 

@@ -48,7 +48,7 @@ struct LiveLabelReading {
 
         let reading = read(lines)
         if let lastReading {
-            confirm(\.name, reading, lastReading)
+            if confirm(\.name, reading, lastReading) { found.nameSource = reading.nameSource }
             confirm(\.category, reading, lastReading)
             confirm(\.size, reading, lastReading)
             confirm(\.expiry, reading, lastReading)
@@ -69,6 +69,7 @@ struct LiveLabelReading {
     func result(improvedBy full: LabelScanResult) -> LabelScanResult {
         LabelScanResult(
             name: chosenName ?? full.name ?? found.name,
+            nameSource: chosenName != nil ? .tapped : full.name != nil ? full.nameSource : found.nameSource,
             category: full.category ?? found.category,
             size: found.size,
             expiry: found.expiry
@@ -77,11 +78,13 @@ struct LiveLabelReading {
 
     /// A field changes only when two updates in a row agree on a value; a
     /// field that drops out for a frame keeps what was confirmed.
+    @discardableResult
     private mutating func confirm<Value: Equatable>(
         _ field: WritableKeyPath<LabelScanResult, Value?>,
         _ reading: LabelScanResult, _ previous: LabelScanResult
-    ) {
-        guard let value = reading[keyPath: field], value == previous[keyPath: field] else { return }
+    ) -> Bool {
+        guard let value = reading[keyPath: field], value == previous[keyPath: field] else { return false }
         found[keyPath: field] = value
+        return true
     }
 }

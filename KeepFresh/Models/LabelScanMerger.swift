@@ -12,7 +12,8 @@ struct LabelNameSuggestion: Equatable, Sendable {
 /// - Date and size always come from the rules: they're checkable patterns,
 ///   and a model that guesses a plausible date would be worse than none.
 /// - Name and category come from the model when it gave a usable name,
-///   otherwise from the rules. Its category counts only with a name.
+///   otherwise from the rules. Its category counts only with a name. A
+///   catalog match is kept: it's a known product, the model a reading.
 enum LabelScanMerger {
 
     static let maximumNameLength = 40
@@ -22,8 +23,10 @@ enum LabelScanMerger {
         // A category without a name is the model guessing at a label
         // that didn't say what the product is (the back of a pack, say).
         guard let name = usableName(suggestion.name) else { return rules }
+        if let source = rules.nameSource, source >= .catalog { return rules }
         var merged = rules
         merged.name = name
+        merged.nameSource = .model
         if let category = presetCategory(suggestion.category) {
             merged.category = category
         }

@@ -25,22 +25,22 @@ struct RuleBasedLabelReader {
 
         let expiry = ExpiryDateParser.parse(lines: texts, referenceDate: referenceDate, calendar: calendar, locale: locale)
         let size = PackageSizeParser.parse(lines: byHeight)
-        let (name, category) = nameAndCategory(byHeight: byHeight)
-        return LabelScanResult(name: name, category: category, size: size, expiry: expiry)
+        let (name, source, category) = nameAndCategory(byHeight: byHeight)
+        return LabelScanResult(name: name, nameSource: source, category: category, size: size, expiry: expiry)
     }
 
     // MARK: - Name
 
-    private func nameAndCategory(byHeight lines: [String]) -> (String?, String?) {
+    private func nameAndCategory(byHeight lines: [String]) -> (String?, LabelScanResult.NameSource?, String?) {
         let candidates = lines.filter { !Self.isFinePrint($0) }
         for line in candidates.prefix(Self.catalogLineLimit) {
             if let entry = catalog.match(line) {
-                return (entry.name, CategoryIcon.presetMatching(entry.category))
+                return (entry.name, .catalog, CategoryIcon.presetMatching(entry.category))
             }
         }
         let name = candidates.lazy.compactMap { self.cleanName($0) }.first
         let category = candidates.prefix(Self.catalogLineLimit).lazy.compactMap { Self.categoryWord(in: $0) }.first
-        return (name, category)
+        return (name, name == nil ? nil : .guess, category)
     }
 
     /// The line as a product name, or nil when it can't be one: a date, a
