@@ -136,7 +136,7 @@ enum LabelScanFiller {
         var fill = ScanFill()
 
         if fillable.contains(.name), let name = result.name, name != current.name,
-           replacesName(scannedNameSource, with: result.nameSource ?? .guess) {
+           scannedNameSource.map { (result.nameSource ?? .guess).outranks($0) } ?? true {
             fill.changes.name = name
         }
         let categoryIsEmpty = current.category.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -167,12 +167,6 @@ enum LabelScanFiller {
             }
         }
         return fill
-    }
-
-    /// A tapped name always replaces; otherwise only a stronger source.
-    static func replacesName(_ held: LabelScanResult.NameSource?, with incoming: LabelScanResult.NameSource) -> Bool {
-        guard let held else { return true }
-        return incoming == .tapped || incoming > held
     }
 }
 

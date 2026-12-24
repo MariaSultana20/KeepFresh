@@ -12,7 +12,7 @@ import VisionKit
 /// picker covers the rest.
 final class LabelScannerViewController: UIViewController {
 
-    /// Done: every line seen and what the card showed.
+    /// Done: the lines to name the product from (the front of the pack) and what the card showed.
     var onDone: ((_ lines: [RecognizedLine], _ reading: LiveLabelReading) -> Void)?
     var onCancel: (() -> Void)?
     var onChooseFromLibrary: (() -> Void)?
@@ -160,9 +160,9 @@ final class LabelScannerViewController: UIViewController {
     /// The scanner's text items as label lines. Boxes are turned into
     /// Vision's convention (0…1, origin bottom-left) so the rules reader
     /// can rank lines by height as it does for photos.
-    static func lines(from items: [RecognizedItem], in size: CGSize) -> [(id: String, line: RecognizedLine)] {
+    static func lines(from items: [RecognizedItem], in size: CGSize) -> [RecognizedLine] {
         guard size.width > 0, size.height > 0 else { return [] }
-        return items.flatMap { item -> [(id: String, line: RecognizedLine)] in
+        return items.flatMap { item -> [RecognizedLine] in
             guard case .text(let text) = item else { return [] }
             let corners = [text.bounds.topLeft, text.bounds.topRight, text.bounds.bottomLeft, text.bounds.bottomRight]
             let minX = corners.map(\.x).min() ?? 0, maxX = corners.map(\.x).max() ?? 0
@@ -179,7 +179,7 @@ final class LabelScannerViewController: UIViewController {
                     width: (maxX - minX) / size.width,
                     height: lineHeight / size.height
                 )
-                return (id: "\(item.id)#\(index)", line: RecognizedLine(text: part, box: box))
+                return RecognizedLine(text: part, box: box)
             }
         }
     }
@@ -188,7 +188,9 @@ final class LabelScannerViewController: UIViewController {
 
     @objc private func doneTapped() {
         stopScanning()
-        onDone?(reading.lines, reading)
+        // The front of the pack names the product, not whatever is in view
+        // at the end.
+        onDone?(reading.nameLines.isEmpty ? reading.lines : reading.nameLines, reading)
     }
 
     @objc private func cancelTapped() {

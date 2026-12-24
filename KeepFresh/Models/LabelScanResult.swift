@@ -37,6 +37,12 @@ struct LabelScanResult: Equatable {
         case tapped
 
         static func < (lhs: NameSource, rhs: NameSource) -> Bool { lhs.rawValue < rhs.rawValue }
+
+        /// Whether a name from this source should replace one from `held`:
+        /// a tap always does, anything else only when it's stronger.
+        func outranks(_ held: NameSource) -> Bool {
+            self == .tapped || self > held
+        }
     }
 
     static let empty = LabelScanResult()
