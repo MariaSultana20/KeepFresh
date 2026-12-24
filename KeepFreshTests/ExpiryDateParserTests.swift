@@ -1,0 +1,221 @@
+import XCTest
+@testable import KeepFresh
+
+/// `ExpiryDateParser` against the ways dates are printed on real packs.
+/// "Today" is 24 Dec 2026 throughout; UK locale (day first) unless a test
+/// says otherwise.
+final class ExpiryDateParserTests: XCTestCase {
+
+    private let utc = TimeZone(identifier: "UTC")!
+    private lazy var calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = utc
+        return calendar
+    }()
+    private let uk = Locale(identifier: "en_GB")
+    private let us = Locale(identifier: "en_US")
+
+    private func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day))!
+    }
+
+    private lazy var today = day(2026, 12, 24)
+
+    private func parse(_ lines: [String], locale: Locale? = nil) -> ExpiryDateReading? {
+        ExpiryDateParser.parse(lines: lines, referenceDate: today, calendar: calendar, locale: locale ?? uk)
+    }
+
+    private func assertDate(
+        _ lines: [String], _ expected: Date, alternative: Date? = nil, locale: Locale? = nil,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let reading = parse(lines, locale: locale)
+        XCTAssertEqual(reading?.date, expected, "date", file: file, line: line)
+        XCTAssertEqual(reading?.alternative, alternative, "alternative", file: file, line: line)
+    }
+
+    // MARK: - Formats
+
+    func test_slashes_dayFirst() {
+        assertDate(["BEST BEFORE 25/03/2027"], day(2027, 3, 25))
+    }
+
+    func test_dots_twoDigitYear() {
+        assertDate(["EXP 25.03.27"], day(2027, 3, 25))
+    }
+
+    func test_dashes() {
+        assertDate(["USE BY 25-03-2027"], day(2027, 3, 25))
+    }
+
+    func test_iso() {
+        assertDate(["2027-03-05"], day(2027, 3, 5))
+    }
+
+    func test_dayMonthNameYear() {
+        assertDate(["Best before 12 MAR 2027"], day(2027, 3, 12))
+    }
+
+    func test_fullMonthName() {
+        assertDate(["Use by 3 September 2027"], day(2027, 9, 3))
+    }
+
+    func test_compactDayMonthName() {
+        assertDate(["BBE 12MAR27"], day(2027, 3, 12))
+    }
+
+    func test_dayMonthNameWithDashes() {
+        assertDate(["EXP 12-MAR-2027"], day(2027, 3, 12))
+    }
+
+    func test_monthNameDayYear() {
+        assertDate(["BEST BY MAR 12 2027"], day(2027, 3, 12), locale: us)
+    }
+
+    func test_monthNameDayCommaYear() {
+        assertDate(["Best By Mar 12, 2027"], day(2027, 3, 12), locale: us)
+    }
+
+    func test_monthYear_lastDayOfMonth() {
+        assertDate(["BB 02/2027"], day(2027, 2, 28))
+    }
+
+    func test_monthNameYear_lastDayOfMonth() {
+        assertDate(["Best before end: APR 2027"], day(2027, 4, 30))
+    }
+
+    func test_shortMonthYear_needsKeyword() {
+        assertDate(["EXP 06/27"], day(2027, 6, 30))
+        XCTAssertNil(parse(["06/27"]))
+    }
+
+    func test_compactDigits_needKeyword() {
+        assertDate(["EXP 120327"], day(2027, 3, 12), alternative: day(2027, 12, 3))
+        XCTAssertNil(parse(["120327"]))
+    }
+
+    func test_spaceSeparated_needsKeyword() {
+        assertDate(["EXP 12 03 2027"], day(2027, 3, 12), alternative: day(2027, 12, 3))
+        XCTAssertNil(parse(["12 03 2027"]))
+    }
+
+    func test_noSpaceAfterKeyword() {
+        assertDate(["EXP12/03/2027"], day(2027, 3, 12), alternative: day(2027, 12, 3))
+    }
+
+    func test_localeMonthName() {
+        assertDate(["MHD 12 MÄRZ 2027"], day(2027, 3, 12), locale: Locale(identifier: "de_DE"))
+    }
+
+    // MARK: - Day/month order
+
+    func test_ambiguous_ukReadsDayFirst_withAlternative() {
+        assertDate(["EXP 03/01/2027"], day(2027, 1, 3), alternative: day(2027, 3, 1))
+    }
+
+    func test_ambiguous_usReadsMonthFirst_withAlternative() {
+        assertDate(["EXP 03/01/2027"], day(2027, 3, 1), alternative: day(2027, 1, 3), locale: us)
+    }
+
+    func test_dayOver12_settlesOrder_inUS() {
+        assertDate(["EXP 25/03/2027"], day(2027, 3, 25), locale: us)
+    }
+
+    func test_secondOver12_settlesOrder_inUK() {
+        assertDate(["EXP 03/25/2027"], day(2027, 3, 25))
+    }
+
+    func test_sameDayAndMonth_hasNoAlternative() {
+        assertDate(["EXP 05/05/2027"], day(2027, 5, 5))
+    }
+
+    func test_impossibleDate_ignored() {
+        XCTAssertNil(parse(["EXP 31/02/2027"]))
+    }
+
+    // MARK: - Keywords
+
+    func test_keywordOnLineAbove() {
+        assertDate(["BEST BEFORE", "14/05/2027"], day(2027, 5, 14))
+    }
+
+    func test_productionDateIgnored() {
+        assertDate(["MFG 01/06/2026 EXP 01/06/2028"], day(2028, 6, 1), alternative: day(2028, 1, 6))
+    }
+
+    func test_productionOnlyLine_givesNothing() {
+        XCTAssertNil(parse(["PACKED ON 20/12/2026"]))
+    }
+
+    func test_lotLineIgnored() {
+        assertDate(["LOT 20/11/2026", "18.01.2027"], day(2027, 1, 18))
+    }
+
+    func test_useByBeatsSellBy() {
+        assertDate(["DISPLAY UNTIL 28/12/2026", "USE BY 30/12/2026"], day(2026, 12, 30))
+    }
+
+    func test_sellByUsedWhenOnlyDate() {
+        assertDate(["SELL BY 28/12/2026"], day(2026, 12, 28))
+    }
+
+    func test_keywordedDateBeatsLaterUnlabelledDate() {
+        assertDate(["EXP 15/01/2027", "Since 1923 · 31/12/2030"], day(2027, 1, 15))
+    }
+
+    func test_withoutKeyword_latestBelievableDateWins() {
+        assertDate(["14/01/2027", "15/01/2026"], day(2027, 1, 14))
+    }
+
+    func test_keywordInsideWordDoesNotCount() {
+        // "PRODUCT" isn't PROD, so the date still counts.
+        assertDate(["PRODUCT OF ITALY 14/02/2027"], day(2027, 2, 14))
+    }
+
+    // MARK: - Believable range and past dates
+
+    func test_pastDate_flagged() {
+        let reading = parse(["USE BY 20/12/2026"])
+        XCTAssertEqual(reading?.date, day(2026, 12, 20))
+        XCTAssertEqual(reading?.isPast, true)
+    }
+
+    func test_today_notPast() {
+        XCTAssertEqual(parse(["USE BY 24/12/2026"])?.isPast, false)
+    }
+
+    func test_moreThanAYearAgo_ignored() {
+        XCTAssertNil(parse(["EXP 01/11/2025"]))
+    }
+
+    func test_farFuture_ignored() {
+        XCTAssertNil(parse(["EXP 01/01/2040"]))
+    }
+
+    func test_priceIsNotADate() {
+        XCTAssertNil(parse(["£1.25", "1.5 L"]))
+    }
+
+    func test_noDate_givesNil() {
+        XCTAssertNil(parse(["Semi Skimmed Milk", "2 PINTS"]))
+    }
+
+    // MARK: - OCR slips
+
+    func test_letterOAndLInsideNumbers() {
+        assertDate(["EXP O3/l2/2O27"], day(2027, 12, 3), alternative: day(2027, 3, 12))
+    }
+
+    func test_slipFixLeavesWordsAlone() {
+        XCTAssertEqual(ExpiryDateParser.fixDigitSlips(in: "BOLD Olive Oil"), "BOLD Olive Oil")
+        XCTAssertEqual(ExpiryDateParser.fixDigitSlips(in: "2O27"), "2027")
+    }
+
+    // MARK: - Locale order
+
+    func test_isMonthFirst() {
+        XCTAssertTrue(ExpiryDateParser.isMonthFirst(us))
+        XCTAssertFalse(ExpiryDateParser.isMonthFirst(uk))
+        XCTAssertFalse(ExpiryDateParser.isMonthFirst(Locale(identifier: "de_DE")))
+    }
+}

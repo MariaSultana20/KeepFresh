@@ -59,7 +59,9 @@
 		D723AEB1B89EE1080AE72A67 /* KeyboardAvoidingScrollHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D8832FCEB06CE5E30884605 /* KeyboardAvoidingScrollHelper.swift */; };
 		DC1C2D6DB33C4D339A111655 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C6F1004F2244447A022867C /* AppDelegate.swift */; };
 		DE3945ED7253310F2F0BD09E /* SettingsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD19CCBE3D7213DCF9B8890 /* SettingsCoordinator.swift */; };
+		218EEFBD4200F3D5FC42863C /* ExpiryDateParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BFBE414E4D19BAC4B7AC932 /* ExpiryDateParser.swift */; };
 		E6E97530D844D53B7733D2D5 /* ExpiryStatusCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31AC34F854953ED42E4CFEFD /* ExpiryStatusCalculator.swift */; };
+		7ACBDCA80698FE1EFF85E445 /* ExpiryDateParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15FE2B5978A0B86021FF3EF /* ExpiryDateParserTests.swift */; };
 		E892D68DC1CAB40A8B726F57 /* ExpiryStatusCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */; };
 		ECC48AAF919A49F6A5BC2B97 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB74F726D6064EFBB9878B48 /* SceneDelegate.swift */; };
 		F1050563E13192877C4DB9BE /* SwiftDataItemRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D3556BB6F903DDACA030E73 /* SwiftDataItemRepository.swift */; };
@@ -218,6 +220,7 @@
 		123DFF5930A709B700F2793E /* STATUS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = STATUS.md; sourceTree = "<group>"; };
 		123DFF5B30A709B700F2793E /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		13102C6D22CB4B298989386C /* HomeCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCoordinator.swift; sourceTree = "<group>"; };
+		8BFBE414E4D19BAC4B7AC932 /* ExpiryDateParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryDateParser.swift; sourceTree = "<group>"; };
 		31AC34F854953ED42E4CFEFD /* ExpiryStatusCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryStatusCalculator.swift; sourceTree = "<group>"; };
 		6489E53875A6D8AACB55D653 /* ItemRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemRowView.swift; sourceTree = "<group>"; };
 		6A27CAA9BC88A07F68247961 /* ItemDetailsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemDetailsViewController.swift; sourceTree = "<group>"; };
@@ -238,6 +241,7 @@
 		B16A520F15E5DBE2328BFCCC /* InMemoryItemRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryItemRepository.swift; sourceTree = "<group>"; };
 		BB74F726D6064EFBB9878B48 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		CF0F73691E7D98BA0494B294 /* Item.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Item.swift; sourceTree = "<group>"; };
+		D15FE2B5978A0B86021FF3EF /* ExpiryDateParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryDateParserTests.swift; sourceTree = "<group>"; };
 		D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpiryStatusCalculatorTests.swift; sourceTree = "<group>"; };
 		D9966BD0CBA93ED53005A36E /* ItemEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorViewModel.swift; sourceTree = "<group>"; };
 		DD5A914A7E32453797D4E005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -382,6 +386,7 @@
 				C4AF7536B727F31DB05C7B19 /* ItemRowText.swift */,
 				CF0F73691E7D98BA0494B294 /* Item.swift */,
 				DFDCBEE4705029B9BC4D2364 /* ExpiryStatus.swift */,
+				8BFBE414E4D19BAC4B7AC932 /* ExpiryDateParser.swift */,
 				31AC34F854953ED42E4CFEFD /* ExpiryStatusCalculator.swift */,
 				012E3FF351934CABBC51492F /* CategoryIcon.swift */,
 				7F3CEE7DCD9B709BBBA60DEC /* ProductCatalog.swift */,
@@ -615,6 +620,7 @@
 				1F2F34C1CFEB4188ADA1027A /* ItemPhotoProcessorTests.swift */,
 				973D2B222B054CEC9B58180A /* ItemPhotoUpdaterTests.swift */,
 				811571F99695DD56C317A6D8 /* KeepFreshTests.swift */,
+				D15FE2B5978A0B86021FF3EF /* ExpiryDateParserTests.swift */,
 				D7814BEF6A5642090B325B57 /* ExpiryStatusCalculatorTests.swift */,
 				06BB48A20A71EF5131EB547A /* ItemRepositoryTests.swift */,
 				AAAFBE87B0C731F279A7FCC3 /* ItemEditorViewModelTests.swift */,
@@ -868,6 +874,7 @@
 				126AF1E642C11AE51F385866 /* KeepFreshTests.swift in Sources */,
 				0D28BD4C817A279B4753A17F /* CategoryIconTests.swift in Sources */,
 				F6D4F5381D7D9FCC517F501B /* ProductCatalogTests.swift in Sources */,
+				7ACBDCA80698FE1EFF85E445 /* ExpiryDateParserTests.swift in Sources */,
 				E892D68DC1CAB40A8B726F57 /* ExpiryStatusCalculatorTests.swift in Sources */,
 				4F891F85010A3E72828059BA /* AdaptiveSegmentedControlTests.swift in Sources */,
 				20D7F0498B954996A11E9732 /* ItemPhotoProcessorTests.swift in Sources */,
@@ -933,6 +940,7 @@
 				FCEC865D698F4854AEF5B9BD /* EmptyStateView.swift in Sources */,
 				1671E9A3105CBD31ED668BD7 /* Item.swift in Sources */,
 				7DAF573064F94A36F735F341 /* ExpiryStatus.swift in Sources */,
+				218EEFBD4200F3D5FC42863C /* ExpiryDateParser.swift in Sources */,
 				E6E97530D844D53B7733D2D5 /* ExpiryStatusCalculator.swift in Sources */,
 				516AE4E98FA891D13A48704C /* CategoryIcon.swift in Sources */,
 				C14F2F79E361E333B644A0F9 /* ProductCatalog.swift in Sources */,
