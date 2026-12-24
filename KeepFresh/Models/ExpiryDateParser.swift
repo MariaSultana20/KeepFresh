@@ -51,7 +51,7 @@ enum ExpiryDateParser {
         var candidates: [Candidate] = []
         var carried: Keyword?
         for (lineIndex, rawLine) in lines.enumerated() {
-            let line = fixDigitSlips(in: rawLine).uppercased()
+            let line = fixDigitSlips(in: fixSlashSlips(in: rawLine)).uppercased()
             let keywords = findKeywords(in: line)
             let dates = findDates(in: line, context: context)
             for found in dates {
@@ -302,6 +302,24 @@ enum ExpiryDateParser {
     }
 
     // MARK: - OCR slips
+
+    private static let slashSlip = try! NSRegularExpression(
+        pattern: #"(?<!\d)(\d{1,4})[/|](\d{1,2})[/|](\d{1,4})(?!\d)"#)
+
+    /// Text recognition sometimes reads one slash of a date as "|"
+    /// ("03/02|2027"). Where the other separator is a slash, the "|" is
+    /// one too; run before `fixDigitSlips`, which would make it a 1.
+    static func fixSlashSlips(in text: String) -> String {
+        var result = text
+        let matches = slashSlip.matches(in: text, range: NSRange(text.startIndex..., in: text))
+        for match in matches.reversed() {
+            guard let range = Range(match.range, in: result) else { continue }
+            let date = result[range]
+            guard date.contains("/"), date.contains("|") else { continue }
+            result.replaceSubrange(range, with: date.replacingOccurrences(of: "|", with: "/"))
+        }
+        return result
+    }
 
     private static let slipZero = try! NSRegularExpression(pattern: #"(?<=\d)[Oo]|[Oo](?=\d)"#)
     private static let slipOne = try! NSRegularExpression(pattern: #"(?<=\d)[lI|]|[lI|](?=\d)"#)

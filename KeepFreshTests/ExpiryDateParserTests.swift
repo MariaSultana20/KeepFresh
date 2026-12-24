@@ -206,6 +206,17 @@ final class ExpiryDateParserTests: XCTestCase {
         assertDate(["EXP O3/l2/2O27"], day(2027, 12, 3), alternative: day(2027, 3, 12))
     }
 
+    func test_slashReadAsBar() {
+        assertDate(["BEST BEFORE 03/02|2027"], day(2027, 2, 3), alternative: day(2027, 3, 2))
+        assertDate(["EXP 2027|02/03"], day(2027, 2, 3))
+    }
+
+    func test_barIsASlashOnlyBesideAnotherSlash() {
+        XCTAssertEqual(ExpiryDateParser.fixSlashSlips(in: "03/02|2027"), "03/02/2027")
+        XCTAssertEqual(ExpiryDateParser.fixSlashSlips(in: "03.02|2027"), "03.02|2027")
+        XCTAssertEqual(ExpiryDateParser.fixSlashSlips(in: "LOT 12|34|56"), "LOT 12|34|56")
+    }
+
     func test_slipFixLeavesWordsAlone() {
         XCTAssertEqual(ExpiryDateParser.fixDigitSlips(in: "BOLD Olive Oil"), "BOLD Olive Oil")
         XCTAssertEqual(ExpiryDateParser.fixDigitSlips(in: "2O27"), "2027")
