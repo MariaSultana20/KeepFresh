@@ -34,7 +34,9 @@ struct ExpiryDateReading: Equatable {
 /// - A date right after an expiry keyword (EXP, BEST BEFORE, USE BY, BB…,
 ///   on the same line or alone on the line before) wins. USE BY / BEST
 ///   BEFORE beat SELL BY / DISPLAY UNTIL, which is only the shop's date.
-/// - Dates after PROD / MFG / PACKED / LOT are never the expiry date.
+/// - Dates after PROD / PRD / MFG / PACKED / LOT are never the expiry date.
+/// - A date run into a longer code of digits and dashes
+///   ("01-020-2021-9-02-16303") is part of a lot code, not a date.
 /// - With no keyword: one date is used; past ones are dropped while a
 ///   future one exists (they're usually the packing date). Two clear dates
 ///   are both offered, the lower one on the pack selected (on one line, the
@@ -151,12 +153,12 @@ enum ExpiryDateParser {
         (.expiry, #"USE\s*(BY|BEFORE)"#),
         (.expiry, #"ENJOY\s*BY"#),
         (.expiry, #"EXPIR(Y|ES|ATION)(\s*DATE)?"#),
-        (.expiry, #"EXP"#),
+        (.expiry, #"EX[PD]"#),
         (.expiry, #"BBE"#),
         (.expiry, #"B\.?B\.?"#),
         (.sellBy, #"SELL\s*BY"#),
         (.sellBy, #"DISPLAY\s*UNTIL"#),
-        (.production, #"PROD(UCED|UCTION)?"#),
+        (.production, #"PROD(UCED|UCTION)?|PRD"#),
         (.production, #"MANUFACTURED|MANUFACTURE|MFG|MFD"#),
         (.production, #"PACK(ED|AGED)(\s*ON)?|PKD"#),
         (.production, #"LOT"#),
@@ -235,16 +237,26 @@ enum ExpiryDateParser {
 
     private static let monthNames = #"\p{Lu}{3,9}"#
     // (?<!\d) / (?!\d) rather than \b: "EXP12/03/2027" has no word break.
+    // Not next to "-5" or "5-" either: then it's inside a longer code.
+    private static let notInCodeBefore = #"(?<!\d)(?<!\d[-/.,])"#
+    private static let notInCodeAfter = #"(?!\d)(?![-/.]\d)"#
+    /// Year first. Labels space the parts loosely ("2021. 11.03",
+    /// "2022.04. 07까지", "2021,12.27", "BBE 2022 02 07").
     private static let isoRegex = try! NSRegularExpression(
-        pattern: #"(?<!\d)(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)"#)
+        pattern: notInCodeBefore + #"(\d{4})([-/.,]\s?|\s)(\d{1,2})([-/.]\s?|\s)(\d{1,2})"# + notInCodeAfter)
     private static let numericRegex = try! NSRegularExpression(
-        pattern: #"(?<![\d.,])(\d{1,2})([-/. ])(\d{1,2})\2(\d{4}|\d{2})(?![\d])"#)
+        pattern: #"(?<![\d.,])(?<!\d[-/])(\d{1,2})([-/. ])(\d{1,2})\2(\d{4}|\d{2})"# + notInCodeAfter)
+    /// Day and month, then a four-digit year after a different separator
+    /// ("01/12 2021", "05. 08. 2022").
+    private static let mixedNumericRegex = try! NSRegularExpression(
+        pattern: #"(?<![\d.,])(?<!\d[-/])(\d{1,2})[-/.]\s?(\d{1,2})(?:[-/.]\s?|\s)(\d{4})"# + notInCodeAfter)
     private static let compactRegex = try! NSRegularExpression(
         pattern: #"(?<!\d)(\d{2})(\d{2})(\d{2}|\d{4})(?!\d)"#)
     private static let dayMonthNameRegex = try! NSRegularExpression(
         pattern: #"(?<!\d)(\d{1,2})\s?[-/.]?\s?("# + monthNames + #")\.?\s?[-/.,]?\s?(\d{4}|\d{2})(?!\d)"#)
+    /// "MAY 24, 2027", "APR/29/27", "MAY 24 27".
     private static let monthNameDayRegex = try! NSRegularExpression(
-        pattern: #"(?<!\p{Lu})("# + monthNames + #")\.?\s?(\d{1,2})(?:ST|ND|RD|TH)?,?\s(\d{4})(?!\d)"#)
+        pattern: #"(?<!\p{Lu})("# + monthNames + #")\.?[\s/-]?(\d{1,2})(?:ST|ND|RD|TH)?(?:,?\s|[/-])(\d{4}|\d{2})(?!\d)"#)
     private static let monthNameYearRegex = try! NSRegularExpression(
         pattern: #"(?<![\p{Lu}\d])("# + monthNames + #")\.?\s?[-/.]?\s?(\d{4})(?!\d)"#)
     private static let monthYearRegex = try! NSRegularExpression(
@@ -271,9 +283,14 @@ enum ExpiryDateParser {
         }
 
         each(isoRegex) { g in
-            guard let year = Int(g[0]), let month = Int(g[1]), let day = Int(g[2]),
+            guard let year = Int(g[0]), let month = Int(g[2]), let day = Int(g[4]),
                   let date = context.day(year, month, day) else { return nil }
-            return ([date], false)
+            // "2027 06 30" stands on its own; "2027 6 3" could be a code.
+            let spaced = g[1] == " " || g[3] == " "
+            return ([date], spaced && (g[2].count < 2 || g[4].count < 2))
+        }
+        each(mixedNumericRegex) { g in
+            (readings(g[0], g[1], g[2], context: context), false)
         }
         each(dayMonthNameRegex) { g in
             guard let month = context.months[g[1]], let day = Int(g[0]),
@@ -281,9 +298,10 @@ enum ExpiryDateParser {
             return ([date], false)
         }
         each(monthNameDayRegex) { g in
-            guard let month = context.months[g[0]], let day = Int(g[1]), let year = Int(g[2]),
-                  let date = context.day(year, month, day) else { return nil }
-            return ([date], false)
+            guard let month = context.months[g[0]], let day = Int(g[1]),
+                  let date = context.day(fullYear(g[2]), month, day) else { return nil }
+            // "MAY 24 27" with no keyword could be anything.
+            return ([date], g[2].count == 2)
         }
         each(numericRegex) { g in
             // A space-separated date needs a keyword: "6 12 24" is as likely

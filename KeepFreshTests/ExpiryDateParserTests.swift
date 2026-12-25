@@ -201,6 +201,59 @@ final class ExpiryDateParserTests: XCTestCase {
         assertDate(["EXP 15/01/2027", "Since 1923 · 31/12/2030"], day(2027, 1, 15))
     }
 
+    func test_exdIsExpiry_prdIsProduction() {
+        // Seen on a French biscuit pack: production date first.
+        assertDate(["PRD : 10.12.2026", "EXD : 16.10.2027"], day(2027, 10, 16))
+    }
+
+    func test_prdOnlyLine_givesNothing() {
+        XCTAssertNil(parse(["PRD 10.12.2026"]))
+    }
+
+    func test_dateInsideLongerCode_ignored() {
+        XCTAssertNil(parse(["01-020-2027-9-02-16303-01-10"]))
+        XCTAssertNil(parse(["L 12-25/03/2027-8"]))
+    }
+
+    // MARK: - Loosely printed dates
+
+    func test_yearFirst_spaceAfterDot() {
+        assertDate(["EXP : 2027. 11.03"], day(2027, 11, 3))
+    }
+
+    func test_yearFirst_withKoreanUntil() {
+        // "까지" = "until", run into the date with a stray space.
+        assertDate(["2027.04. 07까지"], day(2027, 4, 7))
+    }
+
+    func test_yearFirst_commaForDot() {
+        assertDate(["2027,12.27（3）"], day(2027, 12, 27))
+    }
+
+    func test_yearFirst_spaces() {
+        assertDate(["BBE 2027 02 07"], day(2027, 2, 7))
+        assertDate(["2027 06 30"], day(2027, 6, 30))
+    }
+
+    func test_yearFirst_spacedSingleDigits_needKeyword() {
+        XCTAssertNil(parse(["2027 6 3"]))
+        assertDate(["EXP 2027 6 3"], day(2027, 6, 3))
+    }
+
+    func test_mixedSeparators_fourDigitYear() {
+        assertDate(["01/12 2027"], day(2027, 12, 1), alternative: day(2027, 1, 12))
+        assertDate(["EXP 25. 03. 2027"], day(2027, 3, 25))
+    }
+
+    func test_monthNameDay_twoDigitYear_afterKeyword() {
+        assertDate(["BEST BY APR/29/27 10:00FL60"], day(2027, 4, 29), locale: us)
+        assertDate(["USE BY MAY 24 27 N C"], day(2027, 5, 24), locale: us)
+    }
+
+    func test_monthNameDay_twoDigitYear_needsKeyword() {
+        XCTAssertNil(parse(["MAY 24 27"], locale: us))
+    }
+
     // MARK: - Dates without a keyword
 
     func test_withoutKeyword_pastDateDroppedForFutureOne() {
