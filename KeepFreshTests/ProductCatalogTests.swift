@@ -37,6 +37,13 @@ final class ProductCatalogTests: XCTestCase {
         XCTAssertEqual(catalog.match("vanilla ice cream")?.id, "ice-cream")
     }
 
+    func testDetailedMatch_listsTheOtherWords() {
+        XCTAssertEqual(catalog.detailedMatch("Organic Whole Milk 1L")?.otherWords, ["organic"])
+        XCTAssertEqual(catalog.detailedMatch("Whole Milk")?.otherWords, [])
+        XCTAssertEqual(catalog.detailedMatch("Strawberry jam")?.otherWords, ["strawberry"])
+        XCTAssertNil(catalog.detailedMatch("Bread"))
+    }
+
     func testNoMatchReturnsNil() {
         XCTAssertNil(catalog.match("Garden hose"))
         XCTAssertNil(catalog.match("500g"))

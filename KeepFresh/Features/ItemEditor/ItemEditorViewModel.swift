@@ -116,6 +116,42 @@ final class ItemEditorViewModel {
     /// coordinator hands the result back through `setUserPhoto(_:)`.
     var onChoosePhoto: ((ItemPhotoSource) -> Void)?
 
+    // Label scan (Add mode only; see `scanLabel(from:)`).
+
+    /// Set by the coordinator to start a scan. It reads the label and hands
+    /// the reading back through `readLabel(_:)`.
+    var onScanLabel: ((LabelScanSource) -> Void)?
+    /// Set by the coordinator before the form loads: true where the live
+    /// camera scanner works, so Scan Label opens it straight away instead of
+    /// offering Take Photo / Choose from Library.
+    var offersLiveLabelScanner = false
+    /// Set by the editor: the form's current values, which the fill rules
+    /// compare against.
+    var currentFormValues: (() -> ItemFormSnapshot?)?
+    /// Set by the editor: put these values into the form.
+    var onFormChanges: ((ItemFormChanges, FormChangeReason) -> Void)?
+
+    @Published private(set) var scanState: LabelScanState = .idle
+    /// The two dates to pick from when the label's day/month order is
+    /// unclear; nil hides the chips.
+    @Published private(set) var expiryChoice: ExpiryDateChoice?
+    /// Fields whose value came from a scan and hasn't been edited since.
+    /// A later scan may replace them; anything the user typed it may not.
+    @Published private(set) var scannedFields: Set<ScanField> = []
+    /// Fields the user has set themselves (typed, picked or stepped).
+    private var userSetFields: Set<ScanField>
+    /// What Undo puts back: the form's values from before the last scan
+    /// for the fields it filled, and the scan marks from before it.
+    private var undoRecord: (
+        changes: ItemFormChanges, scannedFields: Set<ScanField>,
+        expiryChoice: ExpiryDateChoice?, nameSource: LabelScanResult.NameSource?
+    )?
+    /// Where the scanned name in the form came from, so a later scan only
+    /// replaces it with a better one. Meaningful while `scannedFields`
+    /// holds `.name`.
+    private var scannedNameSource: LabelScanResult.NameSource?
+    private var scanTask: Task<Void, Never>?
+
     /// Remove Photo is only offered for the user's own photo; the automatic
     /// picture comes back on its own and can't be removed.
     var canRemovePhoto: Bool { userPhotoData != nil }
@@ -168,6 +204,8 @@ final class ItemEditorViewModel {
         } else {
             self.userPhotoData = self.prefill?.userPhoto
         }
+        // A prefilled amount (Buy Again, the shopping list) is the user's own: a scan keeps it.
+        self.userSetFields = self.prefill == nil ? [] : [.size]
     }
 
     // MARK: Already opened
@@ -236,6 +274,121 @@ final class ItemEditorViewModel {
     /// Saved with the rest of the form; Cancel keeps the original.
     func removeUserPhoto() {
         userPhotoData = nil
+    }
+
+    // MARK: Label scan
+
+    /// Scan Label is for new items: an edited item already has its values.
+    var showsLabelScan: Bool { !isEditing }
+
+    /// Undo stays after a later scan that found nothing new: it still
+    /// takes back the last fill.
+    var canUndoScan: Bool {
+        scanState != .reading && scanState != .idle && undoRecord != nil
+    }
+
+    /// The footer under Scan Label, or nil while there's nothing to say.
+    func scanMessage(calendar: Calendar = .current, locale: Locale = .current) -> String? {
+        scanState.message(calendar: calendar, locale: locale)
+    }
+
+    func scanLabel(from source: LabelScanSource) {
+        onScanLabel?(source)
+    }
+
+    /// Runs `read` (the coordinator's call into the scan service) and fills
+    /// the form from its reading. Starting another scan cancels this one; a
+    /// photo that can't be read at all counts as nothing found.
+    func readLabel(_ read: @escaping @MainActor () async throws -> LabelScanResult) {
+        scanTask?.cancel()
+        scanState = .reading
+        scanTask = Task { [weak self] in
+            let result: LabelScanResult
+            do {
+                result = try await read()
+            } catch {
+                result = .empty
+            }
+            guard !Task.isCancelled, let self else { return }
+            applyScanResult(result)
+        }
+    }
+
+    /// Stops a scan in progress, e.g. when the form closes.
+    func cancelLabelScan() {
+        scanTask?.cancel()
+        scanTask = nil
+        if scanState == .reading { scanState = .idle }
+    }
+
+    /// Which fields this reading would fill, by the fill rules: empty or
+    /// default fields and ones an earlier scan filled; never what the user
+    /// typed.
+    func fillChanges(for result: LabelScanResult, current: ItemFormSnapshot, today: Date = Date(), calendar: Calendar = .current) -> ScanFill {
+        var fillable = scannedFields
+        if current.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { fillable.insert(.name) }
+        if current.category.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { fillable.insert(.category) }
+        if !userSetFields.contains(.size) { fillable.insert(.size) }
+        if !userSetFields.contains(.expiry) { fillable.insert(.expiry) }
+        return LabelScanFiller.fill(
+            for: result, current: current, fillable: fillable,
+            scannedNameSource: scannedFields.contains(.name) ? scannedNameSource ?? .guess : nil,
+            today: today, calendar: calendar
+        )
+    }
+
+    /// Fills the form from a reading and sets the footer. Public for tests;
+    /// the app goes through `readLabel(_:)`.
+    func applyScanResult(_ result: LabelScanResult, today: Date = Date(), calendar: Calendar = .current) {
+        guard let current = currentFormValues?() else { return }
+        // A scan that changes nothing keeps Undo for the one before it.
+        guard !result.isEmpty else {
+            scanState = .nothingFound
+            return
+        }
+        let fill = fillChanges(for: result, current: current, today: today, calendar: calendar)
+        let filled = fill.changes.fields
+        guard !filled.isEmpty else {
+            scanState = fill.passedDate.map { .datePassed($0) } ?? .nothingNew
+            return
+        }
+        undoRecord = (ItemFormChanges(restoring: filled, from: current), scannedFields, expiryChoice, scannedNameSource)
+        if filled.contains(.name) { scannedNameSource = result.nameSource ?? .guess }
+        scannedFields.formUnion(filled)
+        if filled.contains(.expiry) { expiryChoice = fill.expiryChoice }
+        onFormChanges?(fill.changes, .scan)
+        scanState = .filled(filled, passedDate: fill.passedDate, passedReading: fill.passedReading)
+    }
+
+    /// Puts back the values from before the last scan, except any the user
+    /// has edited since.
+    func undoLastScan() {
+        guard let record = undoRecord else { return }
+        undoRecord = nil
+        onFormChanges?(record.changes, .undo)
+        scannedFields = record.scannedFields
+        expiryChoice = record.expiryChoice
+        scannedNameSource = record.nameSource
+        scanState = .idle
+    }
+
+    /// The user changed `field` themselves: it's theirs now, so later scans
+    /// and Undo leave it alone.
+    func fieldEdited(_ field: ScanField) {
+        userSetFields.insert(field)
+        undoRecord?.changes.remove(field)
+        if undoRecord?.changes.isEmpty == true { undoRecord = nil }
+        if field == .expiry { expiryChoice = nil }
+        // Last: the editor refreshes the scan footer (Undo) on this change.
+        scannedFields.remove(field)
+    }
+
+    /// Picks one of the two readings of an unclear date.
+    func chooseExpiry(_ date: Date) {
+        guard var choice = expiryChoice, choice.options.contains(date) else { return }
+        choice.selected = date
+        expiryChoice = choice
+        onFormChanges?(ItemFormChanges(expiryDate: date), .expiryChoice)
     }
 
     /// The automatic picture for an item called `name`: the catalog match,

@@ -1,4 +1,5 @@
 import UIKit
+import VisionKit
 
 /// Owns presenting (and dismissing) the Add Item tab's modal. The Add Item
 /// tab is never actually selected as the active tab — AppCoordinator
@@ -41,6 +42,10 @@ final class AddItemCoordinator {
     /// Camera/library presenter; kept here because it's the picker's delegate.
     private let photoPicker = ItemPhotoPicker()
     private let settings: AppSettings
+    /// Reads label photos for Scan Label. Made on first use, so opening
+    /// the form doesn't load the text recogniser or the language model.
+    private let makeLabelScanService: () -> LabelScanServiceProtocol
+    private lazy var labelScanService = makeLabelScanService()
 
     init(
         presentingViewController: UIViewController,
@@ -49,9 +54,11 @@ final class AddItemCoordinator {
         existingItem: Item? = nil,
         prefill: ItemPrefill? = nil,
         settings: AppSettings = AppSettings(),
+        labelScanService: @escaping () -> LabelScanServiceProtocol = { LabelScanService() },
         onSaved: ((Item) -> Void)? = nil
     ) {
         self.settings = settings
+        self.makeLabelScanService = labelScanService
         self.presentingViewController = presentingViewController
         self.itemRepository = itemRepository
         self.productImageService = productImageService
@@ -66,6 +73,9 @@ final class AddItemCoordinator {
             productImageService: productImageService, existingItem: existingItem,
             prefill: prefill, settings: settings
         )
+        // Before the editor loads: it picks the Scan Label button's menu
+        // (photo only) or tap (live camera) from this.
+        viewModel.offersLiveLabelScanner = DataScannerViewController.isSupported && DataScannerViewController.isAvailable
         viewModel.onSaved = { [weak self] item in
             self?.finish { self?.onSaved?(item) }
         }
@@ -87,9 +97,67 @@ final class AddItemCoordinator {
                 viewModel?.setUserPhoto(data)
             }
         }
+        viewModel.onScanLabel = { [weak self, weak viewModel] source in
+            guard let self, let viewModel else { return }
+            scanLabel(from: source, viewModel: viewModel)
+        }
         self.navigationController = navigationController
         self.editorViewController = editorViewController
         presentingViewController?.present(navigationController, animated: true)
+    }
+
+    /// Scan Label: get a photo of the label, then let the view model fill
+    /// the form from it. The scanned photo is only read, never kept as the
+    /// item's picture.
+    private func scanLabel(from source: LabelScanSource, viewModel: ItemEditorViewModel) {
+        guard let navigationController else { return }
+        let service = labelScanService
+        // Loads the language model while the user frames the photo.
+        service.prewarm()
+        switch source {
+        case .library: scanLabelPhoto(.library, viewModel: viewModel)
+        case .camera: scanLabelPhoto(.camera, viewModel: viewModel)
+        case .liveCamera:
+            Task { [weak self, weak viewModel] in
+                guard let self, let viewModel,
+                      await photoPicker.requestCameraAccess(for: .labelScan, from: navigationController)
+                else { return }
+                presentLiveLabelScanner(viewModel: viewModel)
+            }
+        }
+    }
+
+    /// A photo of the label, taken or chosen, read in one go.
+    private func scanLabelPhoto(_ source: ItemPhotoSource, viewModel: ItemEditorViewModel) {
+        guard let navigationController else { return }
+        let service = labelScanService
+        photoPicker.presentForLabelScan(source, from: navigationController) { [weak viewModel] image in
+            viewModel?.readLabel { try await service.scan(image) }
+        }
+    }
+
+    /// The live camera scanner. Done runs the full read (the language
+    /// model may name the product better) once, then fills the form.
+    private func presentLiveLabelScanner(viewModel: ItemEditorViewModel) {
+        guard let navigationController else { return }
+        let service = labelScanService
+        let scanner = LabelScannerViewController { service.readRules($0) }
+        scanner.onDone = { [weak scanner, weak viewModel] lines, reading in
+            scanner?.dismiss(animated: true)
+            viewModel?.readLabel {
+                reading.result(improvedBy: await service.read(lines))
+            }
+        }
+        scanner.onCancel = { [weak scanner] in
+            scanner?.dismiss(animated: true)
+        }
+        scanner.onChooseFromLibrary = { [weak self, weak scanner, weak viewModel] in
+            scanner?.dismiss(animated: true) { [weak self, weak viewModel] in
+                guard let self, let viewModel else { return }
+                self.scanLabelPhoto(.library, viewModel: viewModel)
+            }
+        }
+        navigationController.present(scanner, animated: true)
     }
 
     /// Pushes the searchable category picker inside the modal's own stack

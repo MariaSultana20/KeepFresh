@@ -35,6 +35,12 @@ final class ItemEditorViewController: UIViewController {
     private var lastStepperValue: Double = 1
 
     private var selectedUnit: Item.Unit
+
+    // Label scan (Add mode): the button and footer, the date chips, and the
+    // rows a scan can fill (tinted for a moment when it does).
+    private let labelScanControl = LabelScanControl()
+    private let expiryChoiceView = ExpiryDateChoiceView()
+    private var scanRows: [ScanField: UIView] = [:]
     /// Days value stored when the Custom segment is active.
     private var customReminderDays = 2
     /// The last-selected preset index, so Cancel on the custom alert reverts gracefully.
@@ -368,18 +374,24 @@ final class ItemEditorViewController: UIViewController {
             photoWell.leadingAnchor.constraint(greaterThanOrEqualTo: photoHeader.leadingAnchor),
         ])
 
+        let nameRow = makeRow(nameField, fillsHeight: true)
+        let categoryRowView = makeRow(categoryRow, fillsHeight: true, horizontalInset: 0)
+        let amountRow = makeRow(quantityRow)
+        let expiryRow = makeRow(makeLabeledRow("Expires On", control: expiryDatePicker))
+        scanRows = [.name: nameRow, .category: categoryRowView, .size: amountRow, .expiry: expiryRow]
+
         let contentStack = UIStackView(arrangedSubviews: [
             photoHeader,
             makeSection(
                 header: "Item",
-                rows: [makeRow(nameField, fillsHeight: true), makeRow(categoryRow, fillsHeight: true, horizontalInset: 0)],
+                rows: [nameRow, categoryRowView],
                 footer: [batchHintLabel, nameErrorLabel, categoryErrorLabel]
             ),
-            makeSection(header: "Amount", rows: [makeRow(quantityRow)], footer: [quantityErrorLabel]),
+            makeSection(header: "Amount", rows: [amountRow], footer: [quantityErrorLabel]),
             makeSection(header: "Dates", rows: [
                 makeRow(makeLabeledRow("Purchased On", control: purchaseDatePicker)),
-                makeRow(makeLabeledRow("Expires On", control: expiryDatePicker)),
-            ]),
+                expiryRow,
+            ], footer: viewModel.showsLabelScan ? [expiryChoiceView] : []),
             makeSection(
                 header: "Remind Me Before",
                 rows: [makeRow(reminderStack, verticalInset: AppTheme.Spacing.md, horizontalInset: AppTheme.Spacing.xs)]
@@ -391,6 +403,12 @@ final class ItemEditorViewController: UIViewController {
         }
         contentStack.axis = .vertical
         contentStack.spacing = AppTheme.Spacing.xxl
+        if viewModel.showsLabelScan {
+            // Under the photo well: the well means "item picture", this
+            // means "read the text on the pack".
+            contentStack.insertArrangedSubview(labelScanControl, at: 1)
+            contentStack.setCustomSpacing(AppTheme.Spacing.lg, after: photoHeader)
+        }
         contentStack.translatesAutoresizingMaskIntoConstraints = false
 
         scrollView.translatesAutoresizingMaskIntoConstraints = false
@@ -611,7 +629,7 @@ final class ItemEditorViewController: UIViewController {
     }
 
     private static func quantityText(for value: Double) -> String {
-        value == value.rounded() ? String(Int(value)) : String(value)
+        ItemFormChanges.quantityText(for: value)
     }
 
     // MARK: Actions
@@ -637,6 +655,13 @@ final class ItemEditorViewController: UIViewController {
         }
         alreadyOpenedSwitch.addTarget(self, action: #selector(alreadyOpenedChanged), for: .valueChanged)
         openedDaysStepper.addTarget(self, action: #selector(updateOpenedDaysLabel), for: .valueChanged)
+
+        // What the user changes is theirs: a later scan won't replace it.
+        nameField.addAction(UIAction { [weak self] _ in self?.viewModel.fieldEdited(.name) }, for: .editingChanged)
+        quantityField.addAction(UIAction { [weak self] _ in self?.viewModel.fieldEdited(.size) }, for: .editingChanged)
+        quantityStepper.addAction(UIAction { [weak self] _ in self?.viewModel.fieldEdited(.size) }, for: .valueChanged)
+        expiryDatePicker.addAction(UIAction { [weak self] _ in self?.viewModel.fieldEdited(.expiry) }, for: .valueChanged)
+        bindLabelScan()
     }
 
     private func bindViewModel() {
@@ -648,6 +673,7 @@ final class ItemEditorViewController: UIViewController {
                 self.navigationItem.leftBarButtonItem?.isEnabled = !isLoading
                 if !isLoading { self.updateSaveButtonEnabled() }
                 [self.nameField, self.quantityField, self.noteField].forEach { $0.isEnabled = !isLoading }
+                self.labelScanControl.isEnabled = !isLoading
                 [self.photoWell, self.categoryRow, self.unitButton, self.quantityStepper, self.purchaseDatePicker, self.expiryDatePicker, self.reminderControl]
                     .forEach { $0.isEnabled = !isLoading }
             }
@@ -675,6 +701,7 @@ final class ItemEditorViewController: UIViewController {
     }
 
     @objc private func cancelTapped() {
+        viewModel.cancelLabelScan()
         viewModel.onCancel?()
     }
 
@@ -740,6 +767,137 @@ final class ItemEditorViewController: UIViewController {
         categoryErrorLabel.isHidden = validation.categoryError == nil
         quantityErrorLabel.text = validation.quantityError
         quantityErrorLabel.isHidden = validation.quantityError == nil
+    }
+
+    // MARK: Label scan
+
+    private func bindLabelScan() {
+        guard viewModel.showsLabelScan else { return }
+        viewModel.currentFormValues = { [weak self] in
+            guard let self else { return nil }
+            return ItemFormSnapshot(
+                name: nameField.text ?? "",
+                category: selectedCategory,
+                quantityText: quantityField.text ?? "",
+                unit: selectedUnit,
+                expiryDate: expiryDatePicker.date
+            )
+        }
+        viewModel.onFormChanges = { [weak self] changes, reason in
+            self?.apply(changes, reason: reason)
+        }
+        labelScanControl.onScan = { [weak self] in
+            self?.view.endEditing(true)
+            self?.viewModel.scanLabel(from: .liveCamera)
+        }
+        labelScanControl.onUndo = { [weak self] in
+            self?.viewModel.undoLastScan()
+        }
+        if !viewModel.offersLiveLabelScanner {
+            labelScanControl.menu = makeLabelScanMenu()
+        }
+        expiryChoiceView.onSelect = { [weak self] date in
+            self?.viewModel.chooseExpiry(date)
+        }
+
+        viewModel.$scanState
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refreshLabelScan(announce: true) }
+            .store(in: &cancellables)
+        viewModel.$scannedFields
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] fields in
+                self?.refreshLabelScan(announce: false)
+                self?.updateScanHints(fields)
+            }
+            .store(in: &cancellables)
+        viewModel.$expiryChoice
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] choice in self?.expiryChoiceView.show(choice) }
+            .store(in: &cancellables)
+    }
+
+    /// Where there's no live scanner (Simulator, older phones): one photo.
+    private func makeLabelScanMenu() -> UIMenu {
+        var actions: [UIAction] = []
+        if ItemPhotoPicker.isCameraAvailable {
+            actions.append(UIAction(title: "Take Photo", image: UIImage(systemName: "camera")) { [weak self] _ in
+                self?.view.endEditing(true)
+                self?.viewModel.scanLabel(from: .camera)
+            })
+        }
+        actions.append(UIAction(title: "Choose from Library", image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in
+            self?.view.endEditing(true)
+            self?.viewModel.scanLabel(from: .library)
+        })
+        return UIMenu(children: actions)
+    }
+
+    private func refreshLabelScan(announce: Bool) {
+        let message = viewModel.scanMessage()
+        labelScanControl.update(
+            isReading: viewModel.scanState == .reading,
+            message: message,
+            canUndo: viewModel.canUndoScan
+        )
+        if announce, let message {
+            UIAccessibility.post(notification: .announcement, argument: message)
+        }
+    }
+
+    /// Puts scanned (or restored) values into the form, then updates
+    /// everything that follows them as if the user had typed: the batch
+    /// hint, the automatic picture, Save, and the reminder bounds.
+    private func apply(_ changes: ItemFormChanges, reason: FormChangeReason) {
+        if let name = changes.name {
+            nameField.text = name
+            nameErrorLabel.isHidden = true
+        }
+        if let category = changes.category {
+            showCategory(category)
+        }
+        if let quantityText = changes.quantityText {
+            quantityField.text = quantityText
+            syncStepperToQuantityText()
+            quantityErrorLabel.isHidden = true
+        }
+        if let unit = changes.unit {
+            selectedUnit = unit
+            updateUnitButton()
+        }
+        if let expiryDate = changes.expiryDate {
+            expiryDatePicker.setDate(expiryDate, animated: reason == .expiryChoice)
+        }
+        if changes.name != nil {
+            nameChanged()
+            refreshPhotoWell()
+        }
+        formValuesChanged()
+        updateReminderAvailability()
+
+        guard reason == .scan else { return }
+        feedbackGenerator.notificationOccurred(.success)
+        highlightRows(changes.fields)
+    }
+
+    /// A pale green tint on the rows a scan filled, fading after a moment,
+    /// so the user sees what to check.
+    private func highlightRows(_ fields: Set<ScanField>) {
+        let rows = fields.compactMap { scanRows[$0] }
+        rows.forEach { $0.backgroundColor = AppTheme.Color.goodSoft }
+        UIView.animate(withDuration: 0.6, delay: 2, options: [.allowUserInteraction, .beginFromCurrentState]) {
+            rows.forEach { $0.backgroundColor = .clear }
+        }
+    }
+
+    private func updateScanHints(_ scanned: Set<ScanField>) {
+        let hint = "Filled from scan."
+        nameField.accessibilityHint = scanned.contains(.name) ? hint : nil
+        quantityField.accessibilityHint = scanned.contains(.size) ? hint : nil
+        unitButton.accessibilityHint = scanned.contains(.size) ? hint : nil
+        expiryDatePicker.accessibilityHint = scanned.contains(.expiry) ? hint : nil
+        categoryRow.isFromScan = scanned.contains(.category)
     }
 
     // MARK: Batch hint
@@ -839,6 +997,7 @@ final class ItemEditorViewController: UIViewController {
             UIAction(title: unit.displayName, state: unit == selectedUnit ? .on : .off) { [weak self] _ in
                 self?.selectedUnit = unit
                 self?.updateUnitButton()
+                self?.viewModel.fieldEdited(.size)
             }
         })
     }
@@ -859,10 +1018,15 @@ final class ItemEditorViewController: UIViewController {
     /// Called by the coordinator once the user picks (or creates) a
     /// category in the picker.
     func setCategory(_ category: String) {
+        showCategory(category)
+        didChooseCategoryInPicker = true
+        viewModel.fieldEdited(.category)
+    }
+
+    private func showCategory(_ category: String) {
         selectedCategory = category
         categoryRow.category = category
         categoryErrorLabel.isHidden = true
-        didChooseCategoryInPicker = true
         updateSaveButtonEnabled()
     }
 
@@ -1108,6 +1272,11 @@ private final class CategoryRowControl: UIControl {
         didSet { update() }
     }
 
+    /// Adds "Filled from scan." to the VoiceOver hint.
+    var isFromScan = false {
+        didSet { update() }
+    }
+
     private let iconView = UIImageView()
     private let titleLabel = UILabel()
     private let valueLabel = UILabel()
@@ -1196,7 +1365,7 @@ private final class CategoryRowControl: UIControl {
         iconView.tintColor = AppTheme.Color.textSecondary
         accessibilityLabel = "Category"
         accessibilityValue = hasValue ? category : "None"
-        accessibilityHint = "Opens a searchable list of categories."
+        accessibilityHint = (isFromScan ? "Filled from scan. " : "") + "Opens a searchable list of categories."
     }
 }
 

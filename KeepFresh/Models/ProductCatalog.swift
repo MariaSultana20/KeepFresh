@@ -59,12 +59,26 @@ struct ProductCatalog {
     /// "whole milk". Among runs of equal length the rightmost wins, since in
     /// English the product noun usually comes last ("strawberry jam").
     func match(_ text: String) -> Entry? {
+        detailedMatch(text)?.entry
+    }
+
+    /// A catalog entry found in some text, and the text's other words.
+    struct Match: Equatable {
+        let entry: Entry
+        /// The normalized words of the text outside the matched name:
+        /// empty when the text is just the name ("Semi Skimmed Milk"),
+        /// ["de", "soja"] for "Salsa de Soja".
+        let otherWords: [String]
+    }
+
+    /// `match`, plus what else the text says besides the matched name.
+    func detailedMatch(_ text: String) -> Match? {
         let words = Self.normalizedWords(text)
         guard !words.isEmpty else { return nil }
         for length in stride(from: words.count, through: 1, by: -1) {
             for start in stride(from: words.count - length, through: 0, by: -1) {
                 if let entry = index[words[start..<start + length].joined(separator: " ")] {
-                    return entry
+                    return Match(entry: entry, otherWords: Array(words[..<start] + words[(start + length)...]))
                 }
             }
         }
