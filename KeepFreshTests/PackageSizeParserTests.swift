@@ -82,6 +82,31 @@ final class PackageSizeParserTests: XCTestCase {
         XCTAssertNil(size(["5000 kg"]))
     }
 
+    func test_servingAmounts_ignored() {
+        XCTAssertNil(size(["POUR 1 GALETTE (5 g env.)"]))
+        XCTAssertNil(size(["Pour 15g:"]))
+        XCTAssertNil(size(["je 30 g"]))
+        XCTAssertEqual(size(["Pour 15g:", "250 g"]), PackageSize(quantity: 250, unit: .gram))
+    }
+
+    func test_underAGramOrMillilitre_ignored() {
+        XCTAssertNil(size(["0.10g"]))
+        XCTAssertNil(size(["0,5 ml"]))
+        XCTAssertEqual(size(["0.5 L"]), PackageSize(quantity: 0.5, unit: .liter))
+        XCTAssertEqual(size(["0,75 kg"]), PackageSize(quantity: 0.75, unit: .kilogram))
+    }
+
+    func test_amountRunIntoCode_ignored() {
+        XCTAssertNil(size(["J5G 136 13:29"]))
+        XCTAssertEqual(size(["NET WT500g"]), PackageSize(quantity: 500, unit: .gram))
+        XCTAssertEqual(size(["Netto450 g"]), PackageSize(quantity: 450, unit: .gram))
+    }
+
+    func test_estimatedMarkReadAsE() {
+        XCTAssertEqual(size(["500ge"]), PackageSize(quantity: 500, unit: .gram))
+        XCTAssertNil(size(["5 gel caps"]))
+    }
+
     func test_numberWithoutUnit_ignored() {
         XCTAssertNil(size(["Since 1923", "12345"]))
     }

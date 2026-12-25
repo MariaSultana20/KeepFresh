@@ -11,8 +11,9 @@ struct PackageSize: Equatable {
 ///
 /// Pure and deterministic. Lines are tried in the order given, so callers
 /// pass the most prominent text first; a line marked NET / NETTO wins
-/// over the rest. Nutrition lines ("per 100 g", "Fat 3.5 g", "%", "kcal")
-/// are never a pack size.
+/// over the rest. Nutrition and serving lines ("per 100 g", "Fat 3.5 g",
+/// "%", "kcal", "pour 15 g") are never a pack size, nor is an amount under
+/// a gram or millilitre, or one run into a code ("J5G 136").
 enum PackageSizeParser {
 
     /// Largest amount the form accepts (the quantity stepper's top).
@@ -35,7 +36,7 @@ enum PackageSizeParser {
            count >= 1, count <= maximumQuantity {
             return PackageSize(quantity: count, unit: .piece)
         }
-        if let match = amountRegex.firstMatch(in: line, range: fullRange(line)),
+        if let match = amountRegex.matches(in: line, range: fullRange(line)).first(where: { !isInCode($0, line) }),
            let amount = number(substring(line, match.range(at: 1))), amount > 0 {
             return normalized(amount, unit: substring(line, match.range(at: 2)).lowercased())
         }
@@ -56,8 +57,9 @@ enum PackageSizeParser {
     private static let multipackRegex = try! NSRegularExpression(
         pattern: #"(?<![\d.,])(\d{1,3})\s*[x×]\s*"# + numberPattern + #"\s*"# + massOrVolume + #"(?![a-z])"#,
         options: .caseInsensitive)
+    /// An "e" after grams is the ℮ (estimated) mark read as a letter: "500ge".
     private static let amountRegex = try! NSRegularExpression(
-        pattern: #"(?<![\d.,])"# + numberPattern + #"\s*"# + massOrVolume + #"(?![a-z])"#,
+        pattern: #"(?<![\d.,])"# + numberPattern + #"\s*"# + massOrVolume + #"(?:(?<=g)e)?(?![a-z])"#,
         options: .caseInsensitive)
     private static let countRegex = try! NSRegularExpression(
         pattern: #"(?<![\d.,])(\d{1,3})[\s-]*(pcs|pc|pieces|eggs|count|ct|tablets|capsules|sachets|bags|rolls|pack|pk)(?![a-z])"#,
@@ -65,8 +67,20 @@ enum PackageSizeParser {
     private static let netRegex = try! NSRegularExpression(
         pattern: #"(?<![a-z])(net|netto|nett|poids net|net wt|contents)(?![a-z])"#, options: .caseInsensitive)
     private static let nutritionRegex = try! NSRegularExpression(
-        pattern: #"per\s*100|per\s*serving|serving|portion|%|kcal|kj|energy|of which|(?<![a-z])(fat|saturates|sugars?|salt|protein|carbohydrates?|fibre|fiber|sodium)(?![a-z])"#,
+        pattern: #"per\s*100|per\s*serving|serving|portion|%|kcal|kj|energy|of which|(?<![a-z])(fat|saturates|sugars?|salt|protein|carbohydrates?|fibre|fiber|sodium)(?![a-z])|(?<![a-z])(per|pour|par|pro|je|por)\s*\d"#,
         options: .caseInsensitive)
+
+    /// Words that can run into the amount: "NET WT500g", "Netto500g".
+    private static let wordsBeforeAmount: Set<String> = ["wt", "net", "nett", "netto", "contents", "inhalt"]
+
+    /// True when a letter is run into the amount ("J5G 136 13:29" is a lot
+    /// code, not 5 g), unless it's the end of a size word.
+    private static func isInCode(_ match: NSTextCheckingResult, _ line: String) -> Bool {
+        guard let start = Range(match.range, in: line)?.lowerBound else { return false }
+        let letters = line[..<start].reversed().prefix { $0.isLetter }
+        guard !letters.isEmpty else { return false }
+        return !wordsBeforeAmount.contains(String(letters.reversed()).lowercased())
+    }
 
     private static func isNutritionLine(_ line: String) -> Bool {
         nutritionRegex.firstMatch(in: line, range: fullRange(line)) != nil
@@ -98,6 +112,8 @@ enum PackageSizeParser {
         } else if size.unit == .milliliter, size.quantity >= 1000 {
             size = PackageSize(quantity: size.quantity / 1000, unit: .liter)
         }
+        // "0.10 g" is an ingredient or a serving, not a pack.
+        if size.unit == .gram || size.unit == .milliliter, size.quantity < 1 { return nil }
         guard size.quantity <= maximumQuantity else { return nil }
         return size
     }
