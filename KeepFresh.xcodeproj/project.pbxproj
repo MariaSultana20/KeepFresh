@@ -196,6 +196,7 @@
 		2DB6AAF47CC20DC37ACB7EF6 /* StoreRecoveryServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A8367D6BA4EC9294614DBE3 /* StoreRecoveryServiceTests.swift */; };
 		48D317FFB79C9C56629FF7FA /* ItemRowText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4AF7536B727F31DB05C7B19 /* ItemRowText.swift */; };
 		F8F780973D2F44787650EE4D /* ItemRowTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F61F2C64A151AFA1AF8B71E /* ItemRowTextTests.swift */; };
+		0B59FF1F4658228D46460D81 /* UITestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDF95CEB400A2DC83CBF98FC /* UITestSupport.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -405,6 +406,7 @@
 		5A8367D6BA4EC9294614DBE3 /* StoreRecoveryServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreRecoveryServiceTests.swift; sourceTree = "<group>"; };
 		C4AF7536B727F31DB05C7B19 /* ItemRowText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemRowText.swift; sourceTree = "<group>"; };
 		4F61F2C64A151AFA1AF8B71E /* ItemRowTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemRowTextTests.swift; sourceTree = "<group>"; };
+		DDF95CEB400A2DC83CBF98FC /* UITestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestSupport.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -489,6 +491,7 @@
 				EAE8C674597D41918EE1C7C9 /* AppCoordinator.swift */,
 				EFD014AA423E47E5BFB6EC83 /* AppTheme.swift */,
 				F0DF99502602E27AF7948AC4 /* AppConfig.swift */,
+				DDF95CEB400A2DC83CBF98FC /* UITestSupport.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -1129,6 +1132,7 @@
 				0DFE898EDC04309D8439D75A /* DataExportService.swift in Sources */,
 				801AA8CC604890240F1D5698 /* BackupCoder.swift in Sources */,
 				AEC8DD43996B4D4AF67FE3B6 /* BackupImporter.swift in Sources */,
+				0B59FF1F4658228D46460D81 /* UITestSupport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

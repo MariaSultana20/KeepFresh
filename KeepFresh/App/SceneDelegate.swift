@@ -21,6 +21,16 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
         self.window = window
 
+        #if DEBUG
+        // KeepFreshUITests: the real app on in-memory fakes (UITestSupport).
+        if UITestSupport.isActive {
+            let coordinator = UITestSupport.makeCoordinator(window: window)
+            appCoordinator = coordinator
+            coordinator.start()
+            return
+        }
+        #endif
+
         // Automated screenshot capture (scripts/capture-screenshots.sh) runs
         // the app with -screenshotMode to render one seeded screen in
         // isolation, on in-memory fakes instead of SwiftData. This
