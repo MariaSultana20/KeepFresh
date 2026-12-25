@@ -40,6 +40,12 @@ enum UITestSupport {
         ProcessInfo.processInfo.arguments.contains("-uiTestFirstRun")
     }
 
+    /// `-uiTestTips`: TipKit tips on, none seen yet. Off otherwise, so they
+    /// don't move the content other tests look at.
+    static var showsTips: Bool {
+        ProcessInfo.processInfo.arguments.contains("-uiTestTips")
+    }
+
     static func makeCoordinator(window: UIWindow) -> AppCoordinator {
         // Animations add waiting and flakiness without testing anything.
         UIView.setAnimationsEnabled(false)

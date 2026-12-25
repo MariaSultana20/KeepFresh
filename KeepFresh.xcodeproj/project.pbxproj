@@ -215,6 +215,10 @@
 		501EC266A57E51522312A0E6 /* WelcomeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B54CAF1D9FEBD362A672AB31 /* WelcomeViewController.swift */; };
 		5A1A961789008DDAC5E498C3 /* FirstRunUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D43D7EC6B5DBD7AE158AFB5C /* FirstRunUITests.swift */; };
 		BA3F8B77777849440D959C0D /* ReminderOfferViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E894D13A58B847241FF1F09F /* ReminderOfferViewController.swift */; };
+		8B7DAE527BC1F427A65BFF30 /* AppTips.swift in Sources */ = {isa = PBXBuildFile; fileRef = A55DF11BB3538D733C5A8D48 /* AppTips.swift */; };
+		74744A1C9671E89CD0E98CDC /* InlineTipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7FE9E4EA490E4E16DE24033 /* InlineTipView.swift */; };
+		BB26A109E8B3A14639C0F262 /* AppTipsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA201A4C88B0C4F81867BBF /* AppTipsTests.swift */; };
+		5C2A708D8963DB2C4895708A /* TipsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB6B5D5B3257109377A3C7D9 /* TipsUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -451,6 +455,10 @@
 		B54CAF1D9FEBD362A672AB31 /* WelcomeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeViewController.swift; sourceTree = "<group>"; };
 		D43D7EC6B5DBD7AE158AFB5C /* FirstRunUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunUITests.swift; sourceTree = "<group>"; };
 		E894D13A58B847241FF1F09F /* ReminderOfferViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderOfferViewController.swift; sourceTree = "<group>"; };
+		A55DF11BB3538D733C5A8D48 /* AppTips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTips.swift; sourceTree = "<group>"; };
+		A7FE9E4EA490E4E16DE24033 /* InlineTipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlineTipView.swift; sourceTree = "<group>"; };
+		EEA201A4C88B0C4F81867BBF /* AppTipsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTipsTests.swift; sourceTree = "<group>"; };
+		EB6B5D5B3257109377A3C7D9 /* TipsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipsUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -578,6 +586,7 @@
 				0E21D012A507C9875FC70AC1 /* EmptyStateRepresentable.swift */,
 				A4CE24F317C31A7111A0ECF6 /* HostedSwiftUIView.swift */,
 				8FE98EC71E6C873A5E31808D /* ItemOpeningActions.swift */,
+				20D779A68A434CAEC8DBA548 /* Tips */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -788,6 +797,7 @@
 				14D08806B0F96387F3AFE4DC /* DataExportServiceTests.swift */,
 				AB4A441216C9F1133AE75F79 /* BackupImporterTests.swift */,
 				938F25172B089DE1A3536ADD /* FirstRunTests.swift */,
+				EEA201A4C88B0C4F81867BBF /* AppTipsTests.swift */,
 			);
 			path = KeepFreshTests;
 			sourceTree = "<group>";
@@ -909,6 +919,7 @@
 				91791DB959A9075AD60BF81B /* SettingsUITests.swift */,
 				7526B09428F668715508685A /* StoreRecoveryUITests.swift */,
 				D43D7EC6B5DBD7AE158AFB5C /* FirstRunUITests.swift */,
+				EB6B5D5B3257109377A3C7D9 /* TipsUITests.swift */,
 			);
 			path = KeepFreshUITests;
 			sourceTree = "<group>";
@@ -931,6 +942,15 @@
 				E894D13A58B847241FF1F09F /* ReminderOfferViewController.swift */,
 			);
 			path = Welcome;
+			sourceTree = "<group>";
+		};
+		20D779A68A434CAEC8DBA548 /* Tips */ = {
+			isa = PBXGroup;
+			children = (
+				A55DF11BB3538D733C5A8D48 /* AppTips.swift */,
+				A7FE9E4EA490E4E16DE24033 /* InlineTipView.swift */,
+			);
+			path = Tips;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1119,6 +1139,7 @@
 				84DE92D2C3FD9F320497054E /* DataExportServiceTests.swift in Sources */,
 				0A45D274761E42576FF04F9B /* BackupImporterTests.swift in Sources */,
 				13C60A22E97A1F6B56C687D0 /* FirstRunTests.swift in Sources */,
+				BB26A109E8B3A14639C0F262 /* AppTipsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1263,6 +1284,8 @@
 				0C3A74906505385B6097BE24 /* WelcomeHeroView.swift in Sources */,
 				501EC266A57E51522312A0E6 /* WelcomeViewController.swift in Sources */,
 				BA3F8B77777849440D959C0D /* ReminderOfferViewController.swift in Sources */,
+				8B7DAE527BC1F427A65BFF30 /* AppTips.swift in Sources */,
+				74744A1C9671E89CD0E98CDC /* InlineTipView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1282,6 +1305,7 @@
 				8971D30BEBE38B59AF6B5CFB /* SettingsUITests.swift in Sources */,
 				3762F443246B40D105977BC2 /* StoreRecoveryUITests.swift in Sources */,
 				5A1A961789008DDAC5E498C3 /* FirstRunUITests.swift in Sources */,
+				5C2A708D8963DB2C4895708A /* TipsUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

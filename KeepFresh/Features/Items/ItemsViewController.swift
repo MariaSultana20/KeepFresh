@@ -251,6 +251,15 @@ final class ItemsViewController: UIViewController {
         return item
     }()
 
+    /// "Finish an item with a swipe", between the filters and the list.
+    private let swipeTipView = InlineTipView(
+        tip: SwipeItemTip(),
+        insets: NSDirectionalEdgeInsets(
+            top: AppTheme.Spacing.xs, leading: AppTheme.Metrics.screenMargin,
+            bottom: AppTheme.Spacing.sm, trailing: AppTheme.Metrics.screenMargin
+        )
+    )
+
     private let loadingIndicator: UIActivityIndicatorView = {
         let indicator = UIActivityIndicatorView(style: .large)
         indicator.hidesWhenStopped = true
@@ -378,6 +387,12 @@ final class ItemsViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         navigationItem.hidesSearchBarWhenScrolling = true
+        swipeTipView.start()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        swipeTipView.stop()
     }
 
     // MARK: Setup
@@ -481,7 +496,7 @@ final class ItemsViewController: UIViewController {
     }
 
     private func layout() {
-        let rootStack = UIStackView(arrangedSubviews: [filterContainer, collectionView])
+        let rootStack = UIStackView(arrangedSubviews: [filterContainer, swipeTipView, collectionView])
         rootStack.axis = .vertical
         rootStack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(rootStack)
@@ -526,6 +541,7 @@ final class ItemsViewController: UIViewController {
             collectionView.backgroundView = emptyBackground
             itemsByID = [:]
             groupsByKey = [:]
+            updateSwipeTip(visibleCount: 0)
             apply(rows: [])
             return
         }
@@ -542,7 +558,16 @@ final class ItemsViewController: UIViewController {
         for case .group(let group) in entries { groupsByKey[group.nameKey] = group }
         expandGroupsMatchingSearch()
         collectionView.backgroundView = visible.isEmpty ? noResultsBackground : nil
+        updateSwipeTip(visibleCount: visible.count)
         apply(rows: rows(for: entries))
+    }
+
+    private func updateSwipeTip(visibleCount: Int) {
+        swipeTipView.isUseful = consumptionActions != nil && SwipeItemTip.isUseful(
+            itemCount: visibleCount, isSelecting: collectionView.isEditing,
+            isVoiceOverRunning: UIAccessibility.isVoiceOverRunning,
+            isLargeText: traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        )
     }
 
     private func rows(for entries: [ItemsListEntry]) -> [Row] {
@@ -667,6 +692,7 @@ final class ItemsViewController: UIViewController {
         Task { @MainActor in
             do {
                 let receipt = try await consumptionActions.consume(item, amount: amount, kind: kind)
+                SwipeItemTip().invalidate(reason: .actionPerformed)
                 feedbackGenerator.notificationOccurred(.success)
                 completion(true)
                 // When some is left, `.itemsDidChange` reloads the new quantity.
@@ -794,6 +820,7 @@ final class ItemsViewController: UIViewController {
         // controls so the mode reads unambiguously.
         navigationItem.searchController = nil
         filterContainer.isHidden = true
+        swipeTipView.isUseful = false
         navigationItem.leftBarButtonItem = selectAllButton
         // Cancel and the destructive batch Delete both live in the nav bar.
         // A bottom toolbar would render behind this screen's tab bar (the

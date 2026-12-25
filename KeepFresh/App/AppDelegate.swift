@@ -48,6 +48,13 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, StoreRecovering {
         let center = UNUserNotificationCenter.current()
         center.setNotificationCategories(NotificationResponseHandler.categories)
         center.delegate = notificationResponseHandler
+
+        do {
+            try AppTips.configure()
+        } catch {
+            // Without its store TipKit shows no tips; nothing else changes.
+            Self.logger.error("Couldn't set up tips: \(error.localizedDescription, privacy: .public)")
+        }
         return true
     }
 

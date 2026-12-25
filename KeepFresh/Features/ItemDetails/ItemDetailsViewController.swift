@@ -151,6 +151,9 @@ final class ItemDetailsViewController: UIViewController {
         return button
     }()
 
+    /// "Opened it?", pointing up at Mark as Opened.
+    private let markOpenedTipView = InlineTipView(tip: MarkAsOpenedTip(), arrowEdge: .top)
+
     private var moreButton: UIBarButtonItem?
 
     private lazy var usedButton: PrimaryButton = {
@@ -220,6 +223,7 @@ final class ItemDetailsViewController: UIViewController {
         configureNavigationItems()
         layout()
         refreshDisplayedFields()
+        Task { await MarkAsOpenedTip.itemViewed.donate() }
         NotificationCenter.default.addObserver(
             self, selector: #selector(itemsDidChange), name: .itemsDidChange, object: nil
         )
@@ -275,7 +279,7 @@ final class ItemDetailsViewController: UIViewController {
         actionsStack.axis = .vertical
         actionsStack.spacing = AppTheme.Spacing.md
 
-        let contentStack = UIStackView(arrangedSubviews: [iconWell, markOpenedButton, headerStack, rowsStack, otherBatchesSection, actionsStack])
+        let contentStack = UIStackView(arrangedSubviews: [iconWell, markOpenedButton, markOpenedTipView, headerStack, rowsStack, otherBatchesSection, actionsStack])
         contentStack.axis = .vertical
         contentStack.spacing = AppTheme.Spacing.xl
         contentStack.setCustomSpacing(AppTheme.Spacing.md, after: iconWell)
@@ -319,6 +323,16 @@ final class ItemDetailsViewController: UIViewController {
         // screen sat in another tab's stack.
         refreshDisplayedFields()
         reloadOtherBatches()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        markOpenedTipView.start()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        markOpenedTipView.stop()
     }
 
     /// Undo from the toast can restore this item's quantity while it's on
@@ -445,6 +459,8 @@ final class ItemDetailsViewController: UIViewController {
         moreButton?.menu = makeMoreMenu()
 
         let status = item.status(policy: expiryPolicy())
+        // Too late to matter on an expired item.
+        markOpenedTipView.isUseful = !markOpenedButton.isHidden && status != .expired
         // An opened item says so, with its days left; the colour still
         // follows the status.
         let badgeText = OpenedItemText.badge(for: item) ?? status.label
@@ -644,6 +660,7 @@ final class ItemDetailsViewController: UIViewController {
         defer { setActionsEnabled(true) }
         do {
             let receipt = try await openingActions.open(item, days: days, on: date, splitOne: splitOne)
+            MarkAsOpenedTip().invalidate(reason: .actionPerformed)
             feedbackGenerator.notificationOccurred(.success)
             // A split leaves this screen on the sealed rest; show the opened
             // unit instead, since that's the one the user is holding.
