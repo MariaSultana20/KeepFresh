@@ -80,19 +80,13 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertEqual(decoded.reminderStyle, .dailySummary)
     }
 
-    func test_progressPeriod_defaultsToMonthAndRoundTrips() throws {
-        XCTAssertEqual(AppSettings().progressPeriod, .month)
-
-        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"expiringSoonDays": 5}"#.utf8))
-        XCTAssertEqual(old.progressPeriod, .month)
-
-        let unknown = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"progressPeriod": "decade"}"#.utf8))
-        XCTAssertEqual(unknown.progressPeriod, .month)
-
-        var settings = AppSettings()
-        settings.progressPeriod = .year
-        let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
-        XCTAssertEqual(decoded.progressPeriod, .year)
+    /// Builds before 1.0 saved a `progressPeriod` key for the old Progress
+    /// card. A blob that still has it must load, keeping the other values.
+    func test_blobWithRemovedProgressPeriodKey_stillDecodes() throws {
+        let json = #"{"expiringSoonDays": 5, "progressPeriod": "year"}"#
+        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
+        XCTAssertEqual(settings.expiringSoonDays, 5)
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(settings), as: UTF8.self).contains("progressPeriod"))
     }
 
     func test_corruptBlob_startsFromDefaults() {
