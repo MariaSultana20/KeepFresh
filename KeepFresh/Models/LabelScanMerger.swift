@@ -13,7 +13,9 @@ struct LabelNameSuggestion: Equatable, Sendable {
 ///   and a model that guesses a plausible date would be worse than none.
 /// - Name and category come from the model when it gave a usable name,
 ///   otherwise from the rules. Its category counts only with a name. A
-///   catalog match is kept: it's a known product, the model a reading.
+///   catalog match that is a whole big line (`.catalog`) is kept: it's a
+///   known product, the model a reading. One word of a longer or smaller
+///   line (`.catalogWord`) isn't: "Salsa" in "Salsa de Soja" is soy sauce.
 enum LabelScanMerger {
 
     static let maximumNameLength = 40
@@ -29,6 +31,9 @@ enum LabelScanMerger {
         merged.nameSource = .model
         if let category = presetCategory(suggestion.category) {
             merged.category = category
+        } else if rules.nameSource == .catalogWord {
+            // That category belonged to the catalog product just overruled.
+            merged.category = nil
         }
         return merged
     }

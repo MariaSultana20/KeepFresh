@@ -18,6 +18,11 @@ struct RuleBasedLabelReader {
     /// mustn't turn a biscuit into milk.
     static let catalogLineLimit = 5
 
+    /// A catalog match counts as the product's name (`.catalog`) only on
+    /// one of this many biggest lines; below that it's usually a flavour or
+    /// ingredient ("COCOA" under "Lindt EXCELLENCE"), so a `.catalogWord`.
+    static let catalogNameLineLimit = 3
+
     func read(_ lines: [RecognizedLine]) -> LabelScanResult {
         let texts = lines.map(\.text).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         guard !texts.isEmpty else { return .empty }
@@ -33,9 +38,12 @@ struct RuleBasedLabelReader {
 
     private func nameAndCategory(byHeight lines: [String]) -> (String?, LabelScanResult.NameSource?, String?) {
         let candidates = lines.filter { !Self.isFinePrint($0) }
-        for line in candidates.prefix(Self.catalogLineLimit) {
-            if let entry = catalog.match(line) {
-                return (entry.name, .catalog, CategoryIcon.presetMatching(entry.category))
+        for (rank, line) in candidates.prefix(Self.catalogLineLimit).enumerated() {
+            if let found = catalog.detailedMatch(line) {
+                let isWholeName = rank < Self.catalogNameLineLimit
+                    && found.otherWords.allSatisfy(Self.marketingWords.contains)
+                return (found.entry.name, isWholeName ? .catalog : .catalogWord,
+                        CategoryIcon.presetMatching(found.entry.category))
             }
         }
         let name = candidates.lazy.compactMap { self.cleanName($0) }.first

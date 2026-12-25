@@ -29,9 +29,15 @@ struct LabelScanResult: Equatable {
     enum NameSource: Int, Comparable {
         /// The biggest text that looked like a name.
         case guess
+        /// A catalog product named by one word of a longer line, or by a
+        /// line in smaller print ("Salsa" in "Salsa de Soja", "COCOA" under
+        /// the brand on a chocolate bar). Often the wrong product, so the
+        /// model's reading of the whole label beats it.
+        case catalogWord
         /// The on-device language model's reading of the label.
         case model
-        /// A match in the product catalog.
+        /// A catalog product that is the whole of one of the biggest
+        /// lines ("Semi Skimmed Milk").
         case catalog
         /// Text the user tapped in the live scanner.
         case tapped

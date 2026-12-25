@@ -35,6 +35,35 @@ final class LabelScanMergerTests: XCTestCase {
         XCTAssertEqual(merged, catalogRules)
     }
 
+    func test_catalogWord_givesWayToModelName() {
+        var catalogWordRules = rules
+        catalogWordRules.name = "Salsa"
+        catalogWordRules.nameSource = .catalogWord
+        catalogWordRules.category = "Pantry"
+        let merged = LabelScanMerger.merge(rules: catalogWordRules, suggestion: .init(name: "Soy Sauce", category: "Pantry"))
+        XCTAssertEqual(merged.name, "Soy Sauce")
+        XCTAssertEqual(merged.nameSource, .model)
+        XCTAssertEqual(merged.category, "Pantry")
+    }
+
+    /// The category came with the overruled catalog product ("Beef Steak"
+    /// on vegan steaks), so it goes too.
+    func test_catalogWordCategory_droppedWhenModelGaveNone() {
+        var catalogWordRules = rules
+        catalogWordRules.name = "Beef Steak"
+        catalogWordRules.nameSource = .catalogWord
+        catalogWordRules.category = "Meat & Seafood"
+        let merged = LabelScanMerger.merge(rules: catalogWordRules, suggestion: .init(name: "Happyvore", category: nil))
+        XCTAssertEqual(merged.name, "Happyvore")
+        XCTAssertNil(merged.category)
+    }
+
+    func test_catalogWord_keptWithoutModelName() {
+        var catalogWordRules = rules
+        catalogWordRules.nameSource = .catalogWord
+        XCTAssertEqual(LabelScanMerger.merge(rules: catalogWordRules, suggestion: .init(name: nil, category: "Dairy")), catalogWordRules)
+    }
+
     func test_emptyOrBlankName_keepsRulesName() {
         XCTAssertEqual(LabelScanMerger.merge(rules: rules, suggestion: .init(name: nil, category: nil)).name, "Farmhouse")
         XCTAssertEqual(LabelScanMerger.merge(rules: rules, suggestion: .init(name: "  ", category: nil)).name, "Farmhouse")

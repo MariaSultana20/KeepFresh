@@ -39,6 +39,38 @@ final class RuleBasedLabelReaderTests: XCTestCase {
         XCTAssertEqual(result.expiry?.date, day(2027, 1, 2))
     }
 
+    func test_catalogMatchWithMarketingWords_isStillAWholeName() {
+        let result = reader.read([
+            RecognizedLine("Cravendale", height: 0.12),
+            RecognizedLine("NEW Organic Whole Milk", height: 0.08),
+        ])
+        XCTAssertEqual(result.name, "Milk")
+        XCTAssertEqual(result.nameSource, .catalog)
+    }
+
+    /// "Salsa de Soja" is soy sauce, not salsa: one word of a longer line.
+    func test_catalogWordInsideLongerLine_isOnlyACatalogWord() {
+        let result = reader.read([
+            RecognizedLine("Fattoria", height: 0.12),
+            RecognizedLine("Yogurt Mélange Fruits", height: 0.08),
+        ])
+        XCTAssertEqual(result.name, "Yogurt")
+        XCTAssertEqual(result.nameSource, .catalogWord)
+        XCTAssertEqual(result.category, "Dairy")
+    }
+
+    /// "COCOA" under "Lindt EXCELLENCE 90%": a flavour line, not the name.
+    func test_catalogMatchBelowTheBiggestLines_isOnlyACatalogWord() {
+        let result = reader.read([
+            RecognizedLine("Lindt", height: 0.12),
+            RecognizedLine("EXCELLENCE", height: 0.1),
+            RecognizedLine("Dark Bar", height: 0.09),
+            RecognizedLine("COOKIES", height: 0.06),
+        ])
+        XCTAssertEqual(result.name, "Biscuits")
+        XCTAssertEqual(result.nameSource, .catalogWord)
+    }
+
     func test_ingredientsDoNotNameTheProduct() {
         let result = reader.read([
             RecognizedLine("Ginger Snaps", height: 0.1),
