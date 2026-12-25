@@ -72,7 +72,7 @@ final class WelcomeViewController: UIViewController {
         hasAppeared = true
         guard enteringViews.contains(where: { $0.alpha == 0 }) else { return }
         heroView.play()
-        slideIn(titleLabel, delay: 0.1)
+        slideIn(titleLabel, delay: 0.15)
         // Evenly spread from the ring's start to the bell. The gap is longer
         // than a row's own animation, so each one settles before the next.
         let start = WelcomeHeroView.Timing.ringDelay
@@ -84,7 +84,7 @@ final class WelcomeViewController: UIViewController {
 
     private func slideIn(_ view: UIView, delay: TimeInterval) {
         UIView.animate(
-            withDuration: 0.45, delay: delay, options: [.curveEaseOut, .allowUserInteraction]
+            withDuration: 0.6, delay: delay, options: [.curveEaseOut, .allowUserInteraction]
         ) {
             view.alpha = 1
             view.transform = .identity

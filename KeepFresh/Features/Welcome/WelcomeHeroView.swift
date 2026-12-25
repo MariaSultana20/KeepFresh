@@ -18,8 +18,8 @@ final class WelcomeHeroView: UIView {
 
     /// Shared with the screen, so its rows keep pace with the picture.
     enum Timing {
-        static let ringDelay = 0.5
-        static let ringDuration = 1.2
+        static let ringDelay = 0.7
+        static let ringDuration = 1.9
         /// The bell pops in as the ring comes to rest.
         static let bellDelay = ringDelay + ringDuration - 0.1
         static let ringingDelay = bellDelay + 0.2
@@ -111,7 +111,7 @@ final class WelcomeHeroView: UIView {
     }
 
     func play() {
-        UIView.animate(withDuration: 0.6, delay: 0, usingSpringWithDamping: 0.65, initialSpringVelocity: 0) {
+        UIView.animate(withDuration: 0.8, delay: 0, usingSpringWithDamping: 0.65, initialSpringVelocity: 0) {
             self.productView.alpha = 1
             self.productView.transform = .identity
         }
