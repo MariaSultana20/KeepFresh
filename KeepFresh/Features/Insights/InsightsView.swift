@@ -77,6 +77,11 @@ struct InsightsContent: View {
         }
         .padding(.horizontal, AppTheme.Metrics.screenMargin)
         .padding(.vertical, 16)
+        // Home hosts this at its measured height (no ScrollView). Without
+        // this, a fixed-height layout pass can come out shorter than the
+        // measured one at large text sizes, and SwiftUI centres the content,
+        // leaving a gap above the month and below See History.
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Month switcher

@@ -70,7 +70,7 @@ enum AppTheme {
         /// The selected segment's pill: white on the grey track in light
         /// mode, a raised grey in dark mode (as `UISegmentedControl` draws it).
         static let segmentPill = UIColor { traits in
-            traits.userInterfaceStyle == .dark ? UIColor.systemGray4.resolvedColor(with: traits) : .white
+            traits.userInterfaceStyle == .dark ? UIColor.systemGray2.resolvedColor(with: traits) : .white
         }
         static let expiredSoft = softTint(expired)
         static let expiringSoonSoft = softTint(expiringSoon)
