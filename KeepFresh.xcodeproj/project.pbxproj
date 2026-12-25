@@ -210,6 +210,7 @@
 		3762F443246B40D105977BC2 /* StoreRecoveryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7526B09428F668715508685A /* StoreRecoveryUITests.swift */; };
 		2BDCDC22472759C4D9C15142 /* HomeProgressBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B475AB5F9D4966B41E751E0D /* HomeProgressBadge.swift */; };
 		50E81EEC1BFBA3AA6A2AD913 /* HomeProgressBadgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43BFB82C92523639A1033521 /* HomeProgressBadgeTests.swift */; };
+		E69AAAE377F74B82CA6B28C1 /* HomeSectionSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F79CD9D3DC34BC63DC253F8 /* HomeSectionSwitch.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -441,6 +442,7 @@
 		7526B09428F668715508685A /* StoreRecoveryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreRecoveryUITests.swift; sourceTree = "<group>"; };
 		B475AB5F9D4966B41E751E0D /* HomeProgressBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeProgressBadge.swift; sourceTree = "<group>"; };
 		43BFB82C92523639A1033521 /* HomeProgressBadgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeProgressBadgeTests.swift; sourceTree = "<group>"; };
+		4F79CD9D3DC34BC63DC253F8 /* HomeSectionSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSectionSwitch.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -546,6 +548,7 @@
 				282E3E986F8C5FA10266D62A /* Stats */,
 				844680420F87D096850DC642 /* HomeUpNext.swift */,
 				B2D0CAFE00000000000000A2 /* HomeGreeting.swift */,
+				4F79CD9D3DC34BC63DC253F8 /* HomeSectionSwitch.swift */,
 			);
 			path = Home;
 			sourceTree = "<group>";
@@ -1236,6 +1239,7 @@
 				AEC8DD43996B4D4AF67FE3B6 /* BackupImporter.swift in Sources */,
 				0B59FF1F4658228D46460D81 /* UITestSupport.swift in Sources */,
 				2BDCDC22472759C4D9C15142 /* HomeProgressBadge.swift in Sources */,
+				E69AAAE377F74B82CA6B28C1 /* HomeSectionSwitch.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
