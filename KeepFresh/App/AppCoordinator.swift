@@ -70,15 +70,17 @@ final class AppCoordinator: NSObject {
         ),
         toastPresenter: toastPresenter,
         shoppingList: shoppingListService,
-        stock: itemRepository,
-        ratingPrompt: ratingPromptStore.map { store in
-            RatingPromptService(
-                eventRepository: eventRepository, store: store,
-                requester: StoreKitReviewRequester(window: window),
-                appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-            )
-        }
+        stock: itemRepository
     )
+
+    /// Asks for a rating after an item is added; nil when there's no store.
+    private lazy var ratingPrompt = ratingPromptStore.map { store in
+        RatingPromptService(
+            itemRepository: itemRepository, eventRepository: eventRepository, store: store,
+            requester: StoreKitReviewRequester(window: window),
+            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        )
+    }
 
     /// Mark as Opened / Undo Opened on Item Details. Suggestions come from
     /// what the user picked before, then the bundled catalog.
@@ -305,10 +307,19 @@ final class AppCoordinator: NSObject {
             settings: settingsStore.settings
         ) { [weak self] item in
             self?.showItemDetails(for: item)
+            self?.askForRatingIfDue()
         }
         coordinator.onFinished = { [weak self] in self?.addItemCoordinator = nil }
         addItemCoordinator = coordinator
         coordinator.start()
+    }
+
+    private func askForRatingIfDue() {
+        guard let ratingPrompt else { return }
+        Task {
+            try? await Task.sleep(for: RatingPromptService.pauseAfterAdding)
+            await ratingPrompt.askIfDue()
+        }
     }
 
     /// Pushes the newly added item's Details page onto whichever tab was

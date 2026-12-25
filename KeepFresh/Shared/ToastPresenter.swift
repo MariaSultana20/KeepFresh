@@ -17,13 +17,7 @@ final class ToastPresenter {
     /// hidden or outside the host view, toasts sit above the safe area.
     var anchorView: () -> UIView? = { nil }
 
-    /// How long a toast stays; tests shorten it.
-    var displayDuration: () -> TimeInterval = {
-        UIAccessibility.isVoiceOverRunning ? ToastPresenter.voiceOverDuration : ToastPresenter.duration
-    }
-
     private(set) weak var currentToast: ToastView?
-    private var onTimeout: (() -> Void)?
     private var dismissTask: Task<Void, Never>?
     private var isFocused = false
 
@@ -36,10 +30,8 @@ final class ToastPresenter {
         show(message: message, actions: actions)
     }
 
-    /// Up to two buttons read best; the main one goes first. `onTimeout`
-    /// runs only when the toast goes away by itself: not when a button was
-    /// tapped or another toast replaced it.
-    func show(message: String, actions: [ToastAction], onTimeout: (() -> Void)? = nil) {
+    /// Up to two buttons read best; the main one goes first.
+    func show(message: String, actions: [ToastAction]) {
         guard let hostView else { return }
         dismissCurrent(animated: false)
 
@@ -72,7 +64,6 @@ final class ToastPresenter {
             toast.trailingAnchor.constraint(equalTo: hostView.safeAreaLayoutGuide.trailingAnchor, constant: -AppTheme.Spacing.lg),
         ])
         currentToast = toast
-        self.onTimeout = onTimeout
         isFocused = false
 
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
@@ -99,7 +90,6 @@ final class ToastPresenter {
     func dismissCurrent(animated: Bool) {
         dismissTask?.cancel()
         dismissTask = nil
-        onTimeout = nil
         guard let toast = currentToast else { return }
         currentToast = nil
         guard animated else { toast.removeFromSuperview(); return }
@@ -109,13 +99,11 @@ final class ToastPresenter {
     private func scheduleDismiss() {
         dismissTask?.cancel()
         guard !isFocused else { return }
-        let seconds = displayDuration()
+        let seconds = UIAccessibility.isVoiceOverRunning ? Self.voiceOverDuration : Self.duration
         dismissTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
-            let onTimeout = self?.onTimeout
             self?.dismissCurrent(animated: true)
-            onTimeout?()
         }
     }
 }

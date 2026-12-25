@@ -44,18 +44,19 @@ protocol ReviewRequesting: AnyObject {
     func requestReview() -> Bool
 }
 
-/// Decides when to ask for an App Store rating: once the user has marked a
-/// few items as Used over a few days, and at most once per app version.
-///
-/// Both counts come from the history, so an undone use doesn't count and
-/// Used It on a reminder does.
+/// Decides when to ask for an App Store rating: just after an item is
+/// added, once the user has added a few over a few days, and at most once
+/// per app version.
 @MainActor
 final class RatingPromptService {
 
-    static let requiredUses = 5
-    /// Days since the first history record.
+    static let requiredItems = 3
+    /// Days since the first item was added.
     static let requiredDays = 3
+    /// Lets the user see the saved item before the prompt covers it.
+    static let pauseAfterAdding: Duration = .seconds(2)
 
+    private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
     private let store: RatingPromptStore
     private let requester: ReviewRequesting
@@ -64,6 +65,7 @@ final class RatingPromptService {
     private let now: () -> Date
 
     init(
+        itemRepository: ItemRepository,
         eventRepository: ItemEventRepository,
         store: RatingPromptStore,
         requester: ReviewRequesting,
@@ -71,6 +73,7 @@ final class RatingPromptService {
         calendar: @escaping () -> Calendar = { .current },
         now: @escaping () -> Date = Date.init
     ) {
+        self.itemRepository = itemRepository
         self.eventRepository = eventRepository
         self.store = store
         self.requester = requester
@@ -79,20 +82,25 @@ final class RatingPromptService {
         self.now = now
     }
 
-    /// Asks if it's time. When the moment is bad nothing is remembered, so
-    /// the next Used item tries again.
+    /// Call after an item was added. When the moment is bad nothing is
+    /// remembered, so the next added item tries again.
     func askIfDue() async {
         guard store.lastPromptedVersion != appVersion else { return }
         // Nobody is waiting for this, so a failed read just means not now.
-        guard let events = try? await eventRepository.allEvents(), isDue(events) else { return }
-        // Again after the read: another call may have asked meanwhile.
+        guard let items = try? await itemRepository.fetchAll(),
+              let events = try? await eventRepository.allEvents(),
+              isDue(items: items, events: events) else { return }
+        // Again after the reads: another call may have asked meanwhile.
         guard store.lastPromptedVersion != appVersion, requester.requestReview() else { return }
         store.lastPromptedVersion = appVersion
     }
 
-    private func isDue(_ events: [ItemEvent]) -> Bool {
-        guard events.count(where: { $0.kind == .used }) >= Self.requiredUses,
-              let first = events.map(\.date).min() else { return false }
+    /// Items that were used up or thrown away have left the stock, so the
+    /// history fills them in. Deleted ones (mistakes) don't count.
+    private func isDue(items: [Item], events: [ItemEvent]) -> Bool {
+        let added = Set(items.map(\.id)).union(events.map(\.itemID))
+        guard added.count >= Self.requiredItems,
+              let first = (items.map(\.createdAt) + events.map(\.date)).min() else { return false }
         let calendar = calendar()
         let days = calendar.dateComponents(
             [.day], from: calendar.startOfDay(for: first), to: calendar.startOfDay(for: now())
