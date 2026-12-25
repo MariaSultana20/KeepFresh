@@ -42,7 +42,7 @@ struct ExpiryDateReading: Equatable {
 ///   are both offered, the lower one on the pack selected (on one line, the
 ///   first). More, or two that each read two ways, give nothing: an empty
 ///   field beats a guessed expiry date.
-/// - Loose forms ("05 07 2027", "02 2027", "2027.06", "2027.0630") need a
+/// - Loose forms ("05 07 2027", "2027.06", "2027.0630") need a
 ///   keyword or must stand alone on their line, where they can't be part
 ///   of a longer code.
 /// - Believable = from a year ago to ten years ahead.
@@ -129,6 +129,13 @@ enum ExpiryDateParser {
     }
 
     private static func reading(_ dates: [Date], ambiguity: ExpiryDateReading.Ambiguity, context: Context) -> ExpiryDateReading {
+        var dates = dates
+        // "21.08.18" read day first is a date already gone; year first it's
+        // ahead. Someone adding an item is adding one that hasn't expired.
+        if ambiguity == .order, dates[0] < context.today,
+           let ahead = dates.firstIndex(where: { $0 >= context.today }) {
+            dates.swapAt(0, ahead)
+        }
         let date = dates[0]
         return ExpiryDateReading(
             date: date,
@@ -256,17 +263,18 @@ enum ExpiryDateParser {
     private static let notInCodeBefore = #"(?<!\d)(?<!\d[-/.,])"#
     private static let notInCodeAfter = #"(?!\d)(?![-/.]\d)"#
     /// Year first. Labels space the parts loosely ("2021. 11.03",
-    /// "2022.04. 07까지", "2021,12.27", "BBE 2022 02 07"). A one-digit day
+    /// "2022.04. 07까지", "2021,12.27", "2023.12,06", "BBE 2022 02 07"). A one-digit day
     /// followed by a lone digit is a day split in two ("2021.02.2 1까지"),
     /// not the 2nd.
     private static let isoRegex = try! NSRegularExpression(
-        pattern: notInCodeBefore + #"(\d{4})([-/.,]\s?|\s)(\d{1,2})([-/.]\s?|\s)(\d{2}|\d(?!\s\d(?!\d)))"# + notInCodeAfter)
+        pattern: notInCodeBefore + #"(\d{4})([-/.,]\s?|\s)(\d{1,2})([-/.,]\s?|\s)(\d{2}|\d(?!\s\d(?!\d)))"# + notInCodeAfter)
     /// Year first with the day run into the month ("2021.0221").
     private static let isoCompactRegex = try! NSRegularExpression(
         pattern: notInCodeBefore + #"(\d{4})\.(\d{2})(\d{2})"# + notInCodeAfter)
-    /// Year and month only ("2021.12", "2027-06").
+    /// Year and month only ("2021.12", "2027-06"). Not "2021.12.": a
+    /// separator after it means the day is missing, not that there's none.
     private static let yearMonthRegex = try! NSRegularExpression(
-        pattern: notInCodeBefore + #"(\d{4})[-/.](\d{2})"# + notInCodeAfter)
+        pattern: notInCodeBefore + #"(\d{4})[-/.](\d{2})(?![\d\-/.,])"#)
     private static let numericRegex = try! NSRegularExpression(
         pattern: #"(?<![\d.,])(?<!\d[-/])(\d{1,2})([-/. ])(\d{1,2})\2(\d{4}|\d{2})"# + notInCodeAfter)
     /// Day and month, then a four-digit year after a different separator
@@ -283,7 +291,7 @@ enum ExpiryDateParser {
     private static let monthNameYearRegex = try! NSRegularExpression(
         pattern: #"(?<![\p{Lu}\d])("# + monthNames + #")\.?\s?[-/.]?\s?(\d{4})(?!\d)"#)
     private static let monthYearRegex = try! NSRegularExpression(
-        pattern: #"(?<![\d.,/])(\d{1,2})([-/. ])(\d{4}|\d{2})(?![\d/.])"#)
+        pattern: #"(?<![\d.,/])(\d{1,2})([-/.])(\d{4}|\d{2})(?![\d/.])"#)
 
     /// What may sit beside a date that is alone on its line ("- 02 2022").
     private static let besideAloneDate = CharacterSet.whitespaces.union(.punctuationCharacters)
@@ -366,12 +374,8 @@ enum ExpiryDateParser {
         }
         each(monthYearRegex) { g in
             guard let month = Int(g[0]), let date = context.lastDay(fullYear(g[2]), month) else { return nil }
-            // "03/2027" stands on its own; "03/27" could be anything, and
-            // "03 2027" only alone on its line.
-            let need: Need = g[2].count == 2 ? .keyword
-                : g[1] == " " ? (g[0].count == 2 ? .keywordUnlessAlone : .keyword)
-                : .nothing
-            return ([date], need)
+            // "03/2027" stands on its own; "03/27" could be anything.
+            return ([date], g[2].count == 2 ? .keyword : .nothing)
         }
         return found.sorted { $0.start < $1.start }
     }

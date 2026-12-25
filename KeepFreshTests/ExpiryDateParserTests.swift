@@ -164,6 +164,14 @@ final class ExpiryDateParserTests: XCTestCase {
         assertDate(["EXP 28.03.25"], day(2028, 3, 25))
     }
 
+    func test_order_aheadReadingBeatsRecentPast() {
+        // Day first it's August just gone; year first it's next August.
+        let reading = parse(["27.08.26"])
+        XCTAssertEqual(reading?.date, day(2027, 8, 26))
+        XCTAssertEqual(reading?.alternative, day(2026, 8, 27))
+        XCTAssertEqual(reading?.isPast, false)
+    }
+
     func test_ambiguityIsOrder() {
         XCTAssertEqual(parse(["EXP 27.06.30"])?.ambiguity, .order)
     }
@@ -229,6 +237,7 @@ final class ExpiryDateParserTests: XCTestCase {
 
     func test_yearFirst_commaForDot() {
         assertDate(["2027,12.27（3）"], day(2027, 12, 27))
+        assertDate(["2027.12,06"], day(2027, 12, 6))
     }
 
     func test_yearFirst_spaces() {
@@ -249,9 +258,9 @@ final class ExpiryDateParserTests: XCTestCase {
     func test_spacedDate_aloneOnItsLine() {
         assertDate(["05 07 2027"], day(2027, 7, 5), alternative: day(2027, 5, 7))
         assertDate(["NET WT 120g", "28 10 27"], day(2027, 10, 28), alternative: day(2028, 10, 27))
-        assertDate(["- 02 2027"], day(2027, 2, 28))
-        XCTAssertNil(parse(["Serves 02 2027"]))
-        XCTAssertNil(parse(["2 2027"]))
+        // A month and year with a space is too often the end of a longer
+        // date ("10 02 2027" read in pieces).
+        XCTAssertNil(parse(["- 02 2027"]))
     }
 
     func test_spacedSlashes() {
@@ -264,6 +273,7 @@ final class ExpiryDateParserTests: XCTestCase {
         assertDate(["2027.12"], day(2027, 12, 31))
         assertDate(["EXP 2027-06"], day(2027, 6, 30))
         XCTAssertNil(parse(["Energy 2027.12 kJ"]))
+        XCTAssertNil(parse(["2027.12."]), "the day is missing")
     }
 
     func test_yearFirst_dayRunIntoMonth() {
