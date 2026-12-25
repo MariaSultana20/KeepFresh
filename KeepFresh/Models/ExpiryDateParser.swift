@@ -42,6 +42,9 @@ struct ExpiryDateReading: Equatable {
 ///   are both offered, the lower one on the pack selected (on one line, the
 ///   first). More, or two that each read two ways, give nothing: an empty
 ///   field beats a guessed expiry date.
+/// - Loose forms ("05 07 2027", "02 2027", "2027.06", "2027.0630") need a
+///   keyword or must stand alone on their line, where they can't be part
+///   of a longer code.
 /// - Believable = from a year ago to ten years ahead.
 /// - "12/03/2027" is read in the region's order (day first in the UK, month
 ///   first in the US, year first in Japan) unless only one order makes a
@@ -71,7 +74,7 @@ enum ExpiryDateParser {
         var candidates: [Candidate] = []
         var carried: Keyword?
         for (lineIndex, rawLine) in lines.enumerated() {
-            let line = fixDigitSlips(in: fixSlashSlips(in: rawLine)).uppercased()
+            let line = closeSpacedSlashes(in: fixDigitSlips(in: fixSlashSlips(in: rawLine))).uppercased()
             let keywords = findKeywords(in: line)
             let dates = findDates(in: line, context: context)
             for found in dates {
@@ -226,6 +229,18 @@ enum ExpiryDateParser {
         let needsKeyword: Bool
     }
 
+    /// What a date form needs before it counts as the expiry date.
+    private enum Need {
+        /// Nothing: "12/03/2027" is plainly a date.
+        case nothing
+        /// An expiry keyword: "120327" on its own is as likely a code.
+        case keyword
+        /// A keyword, or the date alone on its line: "05 07 2027" in the
+        /// middle of a line could be part of a code, but a line holding
+        /// only that is the printed date.
+        case keywordUnlessAlone
+    }
+
     private struct Candidate {
         /// The believable readings, the region's first; never empty.
         let dates: [Date]
@@ -241,9 +256,17 @@ enum ExpiryDateParser {
     private static let notInCodeBefore = #"(?<!\d)(?<!\d[-/.,])"#
     private static let notInCodeAfter = #"(?!\d)(?![-/.]\d)"#
     /// Year first. Labels space the parts loosely ("2021. 11.03",
-    /// "2022.04. 07까지", "2021,12.27", "BBE 2022 02 07").
+    /// "2022.04. 07까지", "2021,12.27", "BBE 2022 02 07"). A one-digit day
+    /// followed by a lone digit is a day split in two ("2021.02.2 1까지"),
+    /// not the 2nd.
     private static let isoRegex = try! NSRegularExpression(
-        pattern: notInCodeBefore + #"(\d{4})([-/.,]\s?|\s)(\d{1,2})([-/.]\s?|\s)(\d{1,2})"# + notInCodeAfter)
+        pattern: notInCodeBefore + #"(\d{4})([-/.,]\s?|\s)(\d{1,2})([-/.]\s?|\s)(\d{2}|\d(?!\s\d(?!\d)))"# + notInCodeAfter)
+    /// Year first with the day run into the month ("2021.0221").
+    private static let isoCompactRegex = try! NSRegularExpression(
+        pattern: notInCodeBefore + #"(\d{4})\.(\d{2})(\d{2})"# + notInCodeAfter)
+    /// Year and month only ("2021.12", "2027-06").
+    private static let yearMonthRegex = try! NSRegularExpression(
+        pattern: notInCodeBefore + #"(\d{4})[-/.](\d{2})"# + notInCodeAfter)
     private static let numericRegex = try! NSRegularExpression(
         pattern: #"(?<![\d.,])(?<!\d[-/])(\d{1,2})([-/. ])(\d{1,2})\2(\d{4}|\d{2})"# + notInCodeAfter)
     /// Day and month, then a four-digit year after a different separator
@@ -260,7 +283,10 @@ enum ExpiryDateParser {
     private static let monthNameYearRegex = try! NSRegularExpression(
         pattern: #"(?<![\p{Lu}\d])("# + monthNames + #")\.?\s?[-/.]?\s?(\d{4})(?!\d)"#)
     private static let monthYearRegex = try! NSRegularExpression(
-        pattern: #"(?<![\d.,/])(\d{1,2})[-/.](\d{4}|\d{2})(?![\d/.])"#)
+        pattern: #"(?<![\d.,/])(\d{1,2})([-/. ])(\d{4}|\d{2})(?![\d/.])"#)
+
+    /// What may sit beside a date that is alone on its line ("- 02 2022").
+    private static let besideAloneDate = CharacterSet.whitespaces.union(.punctuationCharacters)
 
     private static func findDates(in line: String, context: Context) -> [FoundDate] {
         let ns = line as NSString
@@ -268,7 +294,7 @@ enum ExpiryDateParser {
         var claimed = IndexSet()
         var found: [FoundDate] = []
 
-        func each(_ regex: NSRegularExpression, _ body: ([String]) -> ([Date], Bool)?) {
+        func each(_ regex: NSRegularExpression, _ body: ([String]) -> ([Date], Need)?) {
             for result in regex.matches(in: line, range: range) {
                 let span = result.range.location..<NSMaxRange(result.range)
                 guard !claimed.intersects(integersIn: span) else { continue }
@@ -276,8 +302,16 @@ enum ExpiryDateParser {
                     let r = result.range(at: index)
                     return r.location == NSNotFound ? "" : ns.substring(with: r)
                 }
-                guard let (readings, needsKeyword) = body(groups), !readings.isEmpty else { continue }
+                guard let (readings, need) = body(groups), !readings.isEmpty else { continue }
                 claimed.insert(integersIn: span)
+                let needsKeyword: Bool
+                switch need {
+                case .nothing: needsKeyword = false
+                case .keyword: needsKeyword = true
+                case .keywordUnlessAlone:
+                    let rest = ns.substring(to: span.lowerBound) + ns.substring(from: span.upperBound)
+                    needsKeyword = !rest.unicodeScalars.allSatisfy(besideAloneDate.contains)
+                }
                 found.append(FoundDate(readings: readings, start: span.lowerBound, needsKeyword: needsKeyword))
             }
         }
@@ -287,40 +321,57 @@ enum ExpiryDateParser {
                   let date = context.day(year, month, day) else { return nil }
             // "2027 06 30" stands on its own; "2027 6 3" could be a code.
             let spaced = g[1] == " " || g[3] == " "
-            return ([date], spaced && (g[2].count < 2 || g[4].count < 2))
+            return ([date], spaced && (g[2].count < 2 || g[4].count < 2) ? .keyword : .nothing)
+        }
+        each(isoCompactRegex) { g in
+            guard let year = Int(g[0]), let month = Int(g[1]), let day = Int(g[2]),
+                  let date = context.day(year, month, day) else { return nil }
+            return ([date], .keywordUnlessAlone)
         }
         each(mixedNumericRegex) { g in
-            (readings(g[0], g[1], g[2], context: context), false)
+            (readings(g[0], g[1], g[2], context: context), .nothing)
         }
         each(dayMonthNameRegex) { g in
             guard let month = context.months[g[1]], let day = Int(g[0]),
                   let date = context.day(fullYear(g[2]), month, day) else { return nil }
-            return ([date], false)
+            return ([date], .nothing)
         }
         each(monthNameDayRegex) { g in
             guard let month = context.months[g[0]], let day = Int(g[1]),
                   let date = context.day(fullYear(g[2]), month, day) else { return nil }
             // "MAY 24 27" with no keyword could be anything.
-            return ([date], g[2].count == 2)
+            return ([date], g[2].count == 2 ? .keyword : .nothing)
         }
         each(numericRegex) { g in
             // A space-separated date needs a keyword: "6 12 24" is as likely
-            // a lot code as a date.
-            (readings(g[0], g[2], g[3], context: context), g[1] == " ")
+            // a lot code as a date. "05 07 2027" alone on a line is a date.
+            let need: Need = g[1] != " " ? .nothing
+                : g[0].count == 2 && g[2].count == 2 ? .keywordUnlessAlone : .keyword
+            return (readings(g[0], g[2], g[3], context: context), need)
         }
         each(compactRegex) { g in
             // "120327" or "12032027": only right after a keyword.
-            (readings(g[0], g[1], g[2], context: context), true)
+            (readings(g[0], g[1], g[2], context: context), .keyword)
         }
         each(monthNameYearRegex) { g in
             guard let month = context.months[g[0]], let year = Int(g[1]),
                   let date = context.lastDay(year, month) else { return nil }
-            return ([date], false)
+            return ([date], .nothing)
+        }
+        each(yearMonthRegex) { g in
+            guard let year = Int(g[0]), let month = Int(g[1]),
+                  let date = context.lastDay(year, month) else { return nil }
+            // "2021.12" could be a decimal mid-line; alone, it's a date.
+            return ([date], .keywordUnlessAlone)
         }
         each(monthYearRegex) { g in
-            guard let month = Int(g[0]), let date = context.lastDay(fullYear(g[1]), month) else { return nil }
-            // "03/2027" stands on its own; "03/27" could be anything.
-            return ([date], g[1].count == 2)
+            guard let month = Int(g[0]), let date = context.lastDay(fullYear(g[2]), month) else { return nil }
+            // "03/2027" stands on its own; "03/27" could be anything, and
+            // "03 2027" only alone on its line.
+            let need: Need = g[2].count == 2 ? .keyword
+                : g[1] == " " ? (g[0].count == 2 ? .keywordUnlessAlone : .keyword)
+                : .nothing
+            return ([date], need)
         }
         return found.sorted { $0.start < $1.start }
     }
@@ -431,6 +482,15 @@ enum ExpiryDateParser {
             result.replaceSubrange(range, with: date.replacingOccurrences(of: "|", with: "/"))
         }
         return result
+    }
+
+    private static let spacedSlash = try! NSRegularExpression(pattern: #"(?<=\d) +/ +(?=\d)"#)
+
+    /// Some labels space the slashes out ("18 / 04 / 21"). Closed up only
+    /// with a digit and a space on both sides, so "150g / 100g" stays.
+    static func closeSpacedSlashes(in text: String) -> String {
+        spacedSlash.stringByReplacingMatches(
+            in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "/")
     }
 
     private static let slipZero = try! NSRegularExpression(pattern: #"(?<=\d)[Oo]|[Oo](?=\d)"#)

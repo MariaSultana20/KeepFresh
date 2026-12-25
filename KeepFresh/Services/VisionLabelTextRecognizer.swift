@@ -5,6 +5,11 @@ import Vision
 /// tested with lines typed into the test instead of real photos.
 protocol LabelTextRecognizing {
     func recognizeLines(in image: UIImage) async throws -> [RecognizedLine]
+    /// A slower, closer read for print too small for the first one: the
+    /// photo in overlapping parts, each enlarged. Lines are in reading
+    /// order with boxes in the whole photo; parts overlap, so a line can
+    /// appear more than once.
+    func recognizeSmallPrint(in image: UIImage) async throws -> [RecognizedLine]
 }
 
 enum LabelTextRecognitionError: LocalizedError {
@@ -36,24 +41,50 @@ struct VisionLabelTextRecognizer: LabelTextRecognizing {
         let usesLanguageCorrection = usesLanguageCorrection
         // Vision's perform is synchronous and slow (~0.5–1 s): keep it off
         // the main thread.
-        return try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                let request = VNRecognizeTextRequest()
-                request.recognitionLevel = .accurate
-                request.automaticallyDetectsLanguage = true
-                request.usesLanguageCorrection = usesLanguageCorrection
-                request.customWords = Self.labelWords
-                let handler = VNImageRequestHandler(cgImage: prepared.image, orientation: prepared.orientation)
-                do {
-                    try handler.perform([request])
-                    let lines = (request.results ?? []).compactMap { observation -> RecognizedLine? in
-                        guard let text = observation.topCandidates(1).first?.string else { return nil }
-                        return RecognizedLine(text: text, box: observation.boundingBox)
-                    }
-                    continuation.resume(returning: RecognizedLine.readingOrder(lines))
-                } catch {
-                    continuation.resume(throwing: error)
+        return try await Self.offMainThread {
+            let lines = try Self.recognize(prepared.image, orientation: prepared.orientation,
+                                           usesLanguageCorrection: usesLanguageCorrection)
+            return RecognizedLine.readingOrder(lines)
+        }
+    }
+
+    func recognizeSmallPrint(in image: UIImage) async throws -> [RecognizedLine] {
+        guard let whole = LabelImagePreparer.prepareUpright(image) else {
+            throw LabelTextRecognitionError.unreadableImage
+        }
+        let usesLanguageCorrection = usesLanguageCorrection
+        // Five reads of about a second each.
+        return try await Self.offMainThread {
+            var lines: [RecognizedLine] = []
+            for tile in LabelImagePreparer.tiles(of: whole) {
+                for line in try Self.recognize(tile.image, orientation: .up,
+                                               usesLanguageCorrection: usesLanguageCorrection) {
+                    lines.append(RecognizedLine(text: line.text, box: tile.boxInWhole(line.box)))
                 }
+            }
+            return RecognizedLine.readingOrder(lines)
+        }
+    }
+
+    private static func recognize(
+        _ image: CGImage, orientation: CGImagePropertyOrientation, usesLanguageCorrection: Bool
+    ) throws -> [RecognizedLine] {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.automaticallyDetectsLanguage = true
+        request.usesLanguageCorrection = usesLanguageCorrection
+        request.customWords = labelWords
+        try VNImageRequestHandler(cgImage: image, orientation: orientation).perform([request])
+        return (request.results ?? []).compactMap { observation in
+            guard let text = observation.topCandidates(1).first?.string else { return nil }
+            return RecognizedLine(text: text, box: observation.boundingBox)
+        }
+    }
+
+    private static func offMainThread<T>(_ work: @escaping () throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(with: Result { try work() })
             }
         }
     }

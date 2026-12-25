@@ -94,9 +94,10 @@ final class ExpiryDateParserTests: XCTestCase {
         XCTAssertNil(parse(["120327"]))
     }
 
-    func test_spaceSeparated_needsKeyword() {
+    func test_spaceSeparated_needsKeywordOrOwnLine() {
         assertDate(["EXP 12 03 2027"], day(2027, 3, 12), alternative: day(2027, 12, 3))
-        XCTAssertNil(parse(["12 03 2027"]))
+        XCTAssertNil(parse(["CODE 12 03 2027"]))
+        XCTAssertNil(parse(["6 12 27"]))
     }
 
     func test_noSpaceAfterKeyword() {
@@ -243,6 +244,38 @@ final class ExpiryDateParserTests: XCTestCase {
     func test_mixedSeparators_fourDigitYear() {
         assertDate(["01/12 2027"], day(2027, 12, 1), alternative: day(2027, 1, 12))
         assertDate(["EXP 25. 03. 2027"], day(2027, 3, 25))
+    }
+
+    func test_spacedDate_aloneOnItsLine() {
+        assertDate(["05 07 2027"], day(2027, 7, 5), alternative: day(2027, 5, 7))
+        assertDate(["NET WT 120g", "28 10 27"], day(2027, 10, 28), alternative: day(2028, 10, 27))
+        assertDate(["- 02 2027"], day(2027, 2, 28))
+        XCTAssertNil(parse(["Serves 02 2027"]))
+        XCTAssertNil(parse(["2 2027"]))
+    }
+
+    func test_spacedSlashes() {
+        assertDate(["18 / 04 / 27"], day(2027, 4, 18))
+        XCTAssertEqual(ExpiryDateParser.closeSpacedSlashes(in: "18 / 04 / 27"), "18/04/27")
+        XCTAssertEqual(ExpiryDateParser.closeSpacedSlashes(in: "150g / 100g"), "150g / 100g")
+    }
+
+    func test_yearMonth_aloneOrAfterKeyword() {
+        assertDate(["2027.12"], day(2027, 12, 31))
+        assertDate(["EXP 2027-06"], day(2027, 6, 30))
+        XCTAssertNil(parse(["Energy 2027.12 kJ"]))
+    }
+
+    func test_yearFirst_dayRunIntoMonth() {
+        assertDate(["2027.0221"], day(2027, 2, 21))
+        XCTAssertNil(parse(["No. 2027.0221 A"]))
+    }
+
+    func test_yearFirst_daySplitInTwo_isNotTheSecond() {
+        // OCR read "2027.02.21까지" as "2027.02.2 1까지".
+        XCTAssertNil(parse(["2027.02.2 1까지"]))
+        // A time after the date is fine.
+        assertDate(["2027.02.2 14:00"], day(2027, 2, 2))
     }
 
     func test_monthNameDay_twoDigitYear_afterKeyword() {

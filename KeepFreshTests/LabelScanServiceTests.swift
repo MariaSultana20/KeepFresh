@@ -4,13 +4,27 @@ import XCTest
 
 final class LabelScanServiceTests: XCTestCase {
 
-    private struct StubRecognizer: LabelTextRecognizing {
-        var lines: [RecognizedLine] = []
+    private final class StubRecognizer: LabelTextRecognizing, @unchecked Sendable {
+        var lines: [RecognizedLine]
         var error: Error?
+        var smallPrintLines: [RecognizedLine] = []
+        var smallPrintError: Error?
+        var smallPrintCount = 0
+
+        init(lines: [RecognizedLine] = [], error: Error? = nil) {
+            self.lines = lines
+            self.error = error
+        }
 
         func recognizeLines(in image: UIImage) async throws -> [RecognizedLine] {
             if let error { throw error }
             return lines
+        }
+
+        func recognizeSmallPrint(in image: UIImage) async throws -> [RecognizedLine] {
+            smallPrintCount += 1
+            if let smallPrintError { throw smallPrintError }
+            return smallPrintLines
         }
     }
 
@@ -111,6 +125,37 @@ final class LabelScanServiceTests: XCTestCase {
         XCTAssertEqual(result.expiry.map { Calendar.current.component(.month, from: $0.date) }, 3)
     }
 
+    func test_scan_dateFound_noSmallPrintRead() async throws {
+        let recognizer = StubRecognizer(lines: [RecognizedLine("USE BY 25/03/\(Self.nextYear)", height: 0.02)])
+        _ = try await service(recognizer).scan(UIImage())
+        XCTAssertEqual(recognizer.smallPrintCount, 0)
+    }
+
+    func test_scan_noDate_takesDateFromSmallPrint_keepsTheRest() async throws {
+        let recognizer = StubRecognizer(lines: [
+            RecognizedLine("Whole Milk", height: 0.1),
+            RecognizedLine("2 L", height: 0.05),
+        ])
+        recognizer.smallPrintLines = [
+            RecognizedLine("Whole", height: 0.3),
+            RecognizedLine("500 g", height: 0.2),
+            RecognizedLine("BEST BEFORE 14/05/\(Self.nextYear)", height: 0.1),
+        ]
+        let result = try await service(recognizer).scan(UIImage())
+        XCTAssertEqual(recognizer.smallPrintCount, 1)
+        XCTAssertEqual(result.name, "Milk")
+        XCTAssertEqual(result.size, PackageSize(quantity: 2, unit: .liter))
+        XCTAssertEqual(result.expiry.map { Calendar.current.component(.day, from: $0.date) }, 14)
+    }
+
+    func test_scan_smallPrintFails_keepsFirstRead() async throws {
+        let recognizer = StubRecognizer(lines: [RecognizedLine("Whole Milk", height: 0.1)])
+        recognizer.smallPrintError = LabelTextRecognitionError.unreadableImage
+        let result = try await service(recognizer).scan(UIImage())
+        XCTAssertEqual(result.name, "Milk")
+        XCTAssertNil(result.expiry)
+    }
+
     func test_scan_nothingReadable_isEmptyNotAnError() async throws {
         let result = try await service(StubRecognizer()).scan(UIImage())
         XCTAssertTrue(result.isEmpty)
@@ -171,6 +216,12 @@ final class LabelScanServiceTests: XCTestCase {
         }
         let lines = try await VisionLabelTextRecognizer().recognizeLines(in: image)
         XCTAssertEqual(lines.first?.text, "Whole Milk", "\(lines.map(\.text))")
+
+        // The parts overlap, so the closer read sees the date at least once,
+        // with its box back in the whole photo (bottom third, as drawn).
+        let closer = try await VisionLabelTextRecognizer().recognizeSmallPrint(in: image)
+        let date = try XCTUnwrap(closer.first { $0.text.contains("14/05/") }, "\(closer.map(\.text))")
+        XCTAssertLessThan(date.box.midY, 0.4)
 
         let result = await service(StubRecognizer()).read(lines)
         XCTAssertEqual(result.name, "Milk")

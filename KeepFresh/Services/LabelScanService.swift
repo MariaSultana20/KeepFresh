@@ -46,7 +46,26 @@ final class LabelScanService: LabelScanServiceProtocol {
 
     func scan(_ image: UIImage) async throws -> LabelScanResult {
         let lines = try await recognizer.recognizeLines(in: image)
-        return await read(lines)
+        // Also loads the catalog before the two reads below share it.
+        guard readRules(lines).expiry == nil else { return await read(lines) }
+        // No date: often print too small for one read of the whole photo.
+        // Read it closer, in parts, while the model names the product.
+        async let closerExpiry = expiryInSmallPrint(of: image)
+        var result = await read(lines)
+        result.expiry = await closerExpiry
+        return result
+    }
+
+    /// The date from the small-print read; nil if it finds none or fails.
+    /// The first read already gave a result, so a failure here only means
+    /// no date, like a label without one.
+    private func expiryInSmallPrint(of image: UIImage) async -> ExpiryDateReading? {
+        do {
+            return readRules(try await recognizer.recognizeSmallPrint(in: image)).expiry
+        } catch {
+            log.error("Small-print read failed: \(String(describing: error), privacy: .public)")
+            return nil
+        }
     }
 
     func read(_ lines: [RecognizedLine]) async -> LabelScanResult {
