@@ -1,41 +1,23 @@
 import SwiftUI
 
-/// Insights: a month of activity in grouped cards. Pushed by
-/// `HomeCoordinator` in a `UIHostingController`; navigation goes out
-/// through the callbacks.
+/// The Insights screen on its own: `InsightsContent` in a scroll view,
+/// loading its own events. Home shows `InsightsContent` directly, inside
+/// its own scroll view and with events it already fetched.
 struct InsightsView: View {
     let viewModel: InsightsViewModel
     var calendar: Calendar = .current
-    /// A day in the activity calendar was tapped.
     var onSelectDay: (Date) -> Void = { _ in }
     var onChangeReminder: () -> Void = {}
     var onShowHistory: () -> Void = {}
 
     @State private var loadError: String?
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                monthSwitcher
-                if viewModel.hasLoaded {
-                    if viewModel.isMonthEmpty {
-                        EmptyStateRepresentable(
-                            symbolName: "chart.bar",
-                            title: viewModel.emptyTitle,
-                            message: InsightsViewModel.emptyMessage
-                        )
-                        .padding(.top, 24)
-                    } else {
-                        sections
-                    }
-                    if !viewModel.events.isEmpty {
-                        historyRow
-                    }
-                }
-            }
-            .padding(.horizontal, AppTheme.Metrics.screenMargin)
-            .padding(.vertical, 16)
+            InsightsContent(
+                viewModel: viewModel, calendar: calendar, onSelectDay: onSelectDay,
+                onChangeReminder: onChangeReminder, onShowHistory: onShowHistory
+            )
         }
         .background(Color(uiColor: AppTheme.Color.background))
         .onAppear { Task { await reload() } }
@@ -58,6 +40,43 @@ struct InsightsView: View {
         } catch {
             loadError = error.localizedDescription
         }
+    }
+}
+
+/// A month of activity in grouped cards, with no scroll view of its own
+/// and no loading: whoever shows it feeds `viewModel` and scrolls it.
+/// Navigation goes out through the callbacks.
+struct InsightsContent: View {
+    let viewModel: InsightsViewModel
+    var calendar: Calendar = .current
+    /// A day in the activity calendar was tapped.
+    var onSelectDay: (Date) -> Void = { _ in }
+    var onChangeReminder: () -> Void = {}
+    var onShowHistory: () -> Void = {}
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            monthSwitcher
+            if viewModel.hasLoaded {
+                if viewModel.isMonthEmpty {
+                    EmptyStateRepresentable(
+                        symbolName: "chart.bar",
+                        title: viewModel.emptyTitle,
+                        message: InsightsViewModel.emptyMessage
+                    )
+                    .padding(.top, 24)
+                } else {
+                    sections
+                }
+                if !viewModel.events.isEmpty {
+                    historyRow
+                }
+            }
+        }
+        .padding(.horizontal, AppTheme.Metrics.screenMargin)
+        .padding(.vertical, 16)
     }
 
     // MARK: Month switcher
