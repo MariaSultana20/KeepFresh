@@ -51,16 +51,23 @@ final class FirstRunUITests: XCTestCase {
     private func launchToReminderOffer(file: StaticString = #filePath, line: UInt = #line) {
         app = .launchKeepFresh(seed: .sample, extraArguments: ["-uiTestFirstRun"])
         app.buttons["welcome.continue"].waitAndTap(file: file, line: line)
+        app.tabBars.firstMatch.waitToExist(file: file, line: line)
         // The soonest reminder among the sample items.
-        app.staticTexts["Get a reminder before Milk expires?"].waitToExist(timeout: 10, file: file, line: line)
+        let title = app.staticTexts["Get a reminder before Milk expires?"]
+        XCTAssertTrue(
+            title.waitForExistence(timeout: 10), "No reminder offer. On screen:\n\(app.debugDescription)",
+            file: file, line: line
+        )
     }
 
     private func assertNotificationsRow(shows value: String, file: StaticString = #filePath, line: UInt = #line) {
         app.openTab("Settings", file: file, line: line)
-        let row = app.cells["settings-row-notifications"].waitToExist(file: file, line: line)
+        // By id, not as a cell: the row is a link once iOS has been asked,
+        // because it then opens the Settings app.
+        let row = app.element(id: "settings-row-notifications").waitToExist(file: file, line: line)
         XCTAssertTrue(
-            row.staticTexts[value].waitForExistence(timeout: 3), "Notifications should read \(value)",
-            file: file, line: line
+            row.staticTexts[value].waitForExistence(timeout: 3),
+            "Notifications should read \(value). Row:\n\(row.debugDescription)", file: file, line: line
         )
     }
 }
