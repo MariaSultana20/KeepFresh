@@ -1,0 +1,117 @@
+import XCTest
+@testable import KeepFresh
+
+@MainActor
+final class FirstRunStoreTests: XCTestCase {
+
+    private var defaults: UserDefaults!
+    private let suiteName = "FirstRunStoreTests"
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suiteName)
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        defaults = nil
+        super.tearDown()
+    }
+
+    func test_newInstall_hasSeenNothing() {
+        let store = UserDefaultsFirstRunStore(defaults: defaults)
+
+        XCTAssertFalse(store.hasSeenWelcome)
+        XCTAssertFalse(store.hasOfferedReminders)
+    }
+
+    func test_flags_persistAcrossLaunches_andResetTogether() {
+        let store = UserDefaultsFirstRunStore(defaults: defaults)
+        store.hasSeenWelcome = true
+        store.hasOfferedReminders = true
+
+        let nextLaunch = UserDefaultsFirstRunStore(defaults: defaults)
+        XCTAssertTrue(nextLaunch.hasSeenWelcome)
+        XCTAssertTrue(nextLaunch.hasOfferedReminders)
+
+        nextLaunch.reset()
+        XCTAssertFalse(UserDefaultsFirstRunStore(defaults: defaults).hasSeenWelcome)
+        XCTAssertFalse(UserDefaultsFirstRunStore(defaults: defaults).hasOfferedReminders)
+    }
+}
+
+@MainActor
+final class ReminderOfferServiceTests: XCTestCase {
+
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    private let milk = Item(name: "Milk", category: "Dairy", expiryDate: Date(), reminderDaysBefore: 1)
+
+    private func reminder(for items: [Item], day: Int = 3) -> PlannedReminder {
+        PlannedReminder(
+            id: "reminder.\(day)",
+            fireDate: calendar.date(from: DateComponents(year: 2027, month: 1, day: day, hour: 9))!,
+            title: "", body: "", itemIDs: items.map(\.id),
+            categoryID: ReminderCategory.item, threadID: ReminderCategory.thread
+        )
+    }
+
+    private func makeService(
+        items: [Item], permission: NotificationPermissionStatus = .notSetUp,
+        firstRun: InMemoryFirstRunStore? = nil
+    ) -> ReminderOfferService {
+        ReminderOfferService(
+            itemRepository: InMemoryItemRepository(seedItems: items),
+            permissionProvider: FakeNotificationPermissionProvider(current: permission),
+            firstRunStore: firstRun ?? InMemoryFirstRunStore(), calendar: calendar, locale: Locale(identifier: "en_US")
+        )
+    }
+
+    func test_firstReminder_offersWithTheItemAndDate() async throws {
+        let offer = try await makeService(items: [milk]).offer(for: [reminder(for: [milk])])
+
+        XCTAssertEqual(offer?.title, "Get a reminder before Milk expires?")
+        let message = try XCTUnwrap(offer?.message)
+        XCTAssertTrue(message.contains("January 3 at 9:00"), message)
+    }
+
+    func test_severalReminders_offersForTheSoonest() async throws {
+        let bread = Item(name: "Bread", category: "Bakery", expiryDate: Date(), reminderDaysBefore: 1)
+        let offer = try await makeService(items: [milk, bread])
+            .offer(for: [reminder(for: [milk], day: 9), reminder(for: [bread], day: 5)])
+
+        XCTAssertEqual(offer?.title, "Get a reminder before Bread expires?")
+    }
+
+    func test_summaryOfSeveralItems_usesGeneralWords() async throws {
+        let bread = Item(name: "Bread", category: "Bakery", expiryDate: Date(), reminderDaysBefore: 1)
+        let offer = try await makeService(items: [milk, bread]).offer(for: [reminder(for: [milk, bread])])
+
+        XCTAssertEqual(offer?.title, "Get a reminder before things expire?")
+    }
+
+    func test_nothingPlanned_noOffer() async throws {
+        let offer = try await makeService(items: [milk]).offer(for: [])
+        XCTAssertNil(offer)
+    }
+
+    func test_permissionAlreadyAnswered_noOffer() async throws {
+        for status in [NotificationPermissionStatus.on, .off] {
+            let offer = try await makeService(items: [milk], permission: status).offer(for: [reminder(for: [milk])])
+            XCTAssertNil(offer, "\(status)")
+        }
+    }
+
+    func test_offeredBefore_noOffer() async throws {
+        let service = makeService(items: [milk])
+        service.markOffered()
+
+        let offer = try await service.offer(for: [reminder(for: [milk])])
+        XCTAssertNil(offer)
+    }
+}
