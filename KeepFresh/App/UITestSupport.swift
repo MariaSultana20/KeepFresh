@@ -39,10 +39,11 @@ enum UITestSupport {
         UIView.setAnimationsEnabled(false)
         let items = seed == .sample ? sampleItems() : []
         let shopping = seed == .sample ? sampleShoppingList() : []
+        let events = seed == .sample ? sampleEvents() : []
         return AppCoordinator(
             window: window,
             itemRepository: InMemoryItemRepository(seedItems: items),
-            eventRepository: InMemoryItemEventRepository(),
+            eventRepository: InMemoryItemEventRepository(seedEvents: events),
             shoppingListRepository: InMemoryShoppingListRepository(seedItems: shopping),
             notificationService: InMemoryNotificationService(),
             productImageService: InMemoryProductImageService(),
@@ -75,6 +76,25 @@ enum UITestSupport {
             ShoppingListItem(name: "Eggs", quantity: 12, unit: .piece, createdAt: daysFromNow(-1)),
             ShoppingListItem(name: "Butter", category: "Dairy", isChecked: true,
                              createdAt: daysFromNow(-2), checkedAt: daysFromNow(0)),
+        ]
+    }
+
+    /// This month's history: 3 used, 1 thrown away, so Home's Progress
+    /// chip reads 75%. Dated now rather than days ago so every event stays
+    /// in the current month, even on the 1st. The names don't match any
+    /// sample item, so tests that look an item up in History aren't fooled.
+    private static func sampleEvents() -> [ItemEvent] {
+        let now = Date()
+        func event(_ name: String, _ category: String, _ kind: ItemEvent.Kind,
+                   _ status: ExpiryStatus, daysFromExpiry: Int) -> ItemEvent {
+            ItemEvent(itemID: UUID(), itemName: name, category: category, quantity: 1, unit: .piece,
+                      kind: kind, date: now, statusAtEvent: status, daysFromExpiry: daysFromExpiry)
+        }
+        return [
+            event("Bananas", "Produce", .used, .expiringSoon, daysFromExpiry: 1),
+            event("Sourdough", "Bakery", .used, .good, daysFromExpiry: 4),
+            event("Spinach", "Produce", .used, .expiringSoon, daysFromExpiry: 0),
+            event("Cheddar", "Dairy", .discarded, .expired, daysFromExpiry: -2),
         ]
     }
 
