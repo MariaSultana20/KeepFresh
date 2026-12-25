@@ -3,6 +3,9 @@ import UIKit
 /// The one screen a new user sees before Home: what KeepFresh does, in three
 /// lines, and Continue.
 ///
+/// The rows come in one by one, in step with the picture: the first as the
+/// ring starts to run down, the last (reminders) as the bell rings.
+///
 /// The animation never holds the user up: Continue is visible and works from
 /// the first frame. With Reduce Motion on, everything is simply there.
 final class WelcomeViewController: UIViewController {
@@ -38,7 +41,7 @@ final class WelcomeViewController: UIViewController {
     private lazy var featureRows = Self.features.map(makeRow)
     private var hasAppeared = false
 
-    /// Everything that slides in, in order.
+    /// Everything that slides in.
     private var enteringViews: [UIView] { [titleLabel] + featureRows }
 
     private var shouldAnimate: Bool {
@@ -69,14 +72,22 @@ final class WelcomeViewController: UIViewController {
         hasAppeared = true
         guard enteringViews.contains(where: { $0.alpha == 0 }) else { return }
         heroView.play()
-        for (index, view) in enteringViews.enumerated() {
-            UIView.animate(
-                withDuration: 0.5, delay: 0.15 + 0.1 * Double(index),
-                options: [.curveEaseOut, .allowUserInteraction]
-            ) {
-                view.alpha = 1
-                view.transform = .identity
-            }
+        slideIn(titleLabel, delay: 0.1)
+        // Evenly spread from the ring's start to the bell. The gap is longer
+        // than a row's own animation, so each one settles before the next.
+        let start = WelcomeHeroView.Timing.ringDelay
+        let gap = (WelcomeHeroView.Timing.bellDelay - start) / Double(featureRows.count - 1)
+        for (index, row) in featureRows.enumerated() {
+            slideIn(row, delay: start + gap * Double(index))
+        }
+    }
+
+    private func slideIn(_ view: UIView, delay: TimeInterval) {
+        UIView.animate(
+            withDuration: 0.45, delay: delay, options: [.curveEaseOut, .allowUserInteraction]
+        ) {
+            view.alpha = 1
+            view.transform = .identity
         }
     }
 

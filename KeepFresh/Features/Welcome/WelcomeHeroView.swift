@@ -16,9 +16,11 @@ final class WelcomeHeroView: UIView {
         static let remaining: CGFloat = 0.28
     }
 
-    private enum Timing {
-        static let ringDelay = 0.45
+    /// Shared with the screen, so its rows keep pace with the picture.
+    enum Timing {
+        static let ringDelay = 0.5
         static let ringDuration = 1.2
+        /// The bell pops in as the ring comes to rest.
         static let bellDelay = ringDelay + ringDuration - 0.1
         static let ringingDelay = bellDelay + 0.2
     }
