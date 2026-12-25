@@ -81,7 +81,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             shoppingListRepository: SwiftDataShoppingListRepository(modelContext: context),
             notificationService: LocalNotificationService(),
             settingsStore: appDelegate.settingsStore,
-            notificationResponses: appDelegate.notificationResponseHandler
+            notificationResponses: appDelegate.notificationResponseHandler,
+            ratingPromptStore: UserDefaultsRatingPromptStore()
         )
         appCoordinator = coordinator
         coordinator.start()

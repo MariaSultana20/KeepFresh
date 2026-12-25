@@ -112,7 +112,10 @@
 		0598EE7949C7728A745C9A4F /* ItemEventEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A06AC340B79B3C31B8B6803 /* ItemEventEntity.swift */; };
 		94FC704F9D30F5E24EE66651 /* ItemEventRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26F4D1B6E86E3DF34593D007 /* ItemEventRepositoryTests.swift */; };
 		56DB57D1D3E79E898CA81683 /* ItemConsumptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C2E42A8A1296054F97C826C /* ItemConsumptionService.swift */; };
+		E372729678142E733A090887 /* StoreKitReviewRequester.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB18FE29F09E18B95F6C660D /* StoreKitReviewRequester.swift */; };
+		31441BBD44948C0AAE53B4FC /* RatingPromptService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30F6D7E1A4EDE383AA243B4F /* RatingPromptService.swift */; };
 		0BD88AE1BC48942B66305E34 /* ItemConsumptionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */; };
+		28CD48CC8C49600AB501128D /* RatingPromptServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37AD503199832C59F9394FD /* RatingPromptServiceTests.swift */; };
 		E78657119D7E847B2875B595 /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4323B07980024A5EF313CC4A /* ToastView.swift */; };
 		49D538C45271B289590898DB /* ToastPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71FFEE6DFE4B384422139691 /* ToastPresenter.swift */; };
 		7A1C0D5E2B3F4A6C8D9E0F22 /* TabRootNavigationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D5E2B3F4A6C8D9E0F21 /* TabRootNavigationController.swift */; };
@@ -345,7 +348,10 @@
 		2A06AC340B79B3C31B8B6803 /* ItemEventEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEventEntity.swift; sourceTree = "<group>"; };
 		26F4D1B6E86E3DF34593D007 /* ItemEventRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEventRepositoryTests.swift; sourceTree = "<group>"; };
 		3C2E42A8A1296054F97C826C /* ItemConsumptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemConsumptionService.swift; sourceTree = "<group>"; };
+		EB18FE29F09E18B95F6C660D /* StoreKitReviewRequester.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreKitReviewRequester.swift; sourceTree = "<group>"; };
+		30F6D7E1A4EDE383AA243B4F /* RatingPromptService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingPromptService.swift; sourceTree = "<group>"; };
 		C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemConsumptionServiceTests.swift; sourceTree = "<group>"; };
+		A37AD503199832C59F9394FD /* RatingPromptServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingPromptServiceTests.swift; sourceTree = "<group>"; };
 		4323B07980024A5EF313CC4A /* ToastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastView.swift; sourceTree = "<group>"; };
 		71FFEE6DFE4B384422139691 /* ToastPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastPresenter.swift; sourceTree = "<group>"; };
 		7A1C0D5E2B3F4A6C8D9E0F21 /* TabRootNavigationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabRootNavigationController.swift; sourceTree = "<group>"; };
@@ -645,6 +651,8 @@
 				7897975DB7700A99AF560A02 /* ItemEventRepository.swift */,
 				2A06AC340B79B3C31B8B6803 /* ItemEventEntity.swift */,
 				3C2E42A8A1296054F97C826C /* ItemConsumptionService.swift */,
+				EB18FE29F09E18B95F6C660D /* StoreKitReviewRequester.swift */,
+				30F6D7E1A4EDE383AA243B4F /* RatingPromptService.swift */,
 				546C6E6BAF89A63E7F64FF75 /* ItemOpeningService.swift */,
 				3C4FFFE6463A1392ADB33AD8 /* ReminderPlanner.swift */,
 				7238ABBAB1751262B06EE58A /* ReminderSyncService.swift */,
@@ -762,6 +770,7 @@
 				FCD9FC86BC5BCEE95170C233 /* NotificationSyncTests.swift */,
 				26F4D1B6E86E3DF34593D007 /* ItemEventRepositoryTests.swift */,
 				C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */,
+				A37AD503199832C59F9394FD /* RatingPromptServiceTests.swift */,
 				D99A39D7B27CEFA1A5DC751C /* ConsumptionAmountViewModelTests.swift */,
 				FB53478D5CFB0C5D53E0FBE5 /* HistoryViewModelTests.swift */,
 				0951FEEBED61ADEDBE8329AB /* HomeStatsCalculatorTests.swift */,
@@ -1083,6 +1092,7 @@
 				3399F3697FD825493831665F /* NotificationSyncTests.swift in Sources */,
 				94FC704F9D30F5E24EE66651 /* ItemEventRepositoryTests.swift in Sources */,
 				0BD88AE1BC48942B66305E34 /* ItemConsumptionServiceTests.swift in Sources */,
+				28CD48CC8C49600AB501128D /* RatingPromptServiceTests.swift in Sources */,
 				C64BA7F96DD713219958B4DA /* ConsumptionAmountViewModelTests.swift in Sources */,
 				A3CAFEFD52E4C06C2C53FF24 /* HistoryViewModelTests.swift in Sources */,
 				F5082D046324EF7190DEFC4E /* HomeStatsCalculatorTests.swift in Sources */,
@@ -1193,6 +1203,8 @@
 				DA8209EE056CADA72C1A4C2F /* ItemEventRepository.swift in Sources */,
 				0598EE7949C7728A745C9A4F /* ItemEventEntity.swift in Sources */,
 				56DB57D1D3E79E898CA81683 /* ItemConsumptionService.swift in Sources */,
+				E372729678142E733A090887 /* StoreKitReviewRequester.swift in Sources */,
+				31441BBD44948C0AAE53B4FC /* RatingPromptService.swift in Sources */,
 				E78657119D7E847B2875B595 /* ToastView.swift in Sources */,
 				49D538C45271B289590898DB /* ToastPresenter.swift in Sources */,
 				7A1C0D5E2B3F4A6C8D9E0F22 /* TabRootNavigationController.swift in Sources */,
