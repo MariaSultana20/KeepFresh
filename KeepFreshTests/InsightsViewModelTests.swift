@@ -131,4 +131,29 @@ final class InsightsViewModelTests: XCTestCase {
         try await viewModel.load()
         XCTAssertEqual(viewModel.monthTitle, "December 2026")
     }
+
+    func test_applyEvents_showsThemWithoutFetchingAndClampsTheMonth() {
+        let now = now
+        let viewModel = InsightsViewModel(
+            repository: InMemoryItemEventRepository(), calendar: calendar,
+            locale: Locale(identifier: "en_US"), now: { now }
+        )
+        XCTAssertFalse(viewModel.hasLoaded)
+
+        let old = event(.used, on: date(2026, 10, 5))
+        viewModel.apply(events: [event(.discarded, on: date(2026, 12, 5)), old])
+        XCTAssertTrue(viewModel.hasLoaded)
+        XCTAssertEqual(viewModel.progress.discarded, 1)
+        viewModel.showPreviousMonth()
+        viewModel.showPreviousMonth()
+        XCTAssertEqual(viewModel.monthTitle, "October 2026")
+
+        viewModel.apply(events: [event(.used, on: date(2026, 12, 5))])
+        XCTAssertEqual(viewModel.monthTitle, "December 2026")
+        XCTAssertFalse(viewModel.canGoBack)
+
+        viewModel.apply(events: [])
+        XCTAssertTrue(viewModel.isMonthEmpty)
+        XCTAssertEqual(viewModel.monthTitle, "December 2026")
+    }
 }

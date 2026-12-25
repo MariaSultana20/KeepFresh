@@ -21,6 +21,16 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
         self.window = window
 
+        #if DEBUG
+        // KeepFreshUITests: the real app on in-memory fakes (UITestSupport).
+        if UITestSupport.isActive {
+            let coordinator = UITestSupport.makeCoordinator(window: window)
+            appCoordinator = coordinator
+            coordinator.start()
+            return
+        }
+        #endif
+
         // Automated screenshot capture (scripts/capture-screenshots.sh) runs
         // the app with -screenshotMode to render one seeded screen in
         // isolation, on in-memory fakes instead of SwiftData. This
@@ -203,16 +213,16 @@ enum ScreenshotRouter {
     private static func tabBar(
         selectedIndex: Int, repository: ItemRepository, notifications: NotificationServiceProtocol
     ) -> UITabBarController {
-        let home = UINavigationController(rootViewController: HomeViewController(itemRepository: repository))
+        let home = TabRootNavigationController(rootViewController: HomeViewController(itemRepository: repository))
         home.tabBarItem = UITabBarItem(title: "Home", image: UIImage(systemName: "house.fill"), tag: 0)
 
-        let items = UINavigationController(rootViewController: ItemsViewController(itemRepository: repository))
+        let items = TabRootNavigationController(rootViewController: ItemsViewController(itemRepository: repository))
         items.tabBarItem = UITabBarItem(title: "Items", image: UIImage(systemName: "list.bullet"), tag: 1)
 
         let addPlaceholder = UIViewController()
         addPlaceholder.tabBarItem = UITabBarItem(title: "Add Item", image: UIImage(systemName: "plus.circle.fill"), tag: 2)
 
-        let shopping = UINavigationController()
+        let shopping = TabRootNavigationController()
         let shoppingCoordinator = ShoppingCoordinator(
             navigationController: shopping,
             service: ShoppingListService(repository: InMemoryShoppingListRepository()),
@@ -221,7 +231,7 @@ enum ScreenshotRouter {
         )
         shoppingCoordinator.start()
 
-        let settings = UINavigationController()
+        let settings = TabRootNavigationController()
         let settingsCoordinator = SettingsCoordinator(
             navigationController: settings,
             itemRepository: repository, eventRepository: InMemoryItemEventRepository(),
@@ -328,7 +338,8 @@ enum DemoSupport {
             case "calendar":
                 home?.onCalendarTapped?()
             case "insights":
-                home?.onInsightsTapped?()
+                // Insights is Home's Progress side.
+                home?.select(.progress, animated: false)
             case "details":
                 // Has a photo, a note and expires this week.
                 if let item = seed.first(where: { $0.name == "Fresh Milk" }) {

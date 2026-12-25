@@ -118,7 +118,7 @@ final class AppCoordinator: NSObject {
         self.settingsStore = settingsStore
         super.init()
         toastPresenter.hostView = window
-        toastPresenter.anchorView = { [weak self] in self?.tabBarController?.tabBar }
+        toastPresenter.anchorView = { [weak self] in self?.visibleTabBar }
     }
 
     func start() {
@@ -181,11 +181,10 @@ final class AppCoordinator: NSObject {
     private func showMainInterface(animated: Bool = false) {
         requestReminderSync()
 
-        let homeNavigationController = UINavigationController()
+        let homeNavigationController = TabRootNavigationController()
         let homeCoordinator = HomeCoordinator(
             navigationController: homeNavigationController,
             itemRepository: itemRepository, eventRepository: eventRepository,
-            settingsStore: settingsStore,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )
@@ -200,7 +199,7 @@ final class AppCoordinator: NSObject {
         homeCoordinator.start()
         self.homeCoordinator = homeCoordinator
 
-        let itemsNavigationController = UINavigationController()
+        let itemsNavigationController = TabRootNavigationController()
         let itemsCoordinator = ItemsCoordinator(
             navigationController: itemsNavigationController,
             itemRepository: itemRepository,
@@ -215,7 +214,7 @@ final class AppCoordinator: NSObject {
             title: "Add Item", image: UIImage(systemName: "plus.circle.fill"), tag: 2
         )
 
-        let shoppingNavigationController = UINavigationController()
+        let shoppingNavigationController = TabRootNavigationController()
         let shoppingCoordinator = ShoppingCoordinator(
             navigationController: shoppingNavigationController, service: shoppingListService,
             itemRepository: itemRepository, productImageService: productImageService,
@@ -224,7 +223,7 @@ final class AppCoordinator: NSObject {
         shoppingCoordinator.start()
         self.shoppingCoordinator = shoppingCoordinator
 
-        let settingsNavigationController = UINavigationController()
+        let settingsNavigationController = TabRootNavigationController()
         let settingsCoordinator = SettingsCoordinator(
             navigationController: settingsNavigationController,
             itemRepository: itemRepository,
@@ -255,6 +254,9 @@ final class AppCoordinator: NSObject {
         ]
         tabBarController.tabBar.tintColor = AppTheme.Color.primary
         tabBarController.delegate = self
+        for case let stack as UINavigationController in tabBarController.viewControllers ?? [] {
+            stack.delegate = self
+        }
         self.tabBarController = tabBarController
 
         window.setRootViewController(tabBarController, animated: animated)
@@ -327,6 +329,35 @@ extension AppCoordinator: UITabBarControllerDelegate {
     }
 }
 
+// MARK: - Toast position
+
+extension AppCoordinator: UINavigationControllerDelegate {
+
+    /// The tab bar, or nil while the screen on top hides it.
+    private var visibleTabBar: UITabBar? {
+        guard let tabBarController else { return nil }
+        let stack = tabBarController.selectedViewController as? UINavigationController
+        guard stack?.topViewController?.hidesBottomBarWhenPushed != true else { return nil }
+        return tabBarController.tabBar
+    }
+
+    /// Keeps a showing toast clear of the tab bar as pushes and pops hide
+    /// and show it. The completion pass covers a swipe back that was let go
+    /// halfway: the stack is back to the screen the swipe started on.
+    func navigationController(
+        _ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool
+    ) {
+        guard let transition = navigationController.transitionCoordinator else {
+            toastPresenter.updatePosition()
+            return
+        }
+        transition.animate(
+            alongsideTransition: { [weak self] _ in self?.toastPresenter.updatePosition() },
+            completion: { [weak self] _ in self?.toastPresenter.updatePosition() }
+        )
+    }
+}
+
 extension UIWindow {
     /// Cross-fades to a new root view controller instead of an abrupt swap.
     func setRootViewController(_ viewController: UIViewController, animated: Bool) {
@@ -382,6 +413,7 @@ extension AppCoordinator: ReminderRouting {
         }
         tabBarController?.selectedIndex = 0
         (tabBarController?.selectedViewController as? UINavigationController)?.popToRootViewController(animated: false)
+        homeCoordinator?.showSection(.overview)
         showItemDetails(for: item)
     }
 }

@@ -15,9 +15,11 @@ final class ToastPresenter {
     weak var hostView: UIView?
     /// The view toasts sit above, usually the tab bar. When it's missing,
     /// hidden or outside the host view, toasts sit above the safe area.
+    /// Read again by `updatePosition()` when the screen below changes.
     var anchorView: () -> UIView? = { nil }
 
     private(set) weak var currentToast: ToastView?
+    private var bottomConstraint: NSLayoutConstraint?
     private var dismissTask: Task<Void, Never>?
     private var isFocused = false
 
@@ -48,18 +50,8 @@ final class ToastPresenter {
         }
         hostView.addSubview(toast)
 
-        let bottom: NSLayoutConstraint
-        // `isDescendant(of:)`, not comparing `.window`: the host is usually
-        // the window itself, whose own `window` property is nil.
-        if let anchor = anchorView(), !anchor.isHidden, anchor.isDescendant(of: hostView) {
-            bottom = toast.bottomAnchor.constraint(equalTo: anchor.topAnchor, constant: -AppTheme.Spacing.sm)
-        } else {
-            bottom = toast.bottomAnchor.constraint(
-                equalTo: hostView.safeAreaLayoutGuide.bottomAnchor, constant: -AppTheme.Spacing.sm
-            )
-        }
+        pinBottom(of: toast, in: hostView)
         NSLayoutConstraint.activate([
-            bottom,
             toast.leadingAnchor.constraint(equalTo: hostView.safeAreaLayoutGuide.leadingAnchor, constant: AppTheme.Spacing.lg),
             toast.trailingAnchor.constraint(equalTo: hostView.safeAreaLayoutGuide.trailingAnchor, constant: -AppTheme.Spacing.lg),
         ])
@@ -85,6 +77,32 @@ final class ToastPresenter {
             argument: NSAttributedString(string: spoken, attributes: [.accessibilitySpeechQueueAnnouncement: true])
         )
         scheduleDismiss()
+    }
+
+    /// Moves the current toast to where a new one would go. Call it when the
+    /// anchor appears or disappears while a toast is up: a toast shown on
+    /// Details (no tab bar) must not cover the tabs once Details closes.
+    /// Inside an animation block the move animates with it.
+    func updatePosition() {
+        guard let hostView, let toast = currentToast else { return }
+        pinBottom(of: toast, in: hostView)
+        hostView.setNeedsLayout()
+        hostView.layoutIfNeeded()
+    }
+
+    private func pinBottom(of toast: ToastView, in hostView: UIView) {
+        bottomConstraint?.isActive = false
+        let limit: NSLayoutYAxisAnchor
+        // `isDescendant(of:)`, not comparing `.window`: the host is usually
+        // the window itself, whose own `window` property is nil.
+        if let anchor = anchorView(), !anchor.isHidden, anchor.isDescendant(of: hostView) {
+            limit = anchor.topAnchor
+        } else {
+            limit = hostView.safeAreaLayoutGuide.bottomAnchor
+        }
+        let bottom = toast.bottomAnchor.constraint(equalTo: limit, constant: -AppTheme.Spacing.sm)
+        bottom.isActive = true
+        bottomConstraint = bottom
     }
 
     func dismissCurrent(animated: Bool) {

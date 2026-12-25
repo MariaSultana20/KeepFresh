@@ -26,6 +26,16 @@ enum AppTheme {
         }
         /// "Good" status color (same hue as primary, kept distinct for clarity at call sites).
         static let good = primary
+        /// "Expired" for small text on `opaqueSoftTint(expired)`: 4.9:1 in
+        /// light mode and 5.3:1 in dark (the bright red is 2.9:1 and 4.2:1).
+        static let expiredText = UIColor { traits in
+            traits.userInterfaceStyle == .dark ? UIColor(hex: 0xFF6961) : UIColor(hex: 0xC4161C)
+        }
+        /// "Good" for small text on `opaqueSoftTint(good)`: 6.0:1 in light
+        /// mode and 7.1:1 in dark (the brand green is 2.8:1 and 4.4:1).
+        static let goodText = UIColor { traits in
+            traits.userInterfaceStyle == .dark ? UIColor(hex: 0x30D158) : UIColor(hex: 0x166534)
+        }
 
         /// Translucent "tinted" version of a status color, for chip/badge
         /// backgrounds — the modern iOS look (soft fill + full-strength
@@ -37,6 +47,30 @@ enum AppTheme {
                 let alpha: CGFloat = traits.userInterfaceStyle == .dark ? 0.26 : 0.15
                 return color.withAlphaComponent(alpha)
             }
+        }
+        /// `softTint` mixed onto the page colour, so it reads the same on
+        /// any surface: a chip on a grey control, not only on a white card.
+        static func opaqueSoftTint(_ color: UIColor) -> UIColor {
+            UIColor { traits in
+                let isDark = traits.userInterfaceStyle == .dark
+                let alpha: CGFloat = isDark ? 0.30 : 0.15
+                let base: CGFloat = isDark ? 0 : 1
+                var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+                color.resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: nil)
+                return UIColor(
+                    red: red * alpha + base * (1 - alpha),
+                    green: green * alpha + base * (1 - alpha),
+                    blue: blue * alpha + base * (1 - alpha),
+                    alpha: 1
+                )
+            }
+        }
+        /// The track of a segmented switch.
+        static let segmentTrack = UIColor.tertiarySystemFill
+        /// The selected segment's pill: white on the grey track in light
+        /// mode, a raised grey in dark mode (as `UISegmentedControl` draws it).
+        static let segmentPill = UIColor { traits in
+            traits.userInterfaceStyle == .dark ? UIColor.systemGray4.resolvedColor(with: traits) : .white
         }
         static let expiredSoft = softTint(expired)
         static let expiringSoonSoft = softTint(expiringSoon)

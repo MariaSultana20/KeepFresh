@@ -41,6 +41,17 @@
                ReferencedContainer = "container:KeepFresh.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "97DDFA88147DFE92D47FC81C"
+               BuildableName = "KeepFreshUITests.xctest"
+               BlueprintName = "KeepFreshUITests"
+               ReferencedContainer = "container:KeepFresh.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

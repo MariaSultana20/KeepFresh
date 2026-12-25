@@ -38,7 +38,13 @@ final class InsightsViewModel {
     /// Re-reads events; keeps the month unless it's now out of bounds
     /// (History entries were deleted).
     func load() async throws {
-        events = try await repository.allEvents()
+        apply(events: try await repository.allEvents())
+    }
+
+    /// Shows events someone else already fetched (Home reads them once for
+    /// its own cards and this). Same month rule as `load()`.
+    func apply(events: [ItemEvent]) {
+        self.events = events
         hasLoaded = true
         month = min(max(month, firstMonth ?? currentMonth), currentMonth)
     }
