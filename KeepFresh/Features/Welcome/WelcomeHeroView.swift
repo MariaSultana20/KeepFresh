@@ -9,11 +9,19 @@ import UIKit
 final class WelcomeHeroView: UIView {
 
     private enum Layout {
-        static let size: CGFloat = 176
         static let ringWidth: CGFloat = 10
-        static let badgeSize: CGFloat = 56
+        /// The bell's badge and symbol, as a share of the picture.
+        static let badgeShare: CGFloat = 0.32
+        static let bellShare: CGFloat = 0.136
         /// How much of the ring is left when the bell rings.
         static let remaining: CGFloat = 0.28
+    }
+
+    /// Largest first; the screen picks the one that leaves room for its text.
+    static let sizes: [CGFloat] = [176, 120]
+
+    var size: CGFloat = sizes[0] {
+        didSet { if oldValue != size { applySize() } }
     }
 
     /// Shared with the screen, so its rows keep pace with the picture.
@@ -30,6 +38,7 @@ final class WelcomeHeroView: UIView {
     private let productView = UIImageView(image: CategoryIcon.image(for: "Dairy"))
     private let badge = UIView()
     private let bell = UIImageView(image: UIImage(systemName: "bell.fill"))
+    private lazy var widthConstraint = widthAnchor.constraint(equalToConstant: size)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -46,8 +55,6 @@ final class WelcomeHeroView: UIView {
         ring.strokeEnd = Layout.remaining
 
         productView.contentMode = .scaleAspectFit
-        badge.layer.cornerRadius = Layout.badgeSize / 2
-        bell.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 24, weight: .semibold)
         bell.contentMode = .center
         bell.tintColor = .white
         // Swings from the top, like a hanging bell.
@@ -59,17 +66,18 @@ final class WelcomeHeroView: UIView {
             addSubview($0)
         }
         NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: Layout.size),
-            heightAnchor.constraint(equalToConstant: Layout.size),
+            widthConstraint,
+            heightAnchor.constraint(equalTo: widthAnchor),
             productView.centerXAnchor.constraint(equalTo: centerXAnchor),
             productView.centerYAnchor.constraint(equalTo: centerYAnchor),
             productView.widthAnchor.constraint(equalTo: widthAnchor, multiplier: 0.54),
             productView.heightAnchor.constraint(equalTo: productView.widthAnchor),
             badge.trailingAnchor.constraint(equalTo: trailingAnchor, constant: AppTheme.Spacing.xs),
             badge.bottomAnchor.constraint(equalTo: bottomAnchor, constant: AppTheme.Spacing.xs),
-            badge.widthAnchor.constraint(equalToConstant: Layout.badgeSize),
-            badge.heightAnchor.constraint(equalToConstant: Layout.badgeSize),
+            badge.widthAnchor.constraint(equalTo: widthAnchor, multiplier: Layout.badgeShare),
+            badge.heightAnchor.constraint(equalTo: badge.widthAnchor),
         ])
+        applySize()
 
         applyColors()
         // Layers don't follow Dark Mode by themselves.
@@ -80,6 +88,14 @@ final class WelcomeHeroView: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    private func applySize() {
+        widthConstraint.constant = size
+        bell.preferredSymbolConfiguration = UIImage.SymbolConfiguration(
+            pointSize: size * Layout.bellShare, weight: .semibold
+        )
+        setNeedsLayout()
+    }
 
     private func applyColors() {
         track.strokeColor = AppTheme.Color.goodSoft.resolvedColor(with: traitCollection).cgColor
@@ -96,8 +112,11 @@ final class WelcomeHeroView: UIView {
         ).cgPath
         track.path = path
         ring.path = path
-        bell.bounds = CGRect(x: 0, y: 0, width: Layout.badgeSize, height: Layout.badgeSize)
-        bell.center = CGPoint(x: Layout.badgeSize / 2, y: Layout.badgeSize * bell.layer.anchorPoint.y)
+        // Not `badge.frame`: the badge may be scaled down, waiting to pop in.
+        let badgeSize = bounds.width * Layout.badgeShare
+        badge.layer.cornerRadius = badgeSize / 2
+        bell.bounds = CGRect(x: 0, y: 0, width: badgeSize, height: badgeSize)
+        bell.center = CGPoint(x: badgeSize / 2, y: badgeSize * bell.layer.anchorPoint.y)
     }
 
     /// Hides what the animation brings in, so nothing flashes before `play()`.

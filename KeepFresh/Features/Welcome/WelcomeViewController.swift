@@ -39,6 +39,7 @@ final class WelcomeViewController: UIViewController {
     private let content = UIStackView()
     private let footer = UIStackView()
     private lazy var featureRows = Self.features.map(makeRow)
+    private let rowsStack = UIStackView()
     private var hasAppeared = false
 
     /// Everything that slides in.
@@ -64,6 +65,11 @@ final class WelcomeViewController: UIViewController {
                 $0.transform = CGAffineTransform(translationX: 0, y: 16)
             }
         }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        fitPicture()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -101,11 +107,11 @@ final class WelcomeViewController: UIViewController {
         heroContainer.axis = .vertical
         heroContainer.alignment = .center
 
-        let rows = UIStackView(arrangedSubviews: featureRows)
-        rows.axis = .vertical
-        rows.spacing = AppTheme.Spacing.xl
+        featureRows.forEach(rowsStack.addArrangedSubview)
+        rowsStack.axis = .vertical
+        rowsStack.spacing = AppTheme.Spacing.xl
 
-        [heroContainer, titleLabel, rows].forEach(content.addArrangedSubview)
+        [heroContainer, titleLabel, rowsStack].forEach(content.addArrangedSubview)
         content.axis = .vertical
         content.spacing = AppTheme.Spacing.xxl
         content.translatesAutoresizingMaskIntoConstraints = false
@@ -153,13 +159,27 @@ final class WelcomeViewController: UIViewController {
         ])
     }
 
-    /// At accessibility text sizes the words need the room more than the
-    /// picture does, as in `EmptyStateView`, and the privacy line scrolls
-    /// with them instead of taking up space above Continue.
+    /// The words come first: the picture shrinks on a small iPhone, and goes
+    /// (as in `EmptyStateView`) when large text leaves no room for it.
+    private func fitPicture() {
+        let width = scrollView.bounds.width - 2 * AppTheme.Metrics.screenMargin
+        let available = scrollView.bounds.height - 2 * AppTheme.Spacing.lg
+        guard width > 0, available > 0 else { return }
+        let textHeight = [titleLabel, rowsStack].reduce(0) { total, view in
+            total + AppTheme.Spacing.xxl + view.systemLayoutSizeFitting(
+                CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+                withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
+            ).height
+        }
+        let size = WelcomeHeroView.sizes.first { $0 + textHeight <= available }
+        if let size { heroView.size = size }
+        if heroView.superview?.isHidden != (size == nil) { heroView.superview?.isHidden = size == nil }
+    }
+
+    /// At accessibility text sizes the privacy line scrolls with the rest
+    /// instead of taking up space above Continue.
     private func adaptToTextSize() {
-        let isLarge = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        heroView.superview?.isHidden = isLarge
-        if isLarge {
+        if traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
             content.addArrangedSubview(privacyLabel)
         } else {
             footer.insertArrangedSubview(privacyLabel, at: 0)
