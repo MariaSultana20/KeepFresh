@@ -15,6 +15,8 @@ extension Notification.Name {
 /// With a shopping list, using up the last batch of something offers
 /// "Add to List" next to Undo, and Item Details can add to the list too.
 /// Both live here so every screen with Used gets them without new wiring.
+///
+/// Once a Used toast has gone by itself, `ratingPrompt` may ask for a rating.
 @MainActor
 final class ItemConsumptionActions {
 
@@ -24,18 +26,22 @@ final class ItemConsumptionActions {
     private let shoppingList: ShoppingListService?
     /// Read after a use to tell whether another batch is still in stock.
     private let stock: ItemRepository?
+    /// Nil in demo, screenshot and test runs, which never ask.
+    private let ratingPrompt: RatingPromptService?
 
     init(
         service: ItemConsumptionService,
         toastPresenter: ToastPresenter,
         shoppingList: ShoppingListService? = nil,
         stock: ItemRepository? = nil,
+        ratingPrompt: RatingPromptService? = nil,
         notificationCenter: NotificationCenter = .default
     ) {
         self.service = service
         self.toastPresenter = toastPresenter
         self.shoppingList = shoppingList
         self.stock = stock
+        self.ratingPrompt = ratingPrompt
         self.notificationCenter = notificationCenter
     }
 
@@ -66,7 +72,11 @@ final class ItemConsumptionActions {
                 Task { await self?.addToShoppingList(restock) }
             }, at: 0)
         }
-        toastPresenter.show(message: receipt.confirmationMessage, actions: actions)
+        // Never after Thrown Away: that's no moment to ask for praise.
+        let onTimeout: (() -> Void)? = receipt.kind == .used
+            ? { [ratingPrompt] in Task { await ratingPrompt?.askIfDue() } }
+            : nil
+        toastPresenter.show(message: receipt.confirmationMessage, actions: actions, onTimeout: onTimeout)
     }
 
     /// The used-up item to offer for the list, if any. A failed stock read

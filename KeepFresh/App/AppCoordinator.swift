@@ -30,6 +30,8 @@ final class AppCoordinator: NSObject {
     private let reminderSync: ReminderSyncService
     /// Turns reminder taps into navigation; nil in demo/screenshot runs.
     private let notificationResponses: NotificationResponseHandler?
+    /// Nil in demo/screenshot runs, which never ask for a rating.
+    private let ratingPromptStore: RatingPromptStore?
     private static let logger = Logger(subsystem: "com.maria.keepfresh", category: "Reminders")
 
     private var homeCoordinator: HomeCoordinator?
@@ -68,7 +70,14 @@ final class AppCoordinator: NSObject {
         ),
         toastPresenter: toastPresenter,
         shoppingList: shoppingListService,
-        stock: itemRepository
+        stock: itemRepository,
+        ratingPrompt: ratingPromptStore.map { store in
+            RatingPromptService(
+                eventRepository: eventRepository, store: store,
+                requester: StoreKitReviewRequester(window: window),
+                appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            )
+        }
     )
 
     /// Mark as Opened / Undo Opened on Item Details. Suggestions come from
@@ -95,9 +104,11 @@ final class AppCoordinator: NSObject {
         notificationService: NotificationServiceProtocol = LocalNotificationService(),
         productImageService: ProductImageServiceProtocol = BundledProductImageService(),
         settingsStore: SettingsStore,
-        notificationResponses: NotificationResponseHandler? = nil
+        notificationResponses: NotificationResponseHandler? = nil,
+        ratingPromptStore: RatingPromptStore? = nil
     ) {
         self.window = window
+        self.ratingPromptStore = ratingPromptStore
         self.notificationResponses = notificationResponses
         let reminderSync = ReminderSyncService(
             itemRepository: itemRepository, notificationService: notificationService, settingsStore: settingsStore
