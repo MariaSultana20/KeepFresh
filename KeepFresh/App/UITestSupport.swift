@@ -34,6 +34,12 @@ enum UITestSupport {
         return Seed(rawValue: arguments[flagIndex + 1]) ?? .empty
     }
 
+    /// `-uiTestFirstRun`: behave like a new install (welcome screen, reminder
+    /// offer). Without it the introductions count as already shown.
+    static var isFirstRun: Bool {
+        ProcessInfo.processInfo.arguments.contains("-uiTestFirstRun")
+    }
+
     static func makeCoordinator(window: UIWindow) -> AppCoordinator {
         // Animations add waiting and flakiness without testing anything.
         UIView.setAnimationsEnabled(false)
@@ -46,7 +52,8 @@ enum UITestSupport {
             shoppingListRepository: InMemoryShoppingListRepository(seedItems: shopping),
             notificationService: InMemoryNotificationService(),
             productImageService: InMemoryProductImageService(),
-            settingsStore: InMemorySettingsStore()
+            settingsStore: InMemorySettingsStore(),
+            firstRunStore: isFirstRun ? InMemoryFirstRunStore() : InMemoryFirstRunStore.completed()
         )
     }
 

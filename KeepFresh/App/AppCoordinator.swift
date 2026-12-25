@@ -3,7 +3,8 @@ import UIKit
 
 /// Root coordinator. Owns the window and the app shell — nothing else
 /// should touch `window.rootViewController` directly. There is no sign-in
-/// in 1.0: the app opens straight into the shell.
+/// in 1.0: the app opens straight into the shell, after a one-time welcome
+/// screen on a new install.
 ///
 /// The shell is the five-tab `UITabBarController` from the design spec: Home, Items, Add Item, Shopping, Settings. Add Item has
 /// no screen of its own — `UITabBarControllerDelegate` intercepts its
@@ -28,6 +29,8 @@ final class AppCoordinator: NSObject {
     /// (through the repository wrapper), each settings change and each
     /// return to the foreground.
     private let reminderSync: ReminderSyncService
+    /// Which introductions this install has already shown.
+    private let firstRunStore: FirstRunStore
     /// Turns reminder taps into navigation; nil in demo/screenshot runs.
     private let notificationResponses: NotificationResponseHandler?
     private static let logger = Logger(subsystem: "com.maria.keepfresh", category: "Reminders")
@@ -95,9 +98,11 @@ final class AppCoordinator: NSObject {
         notificationService: NotificationServiceProtocol = LocalNotificationService(),
         productImageService: ProductImageServiceProtocol = BundledProductImageService(),
         settingsStore: SettingsStore,
+        firstRunStore: FirstRunStore,
         notificationResponses: NotificationResponseHandler? = nil
     ) {
         self.window = window
+        self.firstRunStore = firstRunStore
         self.notificationResponses = notificationResponses
         let reminderSync = ReminderSyncService(
             itemRepository: itemRepository, notificationService: notificationService, settingsStore: settingsStore
@@ -125,8 +130,29 @@ final class AppCoordinator: NSObject {
         applyAppearance(settingsStore.settings.appearance)
         observeSettings()
         notificationResponses?.router = self
-        showMainInterface()
+        if firstRunStore.hasSeenWelcome {
+            showMainInterface()
+        } else {
+            showWelcome()
+        }
         window.makeKeyAndVisible()
+    }
+
+    /// The welcome is the window's root rather than a modal over the shell,
+    /// so Home never flashes behind it at launch. A reminder tap or a backup
+    /// that arrives meanwhile waits for the shell, as at any launch.
+    private func showWelcome(animated: Bool = false) {
+        tabBarController = nil
+        let welcome = WelcomeViewController()
+        welcome.onContinue = { [weak self] in self?.finishWelcome() }
+        window.setRootViewController(welcome, animated: animated)
+    }
+
+    private func finishWelcome(animated: Bool = true) {
+        // A second tap during the cross-fade must not build a second shell.
+        guard !firstRunStore.hasSeenWelcome else { return }
+        firstRunStore.hasSeenWelcome = true
+        showMainInterface(animated: animated)
     }
 
     private func observeSettings() {
@@ -171,6 +197,8 @@ final class AppCoordinator: NSObject {
     func openBackup(at url: URL) {
         guard let tabBarController, let settingsCoordinator else {
             pendingBackupURL = url
+            // Opening a backup is a returning user: straight to the import.
+            finishWelcome(animated: false)
             return
         }
         tabBarController.selectedIndex = 4
@@ -267,12 +295,13 @@ final class AppCoordinator: NSObject {
     }
 
     /// Everything was erased: a fresh shell drops every screen and cache
-    /// that still shows old data, and opens on an empty Home like a new
-    /// install.
+    /// that still shows old data, and starts over like a new install, with
+    /// the welcome screen.
     private func rebuildAfterErase() {
         toastPresenter.dismissCurrent(animated: false)
         addItemCoordinator = nil
-        showMainInterface(animated: true)
+        firstRunStore.reset()
+        showWelcome(animated: true)
     }
 
     /// Presents the Add Item modal over the current tab bar shell. Shared by

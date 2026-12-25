@@ -76,6 +76,8 @@ final class SettingsUITests: XCTestCase {
         // The action sheet's button; the Settings row shares its title but is a cell.
         app.buttons.matching(NSPredicate(format: "label == 'Erase All Data'")).firstMatch.waitAndTap()
 
+        // Starts over like a new install, welcome screen included.
+        app.buttons["welcome.continue"].waitAndTap()
         app.openTab("Home")
         XCTAssertTrue(app.staticTexts["No items yet"].waitForExistence(timeout: 5), "Every item should be gone")
         app.openTab("Shopping")

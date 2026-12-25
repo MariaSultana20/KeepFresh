@@ -81,6 +81,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             shoppingListRepository: SwiftDataShoppingListRepository(modelContext: context),
             notificationService: LocalNotificationService(),
             settingsStore: appDelegate.settingsStore,
+            firstRunStore: UserDefaultsFirstRunStore(),
             notificationResponses: appDelegate.notificationResponseHandler
         )
         appCoordinator = coordinator
@@ -314,7 +315,8 @@ enum DemoSupport {
             shoppingListRepository: InMemoryShoppingListRepository(seedItems: seedShoppingList()),
             notificationService: notifications,
             productImageService: BundledProductImageService(),
-            settingsStore: InMemorySettingsStore()
+            settingsStore: InMemorySettingsStore(),
+            firstRunStore: InMemoryFirstRunStore.completed()
         )
     }
 
