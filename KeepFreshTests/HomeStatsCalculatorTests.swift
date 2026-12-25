@@ -174,6 +174,13 @@ final class HomeStatsCalculatorTests: XCTestCase {
         XCTAssertEqual(HomeStatsCalculator.savedPercent(used: 4, discarded: 0), 100)
     }
 
+    func test_savedPercent_neverRoundsToAnAllOrNothingItIsNot() {
+        XCTAssertEqual(HomeStatsCalculator.savedPercent(used: 199, discarded: 1), 99)
+        XCTAssertEqual(HomeStatsCalculator.savedPercent(used: 1, discarded: 300), 1)
+        XCTAssertEqual(HomeStatsCalculator.savedPercent(used: 1, discarded: 0), 100)
+        XCTAssertEqual(HomeStatsCalculator.savedPercent(used: 0, discarded: 1), 0)
+    }
+
     func test_progress_eachPeriodIsToDate() {
         // Wednesday 16 December 2026, Sunday-first weeks.
         let now = date(2026, 12, 16, hour: 15)

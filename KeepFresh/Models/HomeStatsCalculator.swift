@@ -178,10 +178,16 @@ struct HomeStatsCalculator {
     static let mostWastedMinimum = 2
     static let mostWastedWindowDays = 90
 
+    /// Whole percent of events that were Used. Nil with no events. Rounding
+    /// never lies: 100 only when nothing was thrown away (199 of 200 is 99),
+    /// 0 only when nothing was used (1 of 300 is 1).
     static func savedPercent(used: Int, discarded: Int) -> Int? {
         let total = used + discarded
         guard total > 0 else { return nil }
-        return Int((Double(used) / Double(total) * 100).rounded())
+        let rounded = Int((Double(used) / Double(total) * 100).rounded())
+        if discarded > 0, rounded > 99 { return 99 }
+        if used > 0, rounded < 1 { return 1 }
+        return rounded
     }
 
     // MARK: Items
