@@ -3,8 +3,8 @@ import XCTest
 /// Golden-path UI tests for KeepFresh.
 ///
 /// 1.0 has no sign-in: every launch opens straight onto the tab bar. These
-/// tests launch the real app (no injected fakes) and check that shell.
-/// Note: this file is not yet part of a UI-test target in the project.
+/// tests launch the app with `-uiTesting` (in-memory data, see
+/// `UITestSupport`) and check that shell.
 final class KeepFreshUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -12,6 +12,7 @@ final class KeepFreshUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
         app.launch()
     }
 

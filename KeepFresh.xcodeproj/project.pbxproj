@@ -197,10 +197,18 @@
 		48D317FFB79C9C56629FF7FA /* ItemRowText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4AF7536B727F31DB05C7B19 /* ItemRowText.swift */; };
 		F8F780973D2F44787650EE4D /* ItemRowTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F61F2C64A151AFA1AF8B71E /* ItemRowTextTests.swift */; };
 		0B59FF1F4658228D46460D81 /* UITestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDF95CEB400A2DC83CBF98FC /* UITestSupport.swift */; };
+		B2B14F2FC6FC48255D79BA66 /* KeepFreshUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FA6CC9C8A1CFFE127112DF4 /* KeepFreshUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		306698D9B2403E47E627EB1A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DDBAEB9D7A044AA3A1E0D6B5 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1EF4EB779ED54547A79C18FC;
+			remoteInfo = KeepFresh;
+		};
+		23EA310BC232BC9EF36D25BB /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = DDBAEB9D7A044AA3A1E0D6B5 /* Project object */;
 			proxyType = 1;
@@ -407,6 +415,8 @@
 		C4AF7536B727F31DB05C7B19 /* ItemRowText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemRowText.swift; sourceTree = "<group>"; };
 		4F61F2C64A151AFA1AF8B71E /* ItemRowTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemRowTextTests.swift; sourceTree = "<group>"; };
 		DDF95CEB400A2DC83CBF98FC /* UITestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestSupport.swift; sourceTree = "<group>"; };
+		21DB52CA1FE0605E28931A65 /* KeepFreshUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KeepFreshUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		3FA6CC9C8A1CFFE127112DF4 /* KeepFreshUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepFreshUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -422,6 +432,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				7FFB6A291612997BAC1C394C /* XCTest.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A614D33ED577317313C5C7A8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -564,6 +581,7 @@
 				123DFF5730A709B700F2793E /* CLAUDE.md */,
 				123DFF5A30A709B700F2793E /* docs */,
 				123DFF5B30A709B700F2793E /* README.md */,
+				F5F729679EF5BA791AE11B56 /* KeepFreshUITests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -647,6 +665,7 @@
 			children = (
 				813B9029C86D490486ECAF36 /* KeepFresh.app */,
 				E47E8ACEF1FB8D7B2120FA93 /* KeepFreshTests.xctest */,
+				21DB52CA1FE0605E28931A65 /* KeepFreshUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -839,6 +858,14 @@
 			path = Backup;
 			sourceTree = "<group>";
 		};
+		F5F729679EF5BA791AE11B56 /* KeepFreshUITests */ = {
+			isa = PBXGroup;
+			children = (
+				3FA6CC9C8A1CFFE127112DF4 /* KeepFreshUITests.swift */,
+			);
+			path = KeepFreshUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -877,6 +904,24 @@
 			productReference = 813B9029C86D490486ECAF36 /* KeepFresh.app */;
 			productType = "com.apple.product-type.application";
 		};
+		97DDFA88147DFE92D47FC81C /* KeepFreshUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6ABF34F61F9DDC6FB10AA69B /* Build configuration list for PBXNativeTarget "KeepFreshUITests" */;
+			buildPhases = (
+				937AE5B93CE3FBA7DEE5934A /* Sources */,
+				A614D33ED577317313C5C7A8 /* Frameworks */,
+				6AEDA4A2C9DC18FE8D391D4A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				48608A2B3EC6A4FB3BAE72B5 /* PBXTargetDependency */,
+			);
+			name = KeepFreshUITests;
+			productName = KeepFreshUITests;
+			productReference = 21DB52CA1FE0605E28931A65 /* KeepFreshUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -887,6 +932,10 @@
 				LastSwiftUpdateCheck = 1520;
 				LastUpgradeCheck = 1520;
 				TargetAttributes = {
+					97DDFA88147DFE92D47FC81C = {
+						CreatedOnToolsVersion = 15.2;
+						TestTargetID = 1EF4EB779ED54547A79C18FC;
+					};
 					1AC46C326231B3ED1F97EFC2 = {
 						CreatedOnToolsVersion = 15.2;
 						TestTargetID = 1EF4EB779ED54547A79C18FC;
@@ -911,6 +960,7 @@
 			targets = (
 				1EF4EB779ED54547A79C18FC /* KeepFresh */,
 				1AC46C326231B3ED1F97EFC2 /* KeepFreshTests */,
+				97DDFA88147DFE92D47FC81C /* KeepFreshUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -926,6 +976,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		973E50C88DCDFC913F8A549B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6AEDA4A2C9DC18FE8D391D4A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -1136,6 +1193,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		937AE5B93CE3FBA7DEE5934A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B2B14F2FC6FC48255D79BA66 /* KeepFreshUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -1143,6 +1208,11 @@
 			isa = PBXTargetDependency;
 			target = 1EF4EB779ED54547A79C18FC /* KeepFresh */;
 			targetProxy = 306698D9B2403E47E627EB1A /* PBXContainerItemProxy */;
+		};
+		48608A2B3EC6A4FB3BAE72B5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1EF4EB779ED54547A79C18FC /* KeepFresh */;
+			targetProxy = 23EA310BC232BC9EF36D25BB /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1353,6 +1423,42 @@
 			};
 			name = Release;
 		};
+		128F9B451C1733562578286D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = MSD82B6S3K;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.maria.keepfresh.KeepFreshUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = KeepFresh;
+			};
+			name = Debug;
+		};
+		9343E7BA170C3A12D25BFBC7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = MSD82B6S3K;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.maria.keepfresh.KeepFreshUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = KeepFresh;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1379,6 +1485,15 @@
 			buildConfigurations = (
 				7CB20C4C45A84821B72EF311 /* Debug */,
 				05A4E37CF6A94AB1A6D4094D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6ABF34F61F9DDC6FB10AA69B /* Build configuration list for PBXNativeTarget "KeepFreshUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				128F9B451C1733562578286D /* Debug */,
+				9343E7BA170C3A12D25BFBC7 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
