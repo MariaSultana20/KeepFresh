@@ -14,6 +14,10 @@ final class HostedSwiftUIView<Content: View> {
         controller = UIHostingController(rootView: rootView)
         controller.sizingOptions = .intrinsicContentSize
         controller.view.backgroundColor = .clear
+        // Embedded in a scroll view that runs under the bars: the content
+        // must not pick up their insets as it scrolls beneath them, or it
+        // shifts while scrolling. The host screen already handles safe areas.
+        controller.safeAreaRegions = []
         controller.view.setContentHuggingPriority(.required, for: .vertical)
         controller.view.setContentCompressionResistancePriority(.required, for: .vertical)
     }

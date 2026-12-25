@@ -185,7 +185,6 @@ final class AppCoordinator: NSObject {
         let homeCoordinator = HomeCoordinator(
             navigationController: homeNavigationController,
             itemRepository: itemRepository, eventRepository: eventRepository,
-            settingsStore: settingsStore,
             productImageService: productImageService, consumptionActions: consumptionActions,
             openingActions: openingActions, expiryPolicy: expiryPolicy
         )
@@ -382,6 +381,7 @@ extension AppCoordinator: ReminderRouting {
         }
         tabBarController?.selectedIndex = 0
         (tabBarController?.selectedViewController as? UINavigationController)?.popToRootViewController(animated: false)
+        homeCoordinator?.showSection(.overview)
         showItemDetails(for: item)
     }
 }

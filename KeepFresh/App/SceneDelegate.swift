@@ -338,7 +338,8 @@ enum DemoSupport {
             case "calendar":
                 home?.onCalendarTapped?()
             case "insights":
-                home?.onInsightsTapped?()
+                // Insights is Home's Progress side.
+                home?.select(.progress, animated: false)
             case "details":
                 // Has a photo, a note and expires this week.
                 if let item = seed.first(where: { $0.name == "Fresh Milk" }) {

@@ -1,4 +1,3 @@
-import SwiftUI
 import UIKit
 
 /// Owns the Home tab's navigation stack within the tab bar shell.
@@ -11,14 +10,13 @@ final class HomeCoordinator {
 
     /// Bubbled up so AppCoordinator can switch to Items with a filter.
     var onShowItems: ((ItemsFilter) -> Void)?
-    /// Builds Settings' Default Reminder picker for Insights' "Change
-    /// Reminder". Home pushes it on its own stack so Back returns to Insights.
+    /// Builds Settings' Default Reminder picker for Progress' "Change
+    /// Reminder". Home pushes it on its own stack so Back returns to Progress.
     var makeDefaultReminderPicker: (() -> UIViewController?)?
 
     private let navigationController: UINavigationController
     private let itemRepository: ItemRepository
     private let eventRepository: ItemEventRepository
-    private let settingsStore: SettingsStore
     private let productImageService: ProductImageServiceProtocol
     private let expiryPolicy: ExpiryPolicyProvider
     private let consumptionActions: ItemConsumptionActions
@@ -28,7 +26,6 @@ final class HomeCoordinator {
     init(
         navigationController: UINavigationController,
         itemRepository: ItemRepository, eventRepository: ItemEventRepository,
-        settingsStore: SettingsStore,
         productImageService: ProductImageServiceProtocol,
         consumptionActions: ItemConsumptionActions,
         openingActions: ItemOpeningActions? = nil,
@@ -40,7 +37,6 @@ final class HomeCoordinator {
         self.navigationController = navigationController
         self.itemRepository = itemRepository
         self.eventRepository = eventRepository
-        self.settingsStore = settingsStore
         self.productImageService = productImageService
     }
 
@@ -50,13 +46,14 @@ final class HomeCoordinator {
         )
         let homeViewController = HomeViewController(
             itemRepository: itemRepository, eventRepository: eventRepository,
-            settingsStore: settingsStore, consumptionActions: consumptionActions, expiryPolicy: expiryPolicy
+            consumptionActions: consumptionActions, expiryPolicy: expiryPolicy
         )
         homeViewController.onAddItemTapped = { [weak self] in self?.onAddItemTapped?() }
         homeViewController.onItemSelected = { [weak self] item in self?.showItemDetails(for: item) }
         homeViewController.onShowItems = { [weak self] filter in self?.onShowItems?(filter) }
         homeViewController.onCalendarTapped = { [weak self] in self?.showCalendar() }
-        homeViewController.onInsightsTapped = { [weak self] in self?.showInsights() }
+        homeViewController.onShowHistory = { [weak self] day in self?.showHistory(day: day) }
+        homeViewController.onChangeReminder = { [weak self] in self?.showDefaultReminderPicker() }
         self.homeViewController = homeViewController
         navigationController.setViewControllers([homeViewController], animated: false)
     }
@@ -68,17 +65,10 @@ final class HomeCoordinator {
         navigationController.pushViewController(calendarViewController, animated: true)
     }
 
-    private func showInsights() {
-        let view = InsightsView(
-            viewModel: InsightsViewModel(repository: eventRepository),
-            onSelectDay: { [weak self] day in self?.showHistory(day: day) },
-            onChangeReminder: { [weak self] in self?.showDefaultReminderPicker() },
-            onShowHistory: { [weak self] in self?.showHistory(day: nil) }
-        )
-        let hostingController = UIHostingController(rootView: view)
-        hostingController.title = "Insights"
-        hostingController.navigationItem.largeTitleDisplayMode = .never
-        navigationController.pushViewController(hostingController, animated: true)
+    /// Switches Home to a side: Overview before a reminder opens an item
+    /// (so Back lands where a row tap would), Progress for screenshots.
+    func showSection(_ section: HomeSectionSwitch.Section) {
+        homeViewController?.select(section, animated: false)
     }
 
     private func showDefaultReminderPicker() {

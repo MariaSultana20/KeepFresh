@@ -46,6 +46,9 @@ final class HomeSectionSwitch: UIControl {
     private static let minimumTrackHeight: CGFloat = 36
 
     private let track = UIView()
+    /// Opaque backing under the translucent track, so rows scrolled under
+    /// the pinned switch don't show through its labels.
+    private let trackBacking = UIView()
     private let pill = UIView()
     private let segmentStack = UIStackView()
     private lazy var segments = Section.allCases.map { section in
@@ -59,6 +62,13 @@ final class HomeSectionSwitch: UIControl {
         super.init(frame: frame)
         // Past AX1 the text stops growing; the Large Content Viewer takes over.
         maximumContentSizeCategory = .accessibilityMedium
+
+        trackBacking.backgroundColor = AppTheme.Color.background
+        trackBacking.layer.cornerRadius = AppTheme.Metrics.controlCornerRadius
+        trackBacking.layer.cornerCurve = .continuous
+        trackBacking.isUserInteractionEnabled = false
+        trackBacking.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(trackBacking)
 
         track.backgroundColor = AppTheme.Color.segmentTrack
         track.layer.cornerRadius = AppTheme.Metrics.controlCornerRadius
@@ -92,6 +102,10 @@ final class HomeSectionSwitch: UIControl {
             track.leadingAnchor.constraint(equalTo: leadingAnchor),
             track.trailingAnchor.constraint(equalTo: trailingAnchor),
             track.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.minimumTrackHeight),
+            trackBacking.topAnchor.constraint(equalTo: track.topAnchor),
+            trackBacking.bottomAnchor.constraint(equalTo: track.bottomAnchor),
+            trackBacking.leadingAnchor.constraint(equalTo: track.leadingAnchor),
+            trackBacking.trailingAnchor.constraint(equalTo: track.trailingAnchor),
 
             segmentStack.topAnchor.constraint(equalTo: track.topAnchor, constant: inset),
             segmentStack.bottomAnchor.constraint(equalTo: track.bottomAnchor, constant: -inset),
@@ -333,8 +347,11 @@ private final class Segment: UIView {
     }
 
     private func updateAccessibility() {
-        accessibilityLabel = section.title
-        accessibilityValue = badge?.accessibilityValue()
+        // The badge goes in the label: inside a `.tabBar` container the
+        // system reports a tab's value as its selection state instead.
+        accessibilityLabel = [section.title, badge?.accessibilityValue()]
+            .compactMap { $0 }
+            .joined(separator: ", ")
         accessibilityTraits = isSelected ? [.button, .selected] : .button
         largeContentTitle = badge.map { "\(section.title) \($0.text())" } ?? section.title
     }
