@@ -41,6 +41,17 @@ final class ReminderSyncServiceTests: XCTestCase {
         }
     }
 
+    func test_syncNow_reportsThePlan() async throws {
+        let item = milk(daysFromNow: 10)
+        let (service, _) = makeService(items: [item], notifications: InMemoryNotificationService())
+        var reported: [PlannedReminder] = []
+        service.onSynced = { reported = $0 }
+
+        try await service.syncNow()
+
+        XCTAssertEqual(reported.map(\.itemIDs), [[item.id]])
+    }
+
     func test_syncNow_dropsRemindersOfDeletedItems() async throws {
         let notifications = InMemoryNotificationService()
         let item = milk(daysFromNow: 10)

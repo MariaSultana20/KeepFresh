@@ -51,6 +51,9 @@ enum UITestSupport {
             eventRepository: InMemoryItemEventRepository(),
             shoppingListRepository: InMemoryShoppingListRepository(seedItems: shopping),
             notificationService: InMemoryNotificationService(),
+            permissionProvider: isFirstRun
+                ? FakeNotificationPermissionProvider(current: .notSetUp)
+                : SystemNotificationPermissionProvider(),
             productImageService: InMemoryProductImageService(),
             settingsStore: InMemorySettingsStore(),
             firstRunStore: isFirstRun ? InMemoryFirstRunStore() : InMemoryFirstRunStore.completed()

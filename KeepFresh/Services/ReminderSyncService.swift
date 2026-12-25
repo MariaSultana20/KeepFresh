@@ -12,6 +12,8 @@ final class ReminderSyncService {
     /// Called when a debounced sync fails (the fetch threw). Optional: a
     /// failed background sync is retried by the next one.
     var onError: ((Error) -> Void)?
+    /// Called after every sync with the full plan.
+    var onSynced: (([PlannedReminder]) -> Void)?
 
     private let itemRepository: ItemRepository
     private let notificationService: NotificationServiceProtocol
@@ -41,7 +43,9 @@ final class ReminderSyncService {
     func syncNow() async throws {
         let items = try await itemRepository.fetchAll()
         let planner = ReminderPlanner(calendar: calendar())
-        await notificationService.sync(planner.plan(items: items, settings: settingsStore.settings, now: now()))
+        let planned = planner.plan(items: items, settings: settingsStore.settings, now: now())
+        await notificationService.sync(planned)
+        onSynced?(planned)
     }
 
     /// Syncs once things have been quiet for the debounce interval. Each

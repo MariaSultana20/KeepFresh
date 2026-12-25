@@ -23,6 +23,11 @@ final class AppCoordinator: NSObject {
     private let shoppingListRepository: ShoppingListRepository
     private let shoppingListService: ShoppingListService
     private let notificationService: NotificationServiceProtocol
+    private let permissionProvider: NotificationPermissionProvider
+    /// Decides when to explain reminders and ask for permission.
+    private let reminderOffers: ReminderOfferService
+    /// The offer waiting for a quiet moment, or being answered.
+    private var reminderOfferTask: Task<Void, Never>?
     private let productImageService: ProductImageServiceProtocol
     private let settingsStore: SettingsStore
     /// Re-plans every pending reminder. Requested after each item write
@@ -96,6 +101,7 @@ final class AppCoordinator: NSObject {
         eventRepository: ItemEventRepository,
         shoppingListRepository: ShoppingListRepository,
         notificationService: NotificationServiceProtocol = LocalNotificationService(),
+        permissionProvider: NotificationPermissionProvider = SystemNotificationPermissionProvider(),
         productImageService: ProductImageServiceProtocol = BundledProductImageService(),
         settingsStore: SettingsStore,
         firstRunStore: FirstRunStore,
@@ -112,6 +118,10 @@ final class AppCoordinator: NSObject {
             Self.logger.error("Reminder sync failed: \(error.localizedDescription, privacy: .public)")
         }
         self.reminderSync = reminderSync
+        self.permissionProvider = permissionProvider
+        self.reminderOffers = ReminderOfferService(
+            itemRepository: itemRepository, permissionProvider: permissionProvider, firstRunStore: firstRunStore
+        )
         self.itemRepository = ReminderSyncingItemRepository(wrapping: itemRepository) { [weak reminderSync] in
             reminderSync?.requestSync()
         }
@@ -122,6 +132,7 @@ final class AppCoordinator: NSObject {
         self.productImageService = productImageService
         self.settingsStore = settingsStore
         super.init()
+        reminderSync.onSynced = { [weak self] planned in self?.offerReminders(for: planned) }
         toastPresenter.hostView = window
         toastPresenter.anchorView = { [weak self] in self?.tabBarController?.tabBar }
     }
@@ -182,10 +193,52 @@ final class AppCoordinator: NSObject {
         requestReminderSync()
     }
 
-    /// The permission prompt comes from here, and only once there is a
-    /// reminder to schedule, so a first launch with no items shows none.
     private func requestReminderSync() {
         reminderSync.requestSync()
+    }
+
+    /// Explains reminders once the first one is planned (usually right after
+    /// the first item is saved), then lets iOS ask for permission. Every sync
+    /// lands here, so an import or a restock counts too.
+    private func offerReminders(for planned: [PlannedReminder]) {
+        guard !planned.isEmpty, !firstRunStore.hasOfferedReminders, reminderOfferTask == nil else { return }
+        reminderOfferTask = Task { [weak self] in
+            defer { self?.reminderOfferTask = nil }
+            do {
+                guard let offer = try await self?.reminderOffers.offer(for: planned) else { return }
+                // The save that planned this reminder is still closing its
+                // form; other sheets may be open too. Wait them out.
+                while let self, !self.canPresentOverShell {
+                    try await Task.sleep(for: .milliseconds(300))
+                }
+                self?.showReminderOffer(offer)
+            } catch {
+                Self.logger.error("Couldn't offer reminders: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    /// The tabs are up, with nothing over them and no push under way.
+    private var canPresentOverShell: Bool {
+        guard let tabBarController, tabBarController.viewIfLoaded?.window != nil,
+              tabBarController.presentedViewController == nil else { return false }
+        return tabBarController.selectedViewController?.transitionCoordinator == nil
+    }
+
+    private func showReminderOffer(_ offer: ReminderOffer) {
+        guard let tabBarController else { return }
+        let sheet = ReminderOfferViewController(offer: offer)
+        sheet.onTurnOn = { [weak self, weak sheet] in
+            Task {
+                let status = await self?.reminderOffers.turnOn()
+                sheet?.dismiss(animated: true)
+                // iOS may have refused reminders planned before it was allowed.
+                if status == .on { self?.requestReminderSync() }
+            }
+        }
+        sheet.onNotNow = { [weak sheet] in sheet?.dismiss(animated: true) }
+        tabBarController.present(sheet, animated: true)
+        reminderOffers.markOffered()
     }
 
     /// A backup opened from Files, Mail or AirDrop before the shell exists.
@@ -261,7 +314,8 @@ final class AppCoordinator: NSObject {
             settingsStore: settingsStore,
             shoppingListRepository: shoppingListRepository,
             productImageService: productImageService,
-            toastPresenter: toastPresenter
+            toastPresenter: toastPresenter,
+            permissionProvider: permissionProvider
         )
         settingsCoordinator.onDataImported = { [weak self] in
             self?.requestReminderSync()
@@ -300,6 +354,7 @@ final class AppCoordinator: NSObject {
     private func rebuildAfterErase() {
         toastPresenter.dismissCurrent(animated: false)
         addItemCoordinator = nil
+        reminderOfferTask?.cancel()
         firstRunStore.reset()
         showWelcome(animated: true)
     }

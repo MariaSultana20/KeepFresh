@@ -301,6 +301,8 @@ final class SettingsViewModel {
 
     func requestNotificationPermission() async {
         permissionStatus = await permissionProvider.requestPermission()
+        // iOS may have refused reminders planned before it was allowed.
+        if permissionStatus == .on { reminderSync.requestSync() }
     }
 
     // MARK: Reminder time

@@ -99,6 +99,8 @@ final class LocalNotificationService: NotificationServiceProtocol {
         center.removeAllDeliveredNotifications()
     }
 
+    /// Never asks for permission: `ReminderOfferService` explains first, and
+    /// a sync follows once the user allows it.
     func sync(_ planned: [PlannedReminder]) async {
         let pending = await center.pendingNotificationRequests()
         let plannedIDs = Set(planned.map(\.id))
@@ -112,7 +114,6 @@ final class LocalNotificationService: NotificationServiceProtocol {
         let changed = planned.filter { pendingSignatures[$0.id] != $0.signature }
         guard !changed.isEmpty else { return }
 
-        await requestAuthorizationIfNeeded()
         for reminder in changed {
             // Adding with an existing id replaces that request.
             do {
@@ -173,11 +174,6 @@ final class LocalNotificationService: NotificationServiceProtocol {
 
     private static let logger = Logger(subsystem: "com.maria.keepfresh", category: "Reminders")
 
-    private func requestAuthorizationIfNeeded() async {
-        let settings = await center.notificationSettings()
-        guard settings.authorizationStatus == .notDetermined else { return }
-        _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
-    }
 }
 
 /// In-memory fake for unit tests and previews — records what would have

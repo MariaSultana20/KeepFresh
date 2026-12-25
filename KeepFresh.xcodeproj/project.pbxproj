@@ -214,6 +214,7 @@
 		0C3A74906505385B6097BE24 /* WelcomeHeroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C299C0BC9EE29A43D144629D /* WelcomeHeroView.swift */; };
 		501EC266A57E51522312A0E6 /* WelcomeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B54CAF1D9FEBD362A672AB31 /* WelcomeViewController.swift */; };
 		5A1A961789008DDAC5E498C3 /* FirstRunUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D43D7EC6B5DBD7AE158AFB5C /* FirstRunUITests.swift */; };
+		BA3F8B77777849440D959C0D /* ReminderOfferViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E894D13A58B847241FF1F09F /* ReminderOfferViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -449,6 +450,7 @@
 		C299C0BC9EE29A43D144629D /* WelcomeHeroView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeHeroView.swift; sourceTree = "<group>"; };
 		B54CAF1D9FEBD362A672AB31 /* WelcomeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeViewController.swift; sourceTree = "<group>"; };
 		D43D7EC6B5DBD7AE158AFB5C /* FirstRunUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunUITests.swift; sourceTree = "<group>"; };
+		E894D13A58B847241FF1F09F /* ReminderOfferViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderOfferViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -926,6 +928,7 @@
 			children = (
 				C299C0BC9EE29A43D144629D /* WelcomeHeroView.swift */,
 				B54CAF1D9FEBD362A672AB31 /* WelcomeViewController.swift */,
+				E894D13A58B847241FF1F09F /* ReminderOfferViewController.swift */,
 			);
 			path = Welcome;
 			sourceTree = "<group>";
@@ -1259,6 +1262,7 @@
 				D9EDE0CBF978E94990A8CBF9 /* ReminderOfferService.swift in Sources */,
 				0C3A74906505385B6097BE24 /* WelcomeHeroView.swift in Sources */,
 				501EC266A57E51522312A0E6 /* WelcomeViewController.swift in Sources */,
+				BA3F8B77777849440D959C0D /* ReminderOfferViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
