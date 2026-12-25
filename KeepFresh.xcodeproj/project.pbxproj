@@ -60,6 +60,7 @@
 		81EDE2D9CAFD83C1C86E9363 /* ItemEditorViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAFBE87B0C731F279A7FCC3 /* ItemEditorViewModelTests.swift */; };
 		B7E5A1C2D3F4A5B6C7D8E9F0 /* ReselectableSegmentedControlTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E5A1C2D3F4A5B6C7D8E9F1 /* ReselectableSegmentedControlTests.swift */; };
 		7A1C0D5E2B3F4A6C8D9E0F12 /* ToastPresenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D5E2B3F4A6C8D9E0F11 /* ToastPresenterTests.swift */; };
+		7A1C0D5E2B3F4A6C8D9E0F32 /* TabRootNavigationControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D5E2B3F4A6C8D9E0F31 /* TabRootNavigationControllerTests.swift */; };
 		99E1E77667864CFABC1370E7 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFD014AA423E47E5BFB6EC83 /* AppTheme.swift */; };
 		9A369412E1FD400A71957234 /* ItemsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75537A02BCE6037D9E166CA1 /* ItemsCoordinator.swift */; };
 		A6655CBAE33E480AB995040E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EF8C7AE17D4C4B1B8EAFA33B /* Assets.xcassets */; };
@@ -114,6 +115,7 @@
 		0BD88AE1BC48942B66305E34 /* ItemConsumptionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */; };
 		E78657119D7E847B2875B595 /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4323B07980024A5EF313CC4A /* ToastView.swift */; };
 		49D538C45271B289590898DB /* ToastPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71FFEE6DFE4B384422139691 /* ToastPresenter.swift */; };
+		7A1C0D5E2B3F4A6C8D9E0F22 /* TabRootNavigationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D5E2B3F4A6C8D9E0F21 /* TabRootNavigationController.swift */; };
 		777DB9B7D169104270CBCC51 /* ItemConsumptionActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABAF77153BC7B46F20E42284 /* ItemConsumptionActions.swift */; };
 		2E18CE5AC1263CF48BCCC900 /* ConsumptionAmountViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C706C97964A5F3189D5708E /* ConsumptionAmountViewModel.swift */; };
 		C64BA7F96DD713219958B4DA /* ConsumptionAmountViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D99A39D7B27CEFA1A5DC751C /* ConsumptionAmountViewModelTests.swift */; };
@@ -300,6 +302,7 @@
 		AAAFBE87B0C731F279A7FCC3 /* ItemEditorViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorViewModelTests.swift; sourceTree = "<group>"; };
 		B7E5A1C2D3F4A5B6C7D8E9F1 /* ReselectableSegmentedControlTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReselectableSegmentedControlTests.swift; sourceTree = "<group>"; };
 		7A1C0D5E2B3F4A6C8D9E0F11 /* ToastPresenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastPresenterTests.swift; sourceTree = "<group>"; };
+		7A1C0D5E2B3F4A6C8D9E0F31 /* TabRootNavigationControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabRootNavigationControllerTests.swift; sourceTree = "<group>"; };
 		B16A520F15E5DBE2328BFCCC /* InMemoryItemRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryItemRepository.swift; sourceTree = "<group>"; };
 		BB74F726D6064EFBB9878B48 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		CF0F73691E7D98BA0494B294 /* Item.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Item.swift; sourceTree = "<group>"; };
@@ -345,6 +348,7 @@
 		C04CE0B7AFD8B76B1412BBA4 /* ItemConsumptionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemConsumptionServiceTests.swift; sourceTree = "<group>"; };
 		4323B07980024A5EF313CC4A /* ToastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastView.swift; sourceTree = "<group>"; };
 		71FFEE6DFE4B384422139691 /* ToastPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastPresenter.swift; sourceTree = "<group>"; };
+		7A1C0D5E2B3F4A6C8D9E0F21 /* TabRootNavigationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabRootNavigationController.swift; sourceTree = "<group>"; };
 		ABAF77153BC7B46F20E42284 /* ItemConsumptionActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemConsumptionActions.swift; sourceTree = "<group>"; };
 		9C706C97964A5F3189D5708E /* ConsumptionAmountViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsumptionAmountViewModel.swift; sourceTree = "<group>"; };
 		D99A39D7B27CEFA1A5DC751C /* ConsumptionAmountViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsumptionAmountViewModelTests.swift; sourceTree = "<group>"; };
@@ -567,6 +571,7 @@
 				094C9E00179E423A9946BFC9 /* InsetLabel.swift */,
 				4323B07980024A5EF313CC4A /* ToastView.swift */,
 				71FFEE6DFE4B384422139691 /* ToastPresenter.swift */,
+				7A1C0D5E2B3F4A6C8D9E0F21 /* TabRootNavigationController.swift */,
 				ABAF77153BC7B46F20E42284 /* ItemConsumptionActions.swift */,
 				DC1845E0756CEDD2B13B7E24 /* Charts */,
 				0E21D012A507C9875FC70AC1 /* EmptyStateRepresentable.swift */,
@@ -744,6 +749,7 @@
 				AAAFBE87B0C731F279A7FCC3 /* ItemEditorViewModelTests.swift */,
 				B7E5A1C2D3F4A5B6C7D8E9F1 /* ReselectableSegmentedControlTests.swift */,
 				7A1C0D5E2B3F4A6C8D9E0F11 /* ToastPresenterTests.swift */,
+				7A1C0D5E2B3F4A6C8D9E0F31 /* TabRootNavigationControllerTests.swift */,
 				5F6BABCA71DB496F7531F59E /* CategoryPickerViewModelTests.swift */,
 				B2D0CAFE00000000000000B4 /* DataEraseServiceTests.swift */,
 				B65500185E65856E812FACC6 /* CategoryIconTests.swift */,
@@ -1066,6 +1072,7 @@
 				81EDE2D9CAFD83C1C86E9363 /* ItemEditorViewModelTests.swift in Sources */,
 				B7E5A1C2D3F4A5B6C7D8E9F0 /* ReselectableSegmentedControlTests.swift in Sources */,
 				7A1C0D5E2B3F4A6C8D9E0F12 /* ToastPresenterTests.swift in Sources */,
+				7A1C0D5E2B3F4A6C8D9E0F32 /* TabRootNavigationControllerTests.swift in Sources */,
 				3336B2E55803CC77B4127A50 /* CategoryPickerViewModelTests.swift in Sources */,
 				B2D0CAFE00000000000000B3 /* DataEraseServiceTests.swift in Sources */,
 				83B1B0E331C00AB9742F82D8 /* SettingsStoreTests.swift in Sources */,
@@ -1188,6 +1195,7 @@
 				56DB57D1D3E79E898CA81683 /* ItemConsumptionService.swift in Sources */,
 				E78657119D7E847B2875B595 /* ToastView.swift in Sources */,
 				49D538C45271B289590898DB /* ToastPresenter.swift in Sources */,
+				7A1C0D5E2B3F4A6C8D9E0F22 /* TabRootNavigationController.swift in Sources */,
 				777DB9B7D169104270CBCC51 /* ItemConsumptionActions.swift in Sources */,
 				2E18CE5AC1263CF48BCCC900 /* ConsumptionAmountViewModel.swift in Sources */,
 				EED6FFB09645E7169961B97F /* ConsumptionAmountViewController.swift in Sources */,

@@ -213,16 +213,16 @@ enum ScreenshotRouter {
     private static func tabBar(
         selectedIndex: Int, repository: ItemRepository, notifications: NotificationServiceProtocol
     ) -> UITabBarController {
-        let home = UINavigationController(rootViewController: HomeViewController(itemRepository: repository))
+        let home = TabRootNavigationController(rootViewController: HomeViewController(itemRepository: repository))
         home.tabBarItem = UITabBarItem(title: "Home", image: UIImage(systemName: "house.fill"), tag: 0)
 
-        let items = UINavigationController(rootViewController: ItemsViewController(itemRepository: repository))
+        let items = TabRootNavigationController(rootViewController: ItemsViewController(itemRepository: repository))
         items.tabBarItem = UITabBarItem(title: "Items", image: UIImage(systemName: "list.bullet"), tag: 1)
 
         let addPlaceholder = UIViewController()
         addPlaceholder.tabBarItem = UITabBarItem(title: "Add Item", image: UIImage(systemName: "plus.circle.fill"), tag: 2)
 
-        let shopping = UINavigationController()
+        let shopping = TabRootNavigationController()
         let shoppingCoordinator = ShoppingCoordinator(
             navigationController: shopping,
             service: ShoppingListService(repository: InMemoryShoppingListRepository()),
@@ -231,7 +231,7 @@ enum ScreenshotRouter {
         )
         shoppingCoordinator.start()
 
-        let settings = UINavigationController()
+        let settings = TabRootNavigationController()
         let settingsCoordinator = SettingsCoordinator(
             navigationController: settings,
             itemRepository: repository, eventRepository: InMemoryItemEventRepository(),

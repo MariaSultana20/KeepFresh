@@ -36,6 +36,13 @@ final class AddItemUITests: XCTestCase {
         saveButton.tap()
     }
 
+    /// Saving opens the new item's Details, which hides the tabs.
+    private func leaveDetails(of name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let details = app.navigationBars[name]
+        details.waitToExist(file: file, line: line)
+        details.buttons.element(boundBy: 0).tap()
+    }
+
     // MARK: Tests
 
     func testSaveIsDisabledUntilNameAndCategoryAreSet() {
@@ -122,12 +129,14 @@ final class AddItemUITests: XCTestCase {
     func testSameItemTwiceCanBeKeptAsSeparateBatches() {
         addItem(named: "Tea")
         XCTAssertTrue(editorBar.waitToDisappear())
+        leaveDetails(of: "Tea")
 
         addItem(named: "Tea")
         let keepSeparate = app.alerts.buttons["Keep Separate"]
         XCTAssertTrue(keepSeparate.waitForExistence(timeout: 3), "A matching batch should offer to merge")
         keepSeparate.tap()
         XCTAssertTrue(editorBar.waitToDisappear())
+        leaveDetails(of: "Tea")
 
         app.openTab("Items")
         let group = app.row(named: "Tea")

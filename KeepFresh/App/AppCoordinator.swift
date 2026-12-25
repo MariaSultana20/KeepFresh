@@ -181,7 +181,7 @@ final class AppCoordinator: NSObject {
     private func showMainInterface(animated: Bool = false) {
         requestReminderSync()
 
-        let homeNavigationController = UINavigationController()
+        let homeNavigationController = TabRootNavigationController()
         let homeCoordinator = HomeCoordinator(
             navigationController: homeNavigationController,
             itemRepository: itemRepository, eventRepository: eventRepository,
@@ -199,7 +199,7 @@ final class AppCoordinator: NSObject {
         homeCoordinator.start()
         self.homeCoordinator = homeCoordinator
 
-        let itemsNavigationController = UINavigationController()
+        let itemsNavigationController = TabRootNavigationController()
         let itemsCoordinator = ItemsCoordinator(
             navigationController: itemsNavigationController,
             itemRepository: itemRepository,
@@ -214,7 +214,7 @@ final class AppCoordinator: NSObject {
             title: "Add Item", image: UIImage(systemName: "plus.circle.fill"), tag: 2
         )
 
-        let shoppingNavigationController = UINavigationController()
+        let shoppingNavigationController = TabRootNavigationController()
         let shoppingCoordinator = ShoppingCoordinator(
             navigationController: shoppingNavigationController, service: shoppingListService,
             itemRepository: itemRepository, productImageService: productImageService,
@@ -223,7 +223,7 @@ final class AppCoordinator: NSObject {
         shoppingCoordinator.start()
         self.shoppingCoordinator = shoppingCoordinator
 
-        let settingsNavigationController = UINavigationController()
+        let settingsNavigationController = TabRootNavigationController()
         let settingsCoordinator = SettingsCoordinator(
             navigationController: settingsNavigationController,
             itemRepository: itemRepository,
